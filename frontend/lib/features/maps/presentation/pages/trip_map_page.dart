@@ -47,38 +47,64 @@ class _TripMapPageState extends ConsumerState<TripMapPage> {
     );
     final selected = _selectedPosition;
 
-    return MapLibreMap(
-      options: MapOptions(
-        style: MapStyle.url(_styleUrl),
-        initCamera: CameraUpdate.position(center: current, zoom: 14),
-      ),
-      onClick: (event) => setState(() => _selectedPosition = event.point),
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        UserLocationLayer(
-          locations: geolocatorUserLocations(),
-          tracking: _tracking,
-          trackingZoom: 14,
-          onTrackingChanged: (tracking) => setState(() => _tracking = tracking),
-        ),
-        MapControlButtons(
-          tracking: _tracking,
-          onTrackingPressed: () =>
-              setState(() => _tracking = UserLocationTracking.position),
-        ),
-        if (selected != null)
-          WidgetLayer(
-            markers: [
-              Marker(
-                point: selected,
-                size: const Size(32, 32),
-                child: const Icon(
-                  Icons.location_on,
-                  color: Colors.red,
-                  size: 32,
-                ),
-              ),
-            ],
+        MapLibreMap(
+          options: MapOptions(
+            style: MapStyle.url(_styleUrl),
+            initCamera: CameraUpdate.position(center: current, zoom: 14),
           ),
+          onClick: (event) => setState(() => _selectedPosition = event.point),
+          children: [
+            UserLocationLayer(
+              locations: geolocatorUserLocations(),
+              tracking: _tracking,
+              trackingZoom: 14,
+              onTrackingChanged: (tracking) =>
+                  setState(() => _tracking = tracking),
+            ),
+            MapControlButtons(
+              tracking: _tracking,
+              onTrackingPressed: () =>
+                  setState(() => _tracking = UserLocationTracking.position),
+            ),
+            if (selected != null)
+              WidgetLayer(
+                markers: [
+                  Marker(
+                    point: selected,
+                    size: const Size(32, 32),
+                    child: const Icon(
+                      Icons.location_on,
+                      color: Colors.red,
+                      size: 32,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: 16,
+          child: SafeArea(
+            top: false,
+            child: FilledButton.icon(
+              onPressed: selected == null
+                  ? null
+                  : () => Navigator.of(context).pop(
+                        MapLocation(
+                          latitude: selected.lat,
+                          longitude: selected.lon,
+                        ),
+                      ),
+              icon: const Icon(Icons.check),
+              label: const Text('Use this location'),
+            ),
+          ),
+        ),
       ],
     );
   }
