@@ -18,6 +18,9 @@ const Vehicle = sequelize.define('Vehicle', {
     allowNull: false,
     defaultValue: 'PENDING',
   },
+  reviewedAt: { type: DataTypes.DATE, allowNull: true },
+  reviewedBy: { type: DataTypes.UUID, allowNull: true },
+  rejectionReason: { type: DataTypes.TEXT, allowNull: true },
   createdAt: { type: DataTypes.DATE(3), allowNull: false },
   updatedAt: { type: DataTypes.DATE(3), allowNull: false },
 }, {
