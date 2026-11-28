@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/smartcar_logo.dart';
+import '../../../authentication/presentation/pages/login_page.dart';
 
 class UniversityVerificationPage extends StatefulWidget {
   const UniversityVerificationPage({super.key});
@@ -295,7 +296,10 @@ class _UniversityVerificationPageState
   Future<void> _logout() async {
     await FirebaseAuth.instance.signOut();
     if (mounted) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+        (_) => false,
+      );
     }
   }
 
