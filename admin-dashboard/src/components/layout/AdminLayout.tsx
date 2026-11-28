@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { signOutAdmin } from '../../services/auth.service';
 import './layout.css';
 
@@ -11,7 +11,18 @@ export default function AdminLayout() {
           <span>SmartCar</span>
         </div>
         <nav className="admin-nav" aria-label="Administration">
-          <span className="admin-nav-active">Verification</span>
+          <NavLink
+            to="/overview"
+            className={({ isActive }) => (isActive ? 'admin-nav-active' : '')}
+          >
+            Overview
+          </NavLink>
+          <NavLink
+            to="/verification"
+            className={({ isActive }) => (isActive ? 'admin-nav-active' : '')}
+          >
+            ID Verification
+          </NavLink>
         </nav>
         <button className="signout" onClick={() => signOutAdmin()}>
           Sign out
