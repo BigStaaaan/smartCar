@@ -185,22 +185,19 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   await ensureSchema();
 
   const email = normalizeEmail(decodedToken.email);
-  const requestedType =
-    typeof body.accountType === 'string'
-      ? body.accountType.trim().toUpperCase()
-      : getAccountTypeFromEmail(email);
-
-  const validation = validateUniversityEmail(email, requestedType);
-  if (!validation.valid) {
-    const error = new Error(
-      'Adresse universitaire non autorisee. Utilisez edu.uiz.ac.ma ou uiz.ac.ma.',
-    );
-    error.statusCode = 403;
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const error = new Error('Adresse e-mail invalide.');
+    error.statusCode = 400;
     throw error;
   }
 
+  const requestedType =
+    typeof body.accountType === 'string' && ['STUDENT', 'STAFF'].includes(body.accountType.trim().toUpperCase())
+      ? body.accountType.trim().toUpperCase()
+      : (getAccountTypeFromEmail(email) || 'STUDENT');
+
   if (options.requireVerifiedEmail && decodedToken.email_verified !== true) {
-    const error = new Error('Verification de l’adresse universitaire requise.');
+    const error = new Error('Verification de l’adresse e-mail requise.');
     error.statusCode = 403;
     throw error;
   }
@@ -209,24 +206,19 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   const existingUser = await User.findOne({
     where: { firebaseUid: decodedToken.uid },
   });
-  if (!studentCardUrl && (!existingUser || !existingUser.studentCardUrl)) {
-    const error = new Error('A student card is required for verification.');
-    error.statusCode = 400;
-    throw error;
-  }
 
   const [user, created] = await User.findOrCreate({
     where: { firebaseUid: decodedToken.uid },
     defaults: {
       firebaseUid: decodedToken.uid,
       fullName: body.fullName?.trim() || decodedToken.name || email.split('@')[0],
-      email: validation.email,
-      accountType: validation.accountType,
-      university: body.university?.trim() || 'Universite Ibn Zohr',
+      email,
+      accountType: requestedType,
+      university: body.university?.trim() || '',
       emailVerified: decodedToken.email_verified === true,
       universityVerified: false,
       studentCardUrl,
-      verificationStatus: 'PENDING',
+      verificationStatus: studentCardUrl ? 'PENDING' : 'NOT_SUBMITTED',
       role: 'PASSENGER',
       activeMode: 'PASSENGER',
       driverProfile: null,
@@ -234,16 +226,13 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   });
 
   if (!created) {
-    if (user.accountType !== validation.accountType) {
-      const error = new Error('Le type de compte ne correspond pas au domaine email.');
-      error.statusCode = 409;
-      throw error;
-    }
     const updates = {
       fullName: body.fullName?.trim() || user.fullName,
-      email: validation.email,
+      email,
       emailVerified: decodedToken.email_verified === true,
-      verificationStatus: user.universityVerified ? 'APPROVED' : 'PENDING',
+      verificationStatus: user.universityVerified
+        ? 'APPROVED'
+        : (user.verificationStatus || 'NOT_SUBMITTED'),
     };
     if (studentCardUrl) updates.studentCardUrl = studentCardUrl;
     await user.update(updates);
@@ -253,44 +242,28 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
 }
 
 function getProfile(decodedToken) {
-  const email = normalizeEmail(decodedToken.email);
-  const validation = validateUniversityEmail(email);
-  if (!validation.valid) {
-    const error = new Error(
-      'Adresse universitaire non autorisee. Utilisez edu.uiz.ac.ma ou uiz.ac.ma.',
-    );
-    error.statusCode = 403;
-    throw error;
-  }
   return User.findOne({ where: { firebaseUid: decodedToken.uid } });
 }
 
 async function verifyUniversity(decodedToken) {
   await ensureSchema();
   if (decodedToken.email_verified !== true) {
-    const error = new Error('Verify your university email before continuing.');
+    const error = new Error('Verify your email before continuing.');
     error.statusCode = 403;
     throw error;
   }
 
   const email = normalizeEmail(decodedToken.email);
-  const validation = validateUniversityEmail(email);
-  if (!validation.valid) {
-    const error = new Error(
-      'Adresse universitaire non autorisee. Utilisez edu.uiz.ac.ma ou uiz.ac.ma.',
-    );
-    error.statusCode = 403;
-    throw error;
-  }
+  const derivedType = getAccountTypeFromEmail(email) || 'STUDENT';
 
   const [user, created] = await User.findOrCreate({
     where: { firebaseUid: decodedToken.uid },
     defaults: {
       firebaseUid: decodedToken.uid,
       fullName: decodedToken.name || email.split('@')[0],
-      email: validation.email,
-      accountType: validation.accountType,
-      university: 'Universite Ibn Zohr',
+      email,
+      accountType: derivedType,
+      university: '',
       emailVerified: true,
       universityVerified: false,
       role: 'PASSENGER',
