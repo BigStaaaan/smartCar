@@ -5,6 +5,11 @@ import { useEffect, useState } from 'react';
 import LoginPage from '../features/authentication/pages/LoginPage';
 import OverviewPage from '../features/dashboard/pages/OverviewPage';
 import VerificationPage from '../features/university-verification/pages/VerificationPage';
+import UsersPage from '../features/users/pages/UsersPage';
+import VehiclesPage from '../features/vehicles/pages/VehiclesPage';
+import TripsPage from '../features/trips/pages/TripsPage';
+import UniversitiesPage from '../features/settings/pages/UniversitiesPage';
+import ActivityLogsPage from '../features/activity-logs/pages/ActivityLogsPage';
 import AdminLayout from '../components/layout/AdminLayout';
 
 export default function App() {
@@ -37,6 +42,11 @@ export default function App() {
           <Route index element={<Navigate to="/overview" replace />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="verification" element={<VerificationPage />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="vehicles" element={<VehiclesPage />} />
+          <Route path="trips" element={<TripsPage />} />
+          <Route path="universities" element={<UniversitiesPage />} />
+          <Route path="activity-logs" element={<ActivityLogsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
