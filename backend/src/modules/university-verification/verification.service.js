@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { DataTypes, Op } = require('sequelize');
 const sequelize = require('../../config/database');
 const { User } = require('../../services/authentication/authentication.service');
+const { sendUniversityOtpEmail } = require('../../services/notifications/brevo.service');
 
 const VerificationAudit = sequelize.models.VerificationAudit ||
   sequelize.define('VerificationAudit', {
@@ -309,18 +310,37 @@ async function requestUniversityEmailVerification(decodedToken, { universityId, 
       throw error;
     }
   }
+  const existingOwner = await UniversityEmailChallenge.findOne({
+    where: {
+      universityEmail: email,
+      verified: true,
+      firebaseUid: { [Op.ne]: decodedToken.uid },
+    },
+  });
+  if (existingOwner) {
+    const error = new Error('This university email is already associated with another account.');
+    error.statusCode = 409;
+    throw error;
+  }
+  const cooldownSeconds = Number(process.env.OTP_RESEND_COOLDOWN_SECONDS || 60);
+  const expirationMinutes = Number(process.env.OTP_EXPIRATION_MINUTES || 5);
   const recent = await UniversityEmailChallenge.findOne({
     where: { firebaseUid: decodedToken.uid, verified: false },
     order: [['created_at', 'DESC']],
   });
-  if (recent && Date.now() - new Date(recent.createdAt).getTime() < 60 * 1000) {
-    const error = new Error('Please wait 60 seconds before requesting a new verification code.');
+  if (recent && Date.now() - new Date(recent.createdAt).getTime() < cooldownSeconds * 1000) {
+    const error = new Error(`Please wait ${cooldownSeconds} seconds before requesting a new verification code.`);
     error.statusCode = 429;
     throw error;
   }
   const rawCode = String(crypto.randomInt(100000, 999999));
   const codeHash = crypto.createHash('sha256').update(rawCode).digest('hex');
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + expirationMinutes * 60 * 1000);
+  await sendUniversityOtpEmail({ toEmail: email, otp: rawCode, expirationMinutes });
+  await UniversityEmailChallenge.update(
+    { expiresAt: new Date(0) },
+    { where: { firebaseUid: decodedToken.uid, verified: false } },
+  );
   await UniversityEmailChallenge.create({
     firebaseUid: decodedToken.uid,
     universityId: uni.id,
@@ -356,13 +376,17 @@ async function confirmUniversityEmailVerification(decodedToken, { code }) {
     error.statusCode = 400;
     throw error;
   }
-  if (challenge.attempts >= 5) {
+  const maxAttempts = Number(process.env.OTP_MAX_ATTEMPTS || 5);
+  if (challenge.attempts >= maxAttempts) {
     const error = new Error('Too many failed attempts. Please request a new code.');
     error.statusCode = 429;
     throw error;
   }
   const incomingHash = crypto.createHash('sha256').update(String(code || '').trim()).digest('hex');
-  if (incomingHash !== challenge.code) {
+  const expectedBuf = Buffer.from(challenge.code, 'utf8');
+  const incomingBuf = Buffer.from(incomingHash, 'utf8');
+  const match = expectedBuf.length === incomingBuf.length && crypto.timingSafeEqual(expectedBuf, incomingBuf);
+  if (!match) {
     await challenge.update({ attempts: (challenge.attempts || 0) + 1 });
     const error = new Error('Invalid verification code.');
     error.statusCode = 400;
