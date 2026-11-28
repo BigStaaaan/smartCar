@@ -23,6 +23,36 @@ export default function AdminLayout() {
           >
             ID Verification
           </NavLink>
+          <NavLink
+            to="/users"
+            className={({ isActive }) => (isActive ? 'admin-nav-active' : '')}
+          >
+            User Management
+          </NavLink>
+          <NavLink
+            to="/vehicles"
+            className={({ isActive }) => (isActive ? 'admin-nav-active' : '')}
+          >
+            Vehicle Management
+          </NavLink>
+          <NavLink
+            to="/trips"
+            className={({ isActive }) => (isActive ? 'admin-nav-active' : '')}
+          >
+            Trip Management
+          </NavLink>
+          <NavLink
+            to="/universities"
+            className={({ isActive }) => (isActive ? 'admin-nav-active' : '')}
+          >
+            Universities
+          </NavLink>
+          <NavLink
+            to="/activity-logs"
+            className={({ isActive }) => (isActive ? 'admin-nav-active' : '')}
+          >
+            Activity Logs
+          </NavLink>
         </nav>
         <button className="signout" onClick={() => signOutAdmin()}>
           Sign out
