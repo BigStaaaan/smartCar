@@ -112,9 +112,11 @@ async function ensureSchema() {
   await UniversityVerificationRequest.sync({ alter: true });
   await UniversityEmailChallenge.sync({ alter: true });
   await VerificationAudit.sync();
-  const count = await University.count();
-  if (count === 0) {
-    await University.bulkCreate(DEFAULT_UNIVERSITIES);
+  for (const uni of DEFAULT_UNIVERSITIES) {
+    await University.findOrCreate({
+      where: { name: uni.name },
+      defaults: uni,
+    });
   }
   schemaReady = true;
 }
