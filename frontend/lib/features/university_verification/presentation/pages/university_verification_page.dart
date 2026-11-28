@@ -38,6 +38,7 @@ class _UniversityVerificationPageState
     'École Supérieure de l’Éducation et de la Formation d’Agadir',
   ];
 
+  String _accountType = 'student';
   String _selectedFaculty = _uizFaculties.first;
   XFile? _card;
   Uint8List? _cardBytes;
@@ -283,7 +284,7 @@ class _UniversityVerificationPageState
       final dio = await _dio();
       final matched = _status?['matchedUniversity'];
       final form = FormData.fromMap({
-        'accountType': 'student',
+        'accountType': _accountType,
         'university': matched is Map && matched['name'] != null
             ? matched['name']
             : 'Université Ibn Zohr (UIZ)',
@@ -656,7 +657,32 @@ class _UniversityVerificationPageState
               color: AppColors.primary,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F1FA),
+              borderRadius: BorderRadius.circular(9999),
+              border: Border.all(color: const Color(0xFFDAD8E3)),
+            ),
+            child: Row(
+              children: [
+                _buildAccountTypePill(
+                  value: 'student',
+                  icon: Icons.school_rounded,
+                  title: 'Étudiant',
+                  subtitle: '(Student)',
+                ),
+                _buildAccountTypePill(
+                  value: 'staff',
+                  icon: Icons.badge_rounded,
+                  title: 'Personnel',
+                  subtitle: '(Staff)',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           _buildUniversityEmailCard(),
           const SizedBox(height: 16),
           Container(
@@ -754,6 +780,64 @@ class _UniversityVerificationPageState
             label: const Text('Se déconnecter'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAccountTypePill({
+    required String value,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final selected = _accountType == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: _loading ? null : () => setState(() => _accountType = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF1F1FD1) : Colors.transparent,
+            borderRadius: BorderRadius.circular(9999),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? Colors.white : const Color(0xFF464552),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: RichText(
+                  overflow: TextOverflow.ellipsis,
+                  text: TextSpan(
+                    style: AppTypography.labelSm.copyWith(
+                      color: selected ? Colors.white : const Color(0xFF0D0D12),
+                    ),
+                    children: [
+                      TextSpan(
+                        text: '$title ',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text: subtitle,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w400,
+                          color: selected
+                              ? Colors.white.withValues(alpha: 0.85)
+                              : const Color(0xFF6B6B7B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
