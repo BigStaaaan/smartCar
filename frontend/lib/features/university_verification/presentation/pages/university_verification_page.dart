@@ -49,6 +49,7 @@ class _UniversityVerificationPageState
   bool _universityEmailVerified = false;
   int _resendCooldown = 0;
   Timer? _cooldownTimer;
+  Timer? _statusPollTimer;
   String? _error;
   Map<String, dynamic>? _status;
 
@@ -68,9 +69,23 @@ class _UniversityVerificationPageState
   @override
   void dispose() {
     _cooldownTimer?.cancel();
+    _statusPollTimer?.cancel();
     _universityEmailController.dispose();
     _verificationCodeController.dispose();
     super.dispose();
+  }
+
+  void _syncPollingTimer(String flowState) {
+    if (flowState == 'pending') {
+      _statusPollTimer ??= Timer.periodic(const Duration(seconds: 5), (_) {
+        if (mounted && !_loading) {
+          _loadInitialData(silent: true);
+        }
+      });
+    } else {
+      _statusPollTimer?.cancel();
+      _statusPollTimer = null;
+    }
   }
 
   void _startCooldown() {
@@ -102,15 +117,17 @@ class _UniversityVerificationPageState
     ));
   }
 
-  Future<void> _loadInitialData() async {
-    setState(() => _loading = true);
+  Future<void> _loadInitialData({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
     try {
       final dio = await _dio();
       final res = await dio.get('/verification/status');
       final reqData = res.data['request'];
+      if (!mounted) return;
       setState(() {
         _status = reqData is Map ? Map<String, dynamic>.from(reqData) : null;
         final flowState = _flowState();
+        _syncPollingTimer(flowState);
         _codeSent = flowState == 'university_email_verification_required';
         _universityEmailVerified =
             _isUniversityRegistrationEmail() ||
@@ -127,9 +144,11 @@ class _UniversityVerificationPageState
         _error = null;
       });
     } catch (_) {
-      setState(() => _error = 'Impossible de charger votre profil.');
+      if (!silent && mounted) {
+        setState(() => _error = 'Impossible de charger votre profil.');
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (!silent && mounted) setState(() => _loading = false);
     }
   }
 
