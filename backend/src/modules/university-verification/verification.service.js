@@ -417,14 +417,8 @@ async function confirmUniversityEmailVerification(decodedToken, { code }) {
   };
 }
 
-async function submitRequest(decodedToken, body, file) {
-  await ensureSchema();
-  if (!file) {
-    const error = new Error('A university identification document image is required.');
-    error.statusCode = 400;
-    throw error;
-  }
-  const bytes = file.buffer;
+function isValidImageBuffer(bytes) {
+  if (!bytes || !bytes.length) return false;
   const isJpeg = bytes.length >= 3 &&
     bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   const isPng = bytes.length >= 8 &&
@@ -432,8 +426,39 @@ async function submitRequest(decodedToken, body, file) {
   const isWebp = bytes.length >= 12 &&
     bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
     bytes.subarray(8, 12).toString('ascii') === 'WEBP';
-  if (!isJpeg && !isPng && !isWebp) {
-    const error = new Error('The uploaded file is not a valid JPEG, PNG or WEBP image.');
+  return isJpeg || isPng || isWebp;
+}
+
+function savePrivateImage(folderName, uid, file) {
+  const dir = path.join(process.cwd(), 'private', folderName);
+  fs.mkdirSync(dir, { recursive: true });
+  const extension = file.mimetype === 'image/png'
+    ? '.png'
+    : file.mimetype === 'image/webp'
+      ? '.webp'
+      : '.jpg';
+  const fileName = `${uid}-${Date.now()}${extension}`;
+  const filePath = path.join(dir, fileName);
+  fs.writeFileSync(filePath, file.buffer);
+  return filePath;
+}
+
+async function submitRequest(decodedToken, body, filesOrFile) {
+  await ensureSchema();
+  const cardFile = filesOrFile?.studentCard?.[0] || (filesOrFile?.buffer ? filesOrFile : null);
+  const photoFile = filesOrFile?.profilePhoto?.[0] || null;
+  if (!cardFile) {
+    const error = new Error('A university identification document image is required.');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (!isValidImageBuffer(cardFile.buffer)) {
+    const error = new Error('The uploaded student card is not a valid JPEG, PNG or WEBP image.');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (photoFile && !isValidImageBuffer(photoFile.buffer)) {
+    const error = new Error('The uploaded profile photo is not a valid JPEG, PNG or WEBP image.');
     error.statusCode = 400;
     throw error;
   }
@@ -495,16 +520,10 @@ async function submitRequest(decodedToken, body, file) {
     }
   }
 
-  const uploadDirectory = path.join(process.cwd(), 'private', 'student-cards');
-  fs.mkdirSync(uploadDirectory, { recursive: true });
-  const extension = file.mimetype === 'image/png'
-    ? '.png'
-    : file.mimetype === 'image/webp'
-      ? '.webp'
-      : '.jpg';
-  const fileName = `${decodedToken.uid}-${Date.now()}${extension}`;
-  const filePath = path.join(uploadDirectory, fileName);
-  fs.writeFileSync(filePath, file.buffer);
+  const filePath = savePrivateImage('student-cards', decodedToken.uid, cardFile);
+  const profilePhotoPath = photoFile
+    ? savePrivateImage('profile-photos', decodedToken.uid, photoFile)
+    : null;
 
   const now = new Date();
   const previousCount = await UniversityVerificationRequest.count({
@@ -519,6 +538,8 @@ async function submitRequest(decodedToken, body, file) {
     universityName,
     universityEmail,
     documentStoragePath: filePath,
+    profilePhotoStoragePath: profilePhotoPath,
+    universityEmailVerified: true,
     status: 'pending',
     submittedAt: now,
   });
