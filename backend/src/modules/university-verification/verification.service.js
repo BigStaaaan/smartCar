@@ -497,14 +497,37 @@ async function submitRequest(decodedToken, body, filesOrFile) {
     }
   }
 
+  const matchedPrimaryUni = decodedToken.email_verified === true
+    ? await findUniversityByEmail(decodedToken.email || user.email)
+    : null;
+  const universityEmail = matchedPrimaryUni
+    ? String(decodedToken.email || user.email).trim().toLowerCase()
+    : String(body.universityEmail || '').trim().toLowerCase();
+  if (matchedPrimaryUni && !universityRecord) {
+    universityRecord = matchedPrimaryUni;
+  }
   const universityName = universityRecord?.name || String(body.university || user.university || '').trim();
-  const universityEmail = String(body.universityEmail || '').trim().toLowerCase();
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   if (!universityName || !universityEmail || !emailRegex.test(universityEmail)) {
     const error = new Error('Valid university and university email are required.');
     error.statusCode = 400;
     throw error;
+  }
+
+  if (!matchedPrimaryUni) {
+    const verifiedChallenge = await UniversityEmailChallenge.findOne({
+      where: {
+        firebaseUid: decodedToken.uid,
+        universityEmail,
+        verified: true,
+      },
+    });
+    if (!verifiedChallenge) {
+      const error = new Error('University email must be verified via OTP before submitting.');
+      error.statusCode = 403;
+      throw error;
+    }
   }
 
   if (universityRecord) {
