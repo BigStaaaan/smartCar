@@ -395,6 +395,10 @@ class _UniversityVerificationPageState
           ),
           if (!_universityEmailVerified) ...[
             const SizedBox(height: 12),
+            if (_error != null) ...[
+              Text(_error!, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
+              const SizedBox(height: 8),
+            ],
             if (!_codeSent)
               FilledButton.icon(
                 onPressed: _loading ? null : _sendUniversityEmailCode,
