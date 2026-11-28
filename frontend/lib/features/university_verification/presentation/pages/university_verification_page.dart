@@ -759,14 +759,16 @@ class _UniversityVerificationPageState
               style: AppTypography.bodyMd,
             ),
             const SizedBox(height: 20),
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 OutlinedButton.icon(
                   onPressed: _loading ? null : _loadInitialData,
                   icon: const Icon(Icons.refresh),
                   label: const Text('Actualiser'),
                 ),
-                const SizedBox(width: 12),
                 TextButton.icon(
                   onPressed: _logout,
                   icon: const Icon(Icons.logout),
@@ -839,14 +841,17 @@ class _UniversityVerificationPageState
             child: Text('Motif : $reason', style: AppTypography.bodyMd.copyWith(color: AppColors.error)),
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilledButton.icon(
                 onPressed: () => setState(() => _isEditingDeclined = true),
+                style: _primaryPillStyle,
                 icon: const Icon(Icons.edit),
                 label: const Text('Corriger mes informations'),
               ),
-              const SizedBox(width: 12),
               TextButton.icon(
                 onPressed: _logout,
                 icon: const Icon(Icons.logout),
@@ -867,6 +872,8 @@ class _UniversityVerificationPageState
 
     return Scaffold(
       body: Container(
+        width: double.infinity,
+        height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
