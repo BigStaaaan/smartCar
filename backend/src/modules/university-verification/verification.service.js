@@ -229,7 +229,7 @@ async function findUniversityByEmail(email) {
   const universities = await University.findAll({ where: { isActive: true } });
   for (const uni of universities) {
     const domains = parseDomains(uni.emailDomains);
-    if (domains.some((d) => domain === d.toLowerCase() || domain.endsWith(`.${d.toLowerCase()}`))) {
+    if (domains.some((d) => domain === d.toLowerCase())) {
       return uni;
     }
   }
@@ -303,7 +303,7 @@ async function requestUniversityEmailVerification(decodedToken, { universityId, 
   const domains = parseDomains(uni.emailDomains);
   if (domains.length > 0) {
     const domain = email.split('@')[1];
-    const ok = domains.some((d) => domain === d.toLowerCase() || domain.endsWith(`.${d.toLowerCase()}`));
+    const ok = domains.some((d) => domain === d.toLowerCase());
     if (!ok) {
       const error = new Error(`University email must belong to: ${domains.join(', ')}`);
       error.statusCode = 400;
@@ -470,7 +470,7 @@ async function submitRequest(decodedToken, body, file) {
     const allowedDomains = parseDomains(universityRecord.emailDomains);
     if (allowedDomains.length > 0) {
       const emailDomain = universityEmail.split('@')[1];
-      const matches = allowedDomains.some((d) => emailDomain === d.toLowerCase() || emailDomain.endsWith(`.${d.toLowerCase()}`));
+      const matches = allowedDomains.some((d) => emailDomain === d.toLowerCase());
       if (!matches) {
         const error = new Error(`University email must belong to one of the configured domains: ${allowedDomains.join(', ')}`);
         error.statusCode = 400;
