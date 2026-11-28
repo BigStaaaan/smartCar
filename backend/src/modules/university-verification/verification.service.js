@@ -93,6 +93,33 @@ const UniversityEmailChallenge = sequelize.models.UniversityEmailChallenge ||
     underscored: true,
   });
 
+UniversityVerificationRequest.belongsTo(User, {
+  as: 'user',
+  foreignKey: 'userId',
+  onDelete: 'SET NULL',
+  onUpdate: 'CASCADE',
+});
+User.hasMany(UniversityVerificationRequest, {
+  as: 'verificationRequests',
+  foreignKey: 'userId',
+});
+UniversityVerificationRequest.belongsTo(University, {
+  as: 'university',
+  foreignKey: 'universityId',
+  onDelete: 'SET NULL',
+  onUpdate: 'CASCADE',
+});
+University.hasMany(UniversityVerificationRequest, {
+  as: 'verificationRequests',
+  foreignKey: 'universityId',
+});
+UniversityEmailChallenge.belongsTo(University, {
+  as: 'university',
+  foreignKey: 'universityId',
+  onDelete: 'SET NULL',
+  onUpdate: 'CASCADE',
+});
+
 const DEFAULT_UNIVERSITIES = [
   { name: 'Université Ibn Zohr (UIZ)', emailDomains: JSON.stringify(['edu.uiz.ac.ma', 'uiz.ac.ma']) },
   { name: 'Université des Sciences et de la Technologie Houari Boumediene (USTHB)', emailDomains: JSON.stringify(['usthb.dz', 'etu.usthb.dz']) },
