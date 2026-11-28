@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS `users` (
   `first_name` VARCHAR(100) NULL,
   `last_name` VARCHAR(100) NULL,
   `email` VARCHAR(255) NOT NULL,
+  `university_email` VARCHAR(255) NULL,
+  `university_email_verified` TINYINT(1) NOT NULL DEFAULT 0,
+  `university_email_verified_at` DATETIME NULL,
   `date_of_birth` DATE NULL,
   `sex` ENUM('male', 'female') NULL,
   `auth_provider` ENUM('email', 'google', 'apple') NOT NULL DEFAULT 'email',
@@ -19,6 +22,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `university` VARCHAR(255) NOT NULL,
   `email_verified` TINYINT(1) NOT NULL DEFAULT 0,
   `university_verified` TINYINT(1) NOT NULL DEFAULT 0,
+  `system_role` ENUM('USER', 'ADMIN') NOT NULL DEFAULT 'USER',
   `student_card_url` VARCHAR(255) NULL,
   `verification_status` ENUM(
     'NOT_SUBMITTED',
@@ -123,6 +127,9 @@ CREATE TABLE IF NOT EXISTS `vehicles` (
   `photo_key` VARCHAR(255) NULL,
   `registration_photo_key` VARCHAR(255) NULL,
   `verification_status` ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
+  `reviewed_at` DATETIME NULL,
+  `reviewed_by` CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,
+  `rejection_reason` TEXT NULL,
   `created_at` DATETIME(3) NOT NULL,
   `updated_at` DATETIME(3) NOT NULL,
   PRIMARY KEY (`id`),
@@ -138,7 +145,7 @@ CREATE TABLE IF NOT EXISTS `trips` (
   `destination` TEXT NOT NULL,
   `departure_at` DATETIME(3) NOT NULL,
   `seats` INT UNSIGNED NOT NULL,
-  `contribution_dh` TINYINT UNSIGNED NULL,
+  `contribution_dh` DECIMAL(8, 2) NULL,
   `status` ENUM('published', 'in_progress', 'completed', 'cancelled') NOT NULL DEFAULT 'published',
   `created_at` DATETIME(3) NOT NULL,
   `updated_at` DATETIME(3) NOT NULL,
@@ -147,4 +154,19 @@ CREATE TABLE IF NOT EXISTS `trips` (
   KEY `trips_vehicle_id_idx` (`vehicle_id`),
   CONSTRAINT `fk_trips_driver_id` FOREIGN KEY (`driver_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_trips_vehicle_id` FOREIGN KEY (`vehicle_id`) REFERENCES `vehicles` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `bookings` (
+  `id` CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `trip_id` CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `passenger_id` CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `seats_booked` INT UNSIGNED NOT NULL,
+  `status` ENUM('PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED') NOT NULL DEFAULT 'PENDING',
+  `created_at` DATETIME(3) NOT NULL,
+  `updated_at` DATETIME(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `bookings_trip_id_idx` (`trip_id`),
+  KEY `bookings_passenger_id_idx` (`passenger_id`),
+  CONSTRAINT `fk_bookings_trip` FOREIGN KEY (`trip_id`) REFERENCES `trips` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_bookings_passenger` FOREIGN KEY (`passenger_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
