@@ -363,6 +363,12 @@ class _UniversityVerificationPageState
       );
 
   Widget _buildUniversityEmailCard() {
+    final isPrimaryUni = _isUniversityRegistrationEmail();
+    final isVerified = isPrimaryUni
+        ? (FirebaseAuth.instance.currentUser?.emailVerified == true ||
+            _flowState() != 'email_verification_required')
+        : _universityEmailVerified;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: _cardDecoration,
@@ -374,7 +380,7 @@ class _UniversityVerificationPageState
               const Icon(Icons.alternate_email_rounded, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(child: Text('E-mail universitaire', style: AppTypography.headlineSm)),
-              if (_universityEmailVerified)
+              if (isVerified)
                 const Chip(
                   label: Text('Vérifié', style: TextStyle(color: Colors.white, fontSize: 12)),
                   backgroundColor: Colors.green,
@@ -384,20 +390,37 @@ class _UniversityVerificationPageState
           ),
           const SizedBox(height: 6),
           Text(
-            'Saisissez votre adresse e-mail universitaire officielle. Nous vous enverrons un code de vérification pour confirmer votre appartenance.',
+            isPrimaryUni
+                ? (isVerified
+                    ? 'Votre adresse e-mail universitaire d\'inscription est vérifiée.'
+                    : 'Veuillez vérifier votre adresse e-mail à l\'aide du lien envoyé par Firebase, puis actualisez.')
+                : 'Saisissez votre adresse e-mail universitaire officielle. Nous vous enverrons un code de vérification pour confirmer votre appartenance.',
             style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _universityEmailController,
-            enabled: !_universityEmailVerified,
+            enabled: !isPrimaryUni && !_universityEmailVerified,
             keyboardType: TextInputType.emailAddress,
             decoration: _kineticInputDecoration(
               hint: 'prenom.nom@university.edu',
               icon: Icons.school_outlined,
             ),
           ),
-          if (!_universityEmailVerified) ...[
+          if (isPrimaryUni && !isVerified) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _loading
+                  ? null
+                  : () async {
+                      await FirebaseAuth.instance.currentUser?.reload();
+                      await _loadInitialData();
+                    },
+              style: _primaryPillStyle,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Actualiser la vérification'),
+            ),
+          ] else if (!isPrimaryUni && !_universityEmailVerified) ...[
             const SizedBox(height: 12),
             if (_error != null) ...[
               Text(_error!, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
@@ -614,10 +637,8 @@ class _UniversityVerificationPageState
             ),
           ),
           const SizedBox(height: 20),
-          if (isCaseA) ...[
-            _buildUniversityEmailCard(),
-            const SizedBox(height: 16),
-          ],
+          _buildUniversityEmailCard(),
+          const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: _cardDecoration,
