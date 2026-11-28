@@ -1,3 +1,5 @@
+const nodemailer = require('nodemailer');
+
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
 function buildOtpEmailHtml({ otp, expirationMinutes = 5 }) {
@@ -43,6 +45,9 @@ function buildOtpEmailHtml({ otp, expirationMinutes = 5 }) {
 
 async function sendUniversityOtpEmail({ toEmail, otp, expirationMinutes = 5 }) {
   const apiKey = process.env.BREVO_API_KEY;
+  const smtpUser = process.env.BREVO_SMTP_USER;
+  const smtpHost = process.env.BREVO_SMTP_HOST || 'smtp-relay.brevo.com';
+  const smtpPort = Number(process.env.BREVO_SMTP_PORT || 587);
   const senderEmail = process.env.BREVO_SENDER_EMAIL || 'no-reply@smartcar.ma';
   const senderName = process.env.BREVO_SENDER_NAME || 'SmartCar';
 
@@ -55,6 +60,35 @@ async function sendUniversityOtpEmail({ toEmail, otp, expirationMinutes = 5 }) {
     throw error;
   }
 
+  const htmlContent = buildOtpEmailHtml({ otp, expirationMinutes });
+  const subject = 'SmartCar – University Email Verification Code';
+
+  if (smtpUser || apiKey.startsWith('xsmtpsib-')) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: {
+          user: smtpUser || senderEmail,
+          pass: apiKey,
+        },
+      });
+      return await transporter.sendMail({
+        from: `"${senderName}" <${senderEmail}>`,
+        to: toEmail,
+        subject,
+        html: htmlContent,
+      });
+    } catch (smtpError) {
+      console.error('Brevo SMTP error:', smtpError);
+      const error = new Error('Unable to send university verification email via Brevo SMTP.');
+      error.statusCode = 502;
+      error.publicMessage = error.message;
+      throw error;
+    }
+  }
+
   const response = await fetch(BREVO_API_URL, {
     method: 'POST',
     headers: {
@@ -65,8 +99,8 @@ async function sendUniversityOtpEmail({ toEmail, otp, expirationMinutes = 5 }) {
     body: JSON.stringify({
       sender: { name: senderName, email: senderEmail },
       to: [{ email: toEmail }],
-      subject: 'SmartCar – University Email Verification Code',
-      htmlContent: buildOtpEmailHtml({ otp, expirationMinutes }),
+      subject,
+      htmlContent,
     }),
   });
 
