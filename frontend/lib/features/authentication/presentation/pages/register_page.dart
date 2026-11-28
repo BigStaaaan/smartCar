@@ -363,7 +363,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   setState(() => _sex = val.first),
                             ),
                             const SizedBox(height: 10),
-                            _fieldLabel('Campus Email', trailing: 'required'),
+                            _fieldLabel('Adresse e-mail', trailing: 'requis'),
                             const SizedBox(height: 5),
                             Container(
                               height: 52,
@@ -374,10 +374,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   color: AppColors.onSurface,
                                   fontSize: 14,
                                 ),
-                                validator: EmailValidator.validate,
+                                validator: (value) {
+                                  final v = (value ?? '').trim();
+                                  if (v.isEmpty) {
+                                    return 'Veuillez saisir votre adresse e-mail';
+                                  }
+                                  final regex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                                  if (!regex.hasMatch(v)) {
+                                    return 'Adresse e-mail invalide';
+                                  }
+                                  return null;
+                                },
                                 keyboardType: TextInputType.emailAddress,
                                 decoration: _inputDecoration(
-                                  hint: 'usr.name@university.edu',
+                                  hint: 'nom@gmail.com ou @univ.ma',
                                   icon: Icons.alternate_email_rounded,
                                 ),
                               ),
@@ -445,93 +455,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                     ),
                                   ),
                               ],
-                            ),
-                            const SizedBox(height: 12),
-                            _fieldLabel('Student Card', trailing: 'required'),
-                            const SizedBox(height: 5),
-                            InkWell(
-                              onTap:
-                                  _isPickingStudentCard ? null : _pickStudentCard,
-                              borderRadius: BorderRadius.circular(16),
-                              child: Container(
-                                width: double.infinity,
-                                height: 68,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: _studentCard == null
-                                        ? AppColors.outlineVariant
-                                        : AppColors.brandIndigo,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primaryFixed,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: _isPickingStudentCard
-                                          ? const Padding(
-                                              padding: EdgeInsets.all(12),
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : Icon(
-                                              _studentCard == null
-                                                  ? Icons.upload_rounded
-                                                  : Icons.check_circle_rounded,
-                                              color: AppColors.brandIndigo,
-                                            ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _studentCard == null
-                                                ? 'Upload student card'
-                                                : _studentCard!.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTypography.labelSm
-                                                .copyWith(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            _studentCard == null
-                                                ? 'JPG, PNG or WEBP - max 5 MB'
-                                                : 'Ready for admin review',
-                                            style: AppTypography.caption
-                                                .copyWith(fontSize: 9.5),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      _studentCard == null
-                                          ? Icons.chevron_right_rounded
-                                          : Icons.sync_rounded,
-                                      color: AppColors.outline,
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ),
                             const SizedBox(height: 12),
                             Container(
