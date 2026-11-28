@@ -109,8 +109,8 @@ async function ensureSchema() {
   await sequelize.authenticate();
   await User.sync();
   await University.sync();
-  await UniversityVerificationRequest.sync();
-  await UniversityEmailChallenge.sync();
+  await UniversityVerificationRequest.sync({ alter: true });
+  await UniversityEmailChallenge.sync({ alter: true });
   await VerificationAudit.sync();
   const count = await University.count();
   if (count === 0) {
