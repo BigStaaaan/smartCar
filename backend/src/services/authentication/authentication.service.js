@@ -17,6 +17,9 @@ const User = sequelize.models.User || sequelize.define('User', {
   firebaseUid: { type: DataTypes.STRING, allowNull: false, unique: true },
   fullName: { type: DataTypes.STRING, allowNull: false },
   email: { type: DataTypes.STRING, allowNull: false, unique: true },
+  universityEmail: { type: DataTypes.STRING, allowNull: true },
+  universityEmailVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  universityEmailVerifiedAt: { type: DataTypes.DATE, allowNull: true },
   accountType: {
     type: DataTypes.ENUM('STUDENT', 'STAFF'),
     allowNull: false,
@@ -24,6 +27,11 @@ const User = sequelize.models.User || sequelize.define('User', {
   university: { type: DataTypes.STRING, allowNull: false },
   emailVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   universityVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  systemRole: {
+    type: DataTypes.ENUM('USER', 'ADMIN'),
+    allowNull: false,
+    defaultValue: 'USER',
+  },
   studentCardUrl: { type: DataTypes.STRING, allowNull: true },
   verificationStatus: {
     type: DataTypes.ENUM(
