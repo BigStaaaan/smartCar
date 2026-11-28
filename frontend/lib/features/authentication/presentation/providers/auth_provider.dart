@@ -208,15 +208,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final credential = await _firebaseAuth.signInWithGoogle();
       final user = credential.user;
       if (user == null) throw Exception('Firebase user unavailable');
-      if (!EmailValidator.isUniversityEmail(user.email)) {
-        await _firebaseAuth.signOut();
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage:
-              'Only university emails are allowed. Use edu.uiz.ac.ma for students or uiz.ac.ma for staff.',
-        );
-        return false;
-      }
       final googleEmailVerified = user.emailVerified ||
           credential.additionalUserInfo?.providerId == 'google.com';
       if (!googleEmailVerified) {
