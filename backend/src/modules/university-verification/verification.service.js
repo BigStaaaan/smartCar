@@ -580,38 +580,45 @@ async function submitRequest(decodedToken, body, filesOrFile) {
     where: { firebaseUid: decodedToken.uid },
   });
 
-  const createdRequest = await UniversityVerificationRequest.create({
-    userId: user.id,
-    firebaseUid: decodedToken.uid,
-    accountType,
-    universityId: universityRecord?.id || null,
-    universityName,
-    universityEmail,
-    documentStoragePath: filePath,
-    profilePhotoStoragePath: profilePhotoPath,
-    universityEmailVerified: true,
-    status: 'pending',
-    submittedAt: now,
-  });
+  const createdRequest = await sequelize.transaction(async (transaction) => {
+    const reqRow = await UniversityVerificationRequest.create({
+      userId: user.id,
+      firebaseUid: decodedToken.uid,
+      accountType,
+      universityId: universityRecord?.id || null,
+      universityName,
+      universityEmail,
+      documentStoragePath: filePath,
+      profilePhotoStoragePath: profilePhotoPath,
+      universityEmailVerified: true,
+      status: 'pending',
+      submittedAt: now,
+    }, { transaction });
 
-  await user.update({
-    accountType: accountType.toUpperCase(),
-    university: universityName,
-    studentId: body.studentId ? String(body.studentId).trim() : user.studentId,
-    faculty: body.faculty ? String(body.faculty).trim() : user.faculty,
-    department: body.department ? String(body.department).trim() : user.department,
-    studentCardUrl: filePath,
-    verificationStatus: 'PENDING',
-    submittedAt: now,
-    reviewedAt: null,
-    rejectionReason: null,
-    universityVerified: false,
-  });
+    await user.update({
+      accountType: accountType.toUpperCase(),
+      university: universityName,
+      universityEmail,
+      universityEmailVerified: true,
+      universityEmailVerifiedAt: user.universityEmailVerifiedAt || now,
+      studentId: body.studentId ? String(body.studentId).trim() : user.studentId,
+      faculty: body.faculty ? String(body.faculty).trim() : user.faculty,
+      department: body.department ? String(body.department).trim() : user.department,
+      studentCardUrl: filePath,
+      verificationStatus: 'PENDING',
+      submittedAt: now,
+      reviewedAt: null,
+      rejectionReason: null,
+      universityVerified: false,
+    }, { transaction });
 
-  await VerificationAudit.create({
-    firebaseUid: decodedToken.uid,
-    action: previousCount > 0 ? 'RESUBMISSION' : 'SUBMITTED',
-    actorUid: decodedToken.uid,
+    await VerificationAudit.create({
+      firebaseUid: decodedToken.uid,
+      action: previousCount > 0 ? 'RESUBMISSION' : 'SUBMITTED',
+      actorUid: decodedToken.uid,
+    }, { transaction });
+
+    return reqRow;
   });
 
   return publicRequest(user, createdRequest);
@@ -713,32 +720,37 @@ async function decideRequest(firebaseUid, actorUid, decision, reason) {
   const now = new Date();
   const trimmedReason = isApproved ? null : String(reason).trim();
 
-  const latestRequest = await UniversityVerificationRequest.findOne({
-    where: { firebaseUid },
-    order: [['submittedAt', 'DESC']],
-  });
-  if (latestRequest) {
-    await latestRequest.update({
-      status: isApproved ? 'approved' : 'declined',
-      rejectionReason: trimmedReason,
-      reviewedBy: actorUid,
-      reviewedAt: now,
+  const latestRequest = await sequelize.transaction(async (transaction) => {
+    const reqRow = await UniversityVerificationRequest.findOne({
+      where: { firebaseUid },
+      order: [['submittedAt', 'DESC']],
+      transaction,
     });
-  }
+    if (reqRow) {
+      await reqRow.update({
+        status: isApproved ? 'approved' : 'declined',
+        rejectionReason: trimmedReason,
+        reviewedBy: actorUid,
+        reviewedAt: now,
+      }, { transaction });
+    }
 
-  await user.update({
-    verificationStatus: isApproved ? 'APPROVED' : 'REJECTED',
-    universityVerified: isApproved,
-    status: isApproved ? 'ACTIVE' : 'PENDING',
-    reviewedAt: now,
-    rejectionReason: trimmedReason,
-  });
+    await user.update({
+      verificationStatus: isApproved ? 'APPROVED' : 'REJECTED',
+      universityVerified: isApproved,
+      status: isApproved ? 'ACTIVE' : 'PENDING',
+      reviewedAt: now,
+      rejectionReason: trimmedReason,
+    }, { transaction });
 
-  await VerificationAudit.create({
-    firebaseUid,
-    action: isApproved ? 'APPROVED' : 'REJECTED',
-    actorUid,
-    reason: trimmedReason,
+    await VerificationAudit.create({
+      firebaseUid,
+      action: isApproved ? 'APPROVED' : 'REJECTED',
+      actorUid,
+      reason: trimmedReason,
+    }, { transaction });
+
+    return reqRow;
   });
 
   return publicRequest(user, latestRequest);
