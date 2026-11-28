@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/smartcar_logo.dart';
+import '../../../authentication/presentation/pages/login_page.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../../university_verification/presentation/pages/university_verification_page.dart';
 import '../widgets/smartcar_sidebar.dart';
@@ -16,10 +17,90 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  bool _gateDialogOpen = false;
+
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(authProvider.notifier).refreshProfile());
+    Future.microtask(() async {
+      await ref.read(authProvider.notifier).refreshProfile();
+      if (mounted) _checkVerificationGate();
+    });
+  }
+
+  Future<void> _disconnect() async {
+    await ref.read(authProvider.notifier).signOut();
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  }
+
+  Future<void> _checkVerificationGate() async {
+    final user = ref.read(authProvider).user;
+    if (!mounted || user == null || user.isUniversityVerified || _gateDialogOpen) {
+      return;
+    }
+    _gateDialogOpen = true;
+    final status = user.verificationStatus.toUpperCase();
+    final isPending = status == 'PENDING';
+    final isRejected = status == 'REJECTED' || status == 'DECLINED';
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text(
+            isPending
+                ? 'Compte en cours de vérification'
+                : isRejected
+                    ? 'Vérification refusée'
+                    : 'Vérification requise',
+          ),
+          content: Text(
+            isPending
+                ? 'Votre demande de vérification a été soumise. Notre équipe Support examine actuellement votre dossier. Vous pourrez accéder à SmartCar après approbation.'
+                : isRejected
+                    ? 'Votre demande de vérification a été refusée. Veuillez corriger vos informations et soumettre une nouvelle demande.'
+                    : 'Vous devez vérifier votre identité universitaire avant d\'accéder aux fonctionnalités de SmartCar.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _disconnect();
+              },
+              child: const Text('Se déconnecter'),
+            ),
+            if (isPending)
+              FilledButton(
+                onPressed: () async {
+                  Navigator.of(dialogContext).pop();
+                  await ref.read(authProvider.notifier).refreshProfile();
+                  _gateDialogOpen = false;
+                  if (mounted) _checkVerificationGate();
+                },
+                child: const Text('Actualiser'),
+              )
+            else
+              FilledButton(
+                onPressed: () async {
+                  Navigator.of(dialogContext).pop();
+                  await _verifyUniversity();
+                  await ref.read(authProvider.notifier).refreshProfile();
+                  _gateDialogOpen = false;
+                  if (mounted) _checkVerificationGate();
+                },
+                child: Text(isRejected ? 'Corriger mes informations' : 'Vérifier mon compte'),
+              ),
+          ],
+        ),
+      ),
+    );
+    _gateDialogOpen = false;
   }
 
   Future<void> _verifyUniversity() async {
@@ -98,14 +179,63 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final user = authState.user;
+    final isVerified = user?.isUniversityVerified == true;
     final isDriver = user?.activeMode == 'DRIVER';
     final isWideScreen = MediaQuery.sizeOf(context).width >= 900;
-    final bodyContent =
-        isDriver ? const _DriverDashboard() : const _PassengerDashboard();
+    final bodyContent = !isVerified
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.lock_outline_rounded, size: 48, color: AppColors.primary),
+                        const SizedBox(height: 16),
+                        Text(
+                          user?.verificationStatus == 'PENDING'
+                              ? 'Compte en attente de vérification'
+                              : 'Vérification universitaire requise',
+                          style: AppTypography.headlineSm,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          user?.verificationStatus == 'PENDING'
+                              ? 'Votre dossier est en cours d\'examen par notre équipe Support. Aucune fonctionnalité n\'est accessible avant l\'approbation.'
+                              : 'Veuillez vérifier votre compte pour accéder aux fonctionnalités de SmartCar.',
+                          style: AppTypography.bodyMd,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 20),
+                        if (user?.verificationStatus != 'PENDING')
+                          FilledButton.icon(
+                            onPressed: _verifyUniversity,
+                            icon: const Icon(Icons.verified_user_outlined),
+                            label: const Text('Vérifier mon compte'),
+                          ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _disconnect,
+                          icon: const Icon(Icons.logout),
+                          label: const Text('Se déconnecter'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : (isDriver ? const _DriverDashboard() : const _PassengerDashboard());
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      drawer: isWideScreen
+      drawer: (!isVerified || isWideScreen)
           ? null
           : SmartCarSidebar(
               selectedLabel: 'profile',
