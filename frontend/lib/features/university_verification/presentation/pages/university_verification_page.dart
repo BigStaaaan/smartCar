@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -23,17 +24,17 @@ class _UniversityVerificationPageState
   final _formKey = GlobalKey<FormState>();
   final _universityEmailController = TextEditingController();
   final _verificationCodeController = TextEditingController();
-  final _universitySearchController = TextEditingController();
 
-  String _accountType = 'student';
-  List<Map<String, dynamic>> _universities = [];
-  Map<String, dynamic>? _selectedUniversity;
   XFile? _card;
   Uint8List? _cardBytes;
   XFile? _profilePhoto;
   Uint8List? _profilePhotoBytes;
   bool _loading = false;
   bool _isEditingDeclined = false;
+  bool _codeSent = false;
+  bool _universityEmailVerified = false;
+  int _resendCooldown = 0;
+  Timer? _cooldownTimer;
   String? _error;
   Map<String, dynamic>? _status;
 
@@ -52,10 +53,27 @@ class _UniversityVerificationPageState
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _universityEmailController.dispose();
     _verificationCodeController.dispose();
-    _universitySearchController.dispose();
     super.dispose();
+  }
+
+  void _startCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _resendCooldown = 60);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendCooldown <= 1) {
+        timer.cancel();
+        setState(() => _resendCooldown = 0);
+      } else {
+        setState(() => _resendCooldown--);
+      }
+    });
   }
 
   Future<Dio> _dio() async {
@@ -74,46 +92,45 @@ class _UniversityVerificationPageState
     setState(() => _loading = true);
     try {
       final dio = await _dio();
-      final results = await Future.wait([
-        dio.get('/verification/status'),
-        dio.get('/verification/universities'),
-      ]);
-      final reqData = results[0].data['request'];
-      final uniList = List<Map<String, dynamic>>.from(
-        (results[1].data['universities'] as List?) ?? [],
-      );
+      final res = await dio.get('/verification/status');
+      final reqData = res.data['request'];
       setState(() {
-        _universities = uniList;
         _status = reqData is Map ? Map<String, dynamic>.from(reqData) : null;
-        _prefillFromStatus();
+        final flowState = _flowState();
+        _codeSent = flowState == 'university_email_verification_required';
+        _universityEmailVerified =
+            _isUniversityRegistrationEmail() ||
+                flowState == 'profile_completion_required' ||
+                (_status?['verifiedUniversityEmail'] != null &&
+                    !_codeSent &&
+                    flowState != 'university_email_required');
+        final existingEmail = _status?['verifiedUniversityEmail']?.toString() ??
+            _status?['pendingUniversityEmail']?.toString() ??
+            _status?['universityEmail']?.toString();
+        if (existingEmail != null && existingEmail.isNotEmpty) {
+          _universityEmailController.text = existingEmail;
+        }
         _error = null;
       });
     } catch (_) {
-      setState(() => _error = 'Impossible de charger le statut de vérification.');
+      setState(() => _error = 'Impossible de charger votre profil.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _prefillFromStatus() {
-    if (_status == null) return;
-    final accType = _status!['accountType']?.toString().toLowerCase();
-    if (accType == 'student' || accType == 'staff') {
-      _accountType = accType!;
-    }
-    final email = _status!['verifiedUniversityEmail']?.toString() ??
-        _status!['universityEmail']?.toString();
-    if (email != null && email.isNotEmpty) {
-      _universityEmailController.text = email;
-    }
-    final matched = _status!['matchedUniversity'];
-    if (matched is Map && matched['id'] != null) {
-      final match = _universities.where((u) => u['id'] == matched['id']).toList();
-      if (match.isNotEmpty) _selectedUniversity = match.first;
-    }
+  bool _isUniversityRegistrationEmail() {
+    return _status?['isUniversityRegistrationEmail'] == true;
   }
 
-  Future<void> _pickImage({required bool isProfilePhoto, required ImageSource source}) async {
+  String _flowState() {
+    return _status?['flowState']?.toString().toLowerCase() ?? 'not_submitted';
+  }
+
+  Future<void> _pickImage({
+    required bool isProfilePhoto,
+    required ImageSource source,
+  }) async {
     final file = await ImagePicker().pickImage(
       source: source,
       imageQuality: 85,
@@ -138,12 +155,8 @@ class _UniversityVerificationPageState
   }
 
   Future<void> _sendUniversityEmailCode() async {
-    if (_selectedUniversity == null) {
-      setState(() => _error = 'Veuillez sélectionner votre université.');
-      return;
-    }
     final email = _universityEmailController.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
+    if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
       setState(() => _error = 'Veuillez saisir une adresse e-mail universitaire valide.');
       return;
     }
@@ -154,13 +167,15 @@ class _UniversityVerificationPageState
     try {
       final dio = await _dio();
       await dio.post('/verification/university-email/request', data: {
-        'universityId': _selectedUniversity!['id'],
         'universityEmail': email,
       });
-      await _loadInitialData();
+      _startCooldown();
+      setState(() => _codeSent = true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Code de vérification envoyé à votre e-mail universitaire.')),
+          const SnackBar(
+            content: Text('Code de vérification envoyé à votre e-mail universitaire.'),
+          ),
         );
       }
     } on DioException catch (e) {
@@ -188,6 +203,10 @@ class _UniversityVerificationPageState
     try {
       final dio = await _dio();
       await dio.post('/verification/university-email/confirm', data: {'code': code});
+      setState(() {
+        _universityEmailVerified = true;
+        _codeSent = false;
+      });
       await _loadInitialData();
     } on DioException catch (e) {
       final data = e.response?.data;
@@ -201,98 +220,39 @@ class _UniversityVerificationPageState
     }
   }
 
-  Future<void> _openUniversityPicker() async {
-    _universitySearchController.clear();
-    final picked = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final query = _universitySearchController.text.trim().toLowerCase();
-            final filtered = _universities.where((u) {
-              final name = (u['name'] ?? '').toString().toLowerCase();
-              return name.contains(query);
-            }).toList();
-            return DraggableScrollableSheet(
-              expand: false,
-              initialChildSize: 0.7,
-              maxChildSize: 0.9,
-              builder: (_, scrollController) {
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('Sélectionner votre université', style: AppTypography.headlineSm),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _universitySearchController,
-                        decoration: const InputDecoration(
-                          hintText: 'Rechercher une université...',
-                          prefixIcon: Icon(Icons.search),
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (_) => setModalState(() {}),
-                      ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        child: filtered.isEmpty
-                            ? const Center(child: Text('Aucune université trouvée.'))
-                            : ListView.builder(
-                                controller: scrollController,
-                                itemCount: filtered.length,
-                                itemBuilder: (_, index) {
-                                  final uni = filtered[index];
-                                  return ListTile(
-                                    title: Text(uni['name'].toString()),
-                                    trailing: _selectedUniversity?['id'] == uni['id']
-                                        ? const Icon(Icons.check, color: AppColors.primary)
-                                        : null,
-                                    onTap: () => Navigator.of(ctx).pop(uni),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-    if (picked != null) {
-      setState(() {
-        _selectedUniversity = picked;
-        _error = null;
-      });
+  bool get _canSubmit {
+    final emailOk = _isUniversityRegistrationEmail() || _universityEmailVerified;
+    return emailOk && _card != null && _profilePhoto != null && !_loading;
+  }
+
+  double get _progressValue {
+    final isCaseB = _isUniversityRegistrationEmail();
+    if (isCaseB) {
+      double p = 0.2;
+      if (_card != null) p += 0.4;
+      if (_profilePhoto != null) p += 0.4;
+      return p;
     }
+    double p = 0.1;
+    if (_universityEmailVerified) p += 0.3;
+    if (_card != null) p += 0.3;
+    if (_profilePhoto != null) p += 0.3;
+    return p;
   }
 
   Future<void> _submit() async {
-    if (_card == null) {
-      setState(() => _error = 'Veuillez importer votre carte d\'étudiant ou de personnel.');
-      return;
-    }
-    if (_profilePhoto == null) {
-      setState(() => _error = 'Veuillez importer votre photo de profil.');
-      return;
-    }
+    if (!_canSubmit) return;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final dio = await _dio();
+      final matched = _status?['matchedUniversity'];
       final form = FormData.fromMap({
-        'accountType': _accountType,
-        if (_selectedUniversity != null) 'universityId': _selectedUniversity!['id'],
-        if (_selectedUniversity != null) 'university': _selectedUniversity!['name'],
+        'accountType': 'student',
+        if (matched is Map && matched['id'] != null) 'universityId': matched['id'],
+        if (matched is Map && matched['name'] != null) 'university': matched['name'],
         if (_universityEmailController.text.trim().isNotEmpty)
           'universityEmail': _universityEmailController.text.trim(),
         'studentCard': kIsWeb
@@ -305,23 +265,6 @@ class _UniversityVerificationPageState
       await dio.post('/verification/request', data: form);
       _isEditingDeclined = false;
       await _loadInitialData();
-      if (mounted) {
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Vérification en cours'),
-            content: const Text(
-              'Votre demande de vérification a été envoyée. Notre équipe Support examine actuellement vos informations. Vous serez notifié dès qu\'une décision sera prise.',
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Compris'),
-              ),
-            ],
-          ),
-        );
-      }
     } on DioException catch (error) {
       final data = error.response?.data;
       setState(() {
@@ -341,194 +284,314 @@ class _UniversityVerificationPageState
     }
   }
 
-  String _flowState() {
-    return _status?['flowState']?.toString().toLowerCase() ?? 'not_submitted';
+  BoxDecoration get _cardDecoration => BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      );
+
+  Widget _buildUniversityEmailCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.alternate_email_rounded, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text('E-mail universitaire', style: AppTypography.headlineSm)),
+              if (_universityEmailVerified)
+                const Chip(
+                  label: Text('Vérifié', style: TextStyle(color: Colors.white, fontSize: 12)),
+                  backgroundColor: Colors.green,
+                  padding: EdgeInsets.zero,
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Saisissez votre adresse e-mail universitaire officielle. Nous vous enverrons un code de vérification pour confirmer votre appartenance.',
+            style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _universityEmailController,
+            enabled: !_universityEmailVerified,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              hintText: 'prenom.nom@university.edu',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.school_outlined),
+            ),
+          ),
+          if (!_universityEmailVerified) ...[
+            const SizedBox(height: 12),
+            if (!_codeSent)
+              FilledButton.icon(
+                onPressed: _loading ? null : _sendUniversityEmailCode,
+                icon: const Icon(Icons.send_rounded),
+                label: const Text('Vérifier l\'e-mail universitaire'),
+              )
+            else ...[
+              TextFormField(
+                controller: _verificationCodeController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Code de vérification',
+                  hintText: '123456',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.pin_outlined),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _loading ? null : _confirmUniversityEmailCode,
+                      child: const Text('Confirmer le code'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: (_loading || _resendCooldown > 0)
+                        ? null
+                        : _sendUniversityEmailCode,
+                    child: Text(
+                      _resendCooldown > 0
+                          ? 'Renvoyer (${_resendCooldown}s)'
+                          : 'Renvoyer',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
   }
 
-  Widget _buildImagePickerSection({
-    required String title,
-    required XFile? file,
-    required Uint8List? bytes,
-    required bool isProfilePhoto,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: AppTypography.labelMd),
-        const SizedBox(height: 8),
-        if (bytes != null) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: kIsWeb
-                ? Image.memory(bytes, height: 160, fit: BoxFit.cover)
-                : Image.file(File(file!.path), height: 160, fit: BoxFit.cover),
+  Widget _buildStudentCardSection() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.badge_outlined, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Carte d\'étudiant', style: AppTypography.headlineSm)),
+              if (_card != null)
+                IconButton(
+                  onPressed: () => setState(() {
+                    _card = null;
+                    _cardBytes = null;
+                  }),
+                  icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                  tooltip: 'Supprimer',
+                ),
+            ],
           ),
-          const SizedBox(height: 8),
-        ],
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _loading
-                    ? null
-                    : () => _pickImage(isProfilePhoto: isProfilePhoto, source: ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
-                label: Text(file == null ? 'Importer une image' : 'Remplacer l\'image'),
-              ),
+          const SizedBox(height: 4),
+          Text(
+            'Importez une photo claire de votre carte d\'étudiant valide (JPG, PNG, WEBP - max 5 Mo).',
+            style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          if (_cardBytes != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: kIsWeb
+                  ? Image.memory(_cardBytes!, height: 160, fit: BoxFit.cover)
+                  : Image.file(File(_card!.path), height: 160, fit: BoxFit.cover),
             ),
-            if (!kIsWeb) ...[
-              const SizedBox(width: 12),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _loading
                       ? null
-                      : () => _pickImage(isProfilePhoto: isProfilePhoto, source: ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Prendre une photo'),
+                      : () => _pickImage(isProfilePhoto: false, source: ImageSource.gallery),
+                  icon: const Icon(Icons.upload_rounded),
+                  label: Text(_card == null ? 'Importer la carte' : 'Remplacer'),
                 ),
               ),
+              if (!kIsWeb) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _loading
+                        ? null
+                        : () => _pickImage(isProfilePhoto: false, source: ImageSource.camera),
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    label: const Text('Caméra'),
+                  ),
+                ),
+              ],
             ],
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildUniversityEmailStep(String flowState) {
-    final isConfirming = flowState == 'university_email_verification_required';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Vérification de l\'e-mail universitaire', style: AppTypography.headlineMd),
-        const SizedBox(height: 8),
-        Text(
-          'Vous vous êtes inscrit avec une adresse personnelle. Veuillez vérifier votre adresse e-mail universitaire officielle.',
-          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
-        ),
-        const SizedBox(height: 20),
-        Text('Université', style: AppTypography.labelMd),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: _openUniversityPicker,
-          borderRadius: BorderRadius.circular(12),
-          child: InputDecorator(
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.account_balance),
-              suffixIcon: Icon(Icons.arrow_drop_down),
-            ),
-            child: Text(
-              _selectedUniversity?['name']?.toString() ?? 'Sélectionner une université',
-              style: _selectedUniversity == null
-                  ? AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant)
-                  : AppTypography.bodyMd,
+  Widget _buildProfilePhotoSection() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.account_circle_outlined, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Photo de profil', style: AppTypography.headlineSm)),
+              if (_profilePhoto != null)
+                IconButton(
+                  onPressed: () => setState(() {
+                    _profilePhoto = null;
+                    _profilePhotoBytes = null;
+                  }),
+                  icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                  tooltip: 'Supprimer',
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Ajoutez une photo de profil pour que les autres membres universitaires vérifiés puissent vous reconnaître.',
+            style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: CircleAvatar(
+              radius: 48,
+              backgroundColor: AppColors.primaryFixed,
+              backgroundImage: _profilePhotoBytes != null
+                  ? MemoryImage(_profilePhotoBytes!)
+                  : null,
+              child: _profilePhotoBytes == null
+                  ? const Icon(Icons.person_rounded, size: 44, color: AppColors.primary)
+                  : null,
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _universityEmailController,
-          keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-            labelText: 'Adresse e-mail universitaire',
-            hintText: 'prenom.nom@univ.dz',
-            prefixIcon: Icon(Icons.alternate_email),
-            border: OutlineInputBorder(),
-          ),
-        ),
-        if (isConfirming) ...[
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _verificationCodeController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Code de vérification',
-              hintText: '123456',
-              prefixIcon: Icon(Icons.pin_outlined),
-              border: OutlineInputBorder(),
-            ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _loading
+                      ? null
+                      : () => _pickImage(isProfilePhoto: true, source: ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: Text(_profilePhoto == null ? 'Choisir une photo' : 'Remplacer'),
+                ),
+              ),
+              if (!kIsWeb) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _loading
+                        ? null
+                        : () => _pickImage(isProfilePhoto: true, source: ImageSource.camera),
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    label: const Text('Caméra'),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(_error!, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
-        ],
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: _loading
-              ? null
-              : (isConfirming ? _confirmUniversityEmailCode : _sendUniversityEmailCode),
-          child: Text(isConfirming ? 'Confirmer le code' : 'Envoyer le code de vérification'),
-        ),
-        const SizedBox(height: 12),
-        TextButton.icon(
-          onPressed: _logout,
-          icon: const Icon(Icons.logout),
-          label: const Text('Se déconnecter'),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildDocumentUploadForm() {
+  Widget _buildCompletionForm() {
+    final isCaseA = !_isUniversityRegistrationEmail();
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('Complete Your Profile', style: AppTypography.headlineMd),
+          const SizedBox(height: 6),
           Text(
-            _isEditingDeclined
-                ? 'Corriger et soumettre à nouveau'
-                : 'Compléter votre profil EDU',
-            style: AppTypography.headlineMd,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Importez votre carte d\'étudiant/personnel et votre photo de profil pour validation par notre équipe Support.',
+            'Quelques étapes supplémentaires pour vérifier votre identité universitaire et rejoindre la communauté SmartCar.',
             style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
           ),
-          const SizedBox(height: 20),
-          Text('Type de compte', style: AppTypography.labelMd),
-          const SizedBox(height: 8),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'student', label: Text('Étudiant'), icon: Icon(Icons.school)),
-              ButtonSegment(value: 'staff', label: Text('Personnel'), icon: Icon(Icons.badge)),
-            ],
-            selected: {_accountType},
-            onSelectionChanged: (val) => setState(() => _accountType = val.first),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: _progressValue,
+              minHeight: 6,
+              backgroundColor: Colors.white.withValues(alpha: 0.7),
+              color: AppColors.primary,
+            ),
           ),
           const SizedBox(height: 20),
-          _buildImagePickerSection(
-            title: 'Carte d\'étudiant ou de personnel (JPG, PNG, WEBP - max 5 Mo)',
-            file: _card,
-            bytes: _cardBytes,
-            isProfilePhoto: false,
-          ),
-          const SizedBox(height: 20),
-          _buildImagePickerSection(
-            title: 'Photo de profil (JPG, PNG, WEBP - max 5 Mo)',
-            file: _profilePhoto,
-            bytes: _profilePhotoBytes,
-            isProfilePhoto: true,
+          if (isCaseA) ...[
+            _buildUniversityEmailCard(),
+            const SizedBox(height: 16),
+          ],
+          _buildStudentCardSection(),
+          const SizedBox(height: 16),
+          _buildProfilePhotoSection(),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.75),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Vos informations et documents universitaires sont privés et seront uniquement consultés par l\'équipe de vérification SmartCar.',
+                    style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (_error != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(_error!, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           FilledButton(
-            onPressed: _loading ? null : _submit,
-            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+            onPressed: _canSubmit ? _submit : null,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
             child: _loading
                 ? const SizedBox(
                     height: 20,
                     width: 20,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Soumettre pour vérification'),
+                : const Text('Soumettre la vérification'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           TextButton.icon(
             onPressed: _logout,
             icon: const Icon(Icons.logout),
@@ -541,125 +604,31 @@ class _UniversityVerificationPageState
 
   Widget _buildStatusBanner(String status) {
     if (status == 'pending') {
-      final submittedAt = _status?['submittedAt']?.toString() ?? '';
-      return Card(
-        color: AppColors.surfaceContainerLow,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.hourglass_top_rounded, color: AppColors.primary, size: 28),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text('Vérification en cours', style: AppTypography.headlineSm)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Votre demande de vérification a été envoyée. Notre équipe Support examine actuellement vos informations.',
-                style: AppTypography.bodyMd,
-              ),
-              if (submittedAt.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Date de soumission : ${submittedAt.split('T').first}',
-                  style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _loading ? null : _loadInitialData,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Actualiser'),
-                  ),
-                  const SizedBox(width: 12),
-                  TextButton.icon(
-                    onPressed: _logout,
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Se déconnecter'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (status == 'approved') {
-      return Card(
-        color: AppColors.surfaceContainerLow,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.verified_rounded, color: Colors.green, size: 28),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text('Identité vérifiée', style: AppTypography.headlineSm)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Félicitations ! Votre identité universitaire a été vérifiée. Vous pouvez maintenant accéder à toutes les fonctionnalités de SmartCar.',
-                style: AppTypography.bodyMd,
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context).pushReplacementNamed('/home'),
-                icon: const Icon(Icons.arrow_forward),
-                label: const Text('Accéder à SmartCar'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final reason = _status?['rejectionReason']?.toString() ?? 'Document non conforme.';
-    return Card(
-      color: AppColors.errorContainer.withValues(alpha: 0.35),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: _cardDecoration,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 28),
+                const Icon(Icons.hourglass_top_rounded, color: AppColors.primary, size: 30),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Demande refusée', style: AppTypography.headlineSm)),
+                Expanded(child: Text('Verification Submitted!', style: AppTypography.headlineSm)),
               ],
             ),
             const SizedBox(height: 12),
             Text(
-              'Votre demande de vérification n\'a pas été acceptée. Consultez le motif du refus, corrigez vos informations et soumettez une nouvelle demande.',
+              'Votre profil a été complété avec succès. Notre équipe Support examine actuellement vos informations et vos documents universitaires. Vous recevrez une notification dès qu\'une décision sera prise.',
               style: AppTypography.bodyMd,
             ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
-              ),
-              child: Text('Motif : $reason', style: AppTypography.bodyMd.copyWith(color: AppColors.error)),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Row(
               children: [
-                FilledButton.icon(
-                  onPressed: () => setState(() => _isEditingDeclined = true),
-                  icon: const Icon(Icons.edit),
-                  label: const Text('Corriger mes informations'),
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _loadInitialData,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Actualiser'),
                 ),
                 const SizedBox(width: 12),
                 TextButton.icon(
@@ -671,6 +640,85 @@ class _UniversityVerificationPageState
             ),
           ],
         ),
+      );
+    }
+
+    if (status == 'approved') {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: _cardDecoration,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.verified_rounded, color: Colors.green, size: 30),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Identité vérifiée', style: AppTypography.headlineSm)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Félicitations ! Votre identité universitaire a été vérifiée. Vous pouvez maintenant accéder à toutes les fonctionnalités de SmartCar.',
+              style: AppTypography.bodyMd,
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).pushReplacementNamed('/home'),
+              icon: const Icon(Icons.arrow_forward),
+              label: const Text('Accéder à SmartCar'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final reason = _status?['rejectionReason']?.toString() ?? 'Document non conforme.';
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 30),
+              const SizedBox(width: 12),
+              Expanded(child: Text('Demande refusée', style: AppTypography.headlineSm)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Votre demande de vérification n\'a pas été acceptée. Consultez le motif du refus, corrigez vos informations et soumettez une nouvelle demande.',
+            style: AppTypography.bodyMd,
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.errorContainer.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text('Motif : $reason', style: AppTypography.bodyMd.copyWith(color: AppColors.error)),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              FilledButton.icon(
+                onPressed: () => setState(() => _isEditingDeclined = true),
+                icon: const Icon(Icons.edit),
+                label: const Text('Corriger mes informations'),
+              ),
+              const SizedBox(width: 12),
+              TextButton.icon(
+                onPressed: _logout,
+                icon: const Icon(Icons.logout),
+                label: const Text('Se déconnecter'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -678,46 +726,58 @@ class _UniversityVerificationPageState
   @override
   Widget build(BuildContext context) {
     final flowState = _flowState();
-    Widget content;
-    if (flowState == 'university_email_required' ||
-        flowState == 'university_email_verification_required') {
-      content = _buildUniversityEmailStep(flowState);
-    } else if (flowState == 'profile_completion_required' ||
-        (flowState == 'declined' && _isEditingDeclined)) {
-      content = _buildDocumentUploadForm();
-    } else {
-      content = _buildStatusBanner(flowState);
-    }
+    final isTerminalStatus =
+        flowState == 'pending' || flowState == 'approved' || (flowState == 'declined' && !_isEditingDeclined);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const SmartCarLogo(
-          variant: SmartCarLogoVariant.horizontal,
-          symbolSize: 28,
-          wordmarkFontSize: 20,
-        ),
-        automaticallyImplyLeading: false,
-        actions: [
-          IconButton(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout),
-            tooltip: 'Se déconnecter',
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFD5CEF8),
+              Color(0xFFECE9FB),
+              Color(0xFFFBF8FF),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: _loading && _status == null
-            ? const Center(child: CircularProgressIndicator())
-            : SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: content,
+        ),
+        child: SafeArea(
+          child: _loading && _status == null
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const SmartCarLogo(
+                                variant: SmartCarLogoVariant.horizontal,
+                                symbolSize: 28,
+                                wordmarkFontSize: 20,
+                              ),
+                              IconButton(
+                                onPressed: _logout,
+                                icon: const Icon(Icons.logout),
+                                tooltip: 'Se déconnecter',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          isTerminalStatus
+                              ? _buildStatusBanner(flowState)
+                              : _buildCompletionForm(),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }
