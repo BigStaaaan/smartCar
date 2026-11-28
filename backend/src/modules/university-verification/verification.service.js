@@ -702,6 +702,7 @@ async function decideRequest(firebaseUid, actorUid, decision, reason) {
   await user.update({
     verificationStatus: isApproved ? 'APPROVED' : 'REJECTED',
     universityVerified: isApproved,
+    status: isApproved ? 'ACTIVE' : 'PENDING',
     reviewedAt: now,
     rejectionReason: trimmedReason,
   });
