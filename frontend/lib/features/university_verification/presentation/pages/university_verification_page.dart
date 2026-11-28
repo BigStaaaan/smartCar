@@ -738,43 +738,117 @@ class _UniversityVerificationPageState
     );
   }
 
+  Widget _timelineRow({
+    required IconData icon,
+    required Color color,
+    required String label,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: AppTypography.bodySm.copyWith(color: const Color(0xFF0D0D12)),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildStatusBanner(String status) {
     if (status == 'pending') {
       return Container(
         padding: const EdgeInsets.all(24),
         decoration: _cardDecoration,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.hourglass_top_rounded, color: AppColors.primary, size: 30),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Verification Submitted!', style: AppTypography.headlineSm)),
-              ],
+            Center(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFC9C9F7),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.hourglass_top_rounded,
+                  color: Color(0xFF1F1FD1),
+                  size: 34,
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFC9C9F7),
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  'En attente d’examen',
+                  style: AppTypography.labelSm.copyWith(color: const Color(0xFF1F1FD1)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
             Text(
-              'Votre profil a été complété avec succès. Notre équipe Support examine actuellement vos informations et vos documents universitaires. Vous recevrez une notification dès qu\'une décision sera prise.',
-              style: AppTypography.bodyMd,
+              'Vérification en cours',
+              style: AppTypography.headlineMd.copyWith(color: const Color(0xFF0D0D12)),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Votre profil a été complété avec succès. Notre équipe Support examine actuellement vos informations et vos documents universitaires.',
+              style: AppTypography.bodyMd.copyWith(color: const Color(0xFF6B6B7B)),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _loading ? null : _loadInitialData,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Actualiser'),
-                ),
-                TextButton.icon(
-                  onPressed: _logout,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Se déconnecter'),
-                ),
-              ],
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F5FD),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFDAD8E3)),
+              ),
+              child: Column(
+                children: [
+                  _timelineRow(
+                    icon: Icons.check_circle_rounded,
+                    color: Colors.green,
+                    label: 'Adresse e-mail universitaire vérifiée',
+                  ),
+                  const SizedBox(height: 10),
+                  _timelineRow(
+                    icon: Icons.check_circle_rounded,
+                    color: Colors.green,
+                    label: 'Carte & photo de profil envoyées',
+                  ),
+                  const SizedBox(height: 10),
+                  _timelineRow(
+                    icon: Icons.radio_button_checked_rounded,
+                    color: const Color(0xFF8C8CF5),
+                    label: 'Validation manuelle par le Support',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: _loading ? null : _loadInitialData,
+              style: _primaryPillStyle,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Actualiser le statut'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _logout,
+              style: _secondaryPillStyle,
+              icon: const Icon(Icons.logout_rounded),
+              label: const Text('Se déconnecter'),
             ),
           ],
         ),
