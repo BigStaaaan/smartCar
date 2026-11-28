@@ -71,8 +71,15 @@ async function sendUniversityOtpEmail({ toEmail, otp, expirationMinutes = 5 }) {
   });
 
   if (!response.ok) {
-    const error = new Error('Unable to send university verification email via Brevo.');
+    const details = await response.text().catch(() => '');
+    console.error('Brevo API error:', response.status, details);
+    const error = new Error(
+      response.status === 401
+        ? 'Brevo API authentication failed. Please use a valid Brevo API v3 key (xkeysib-...).'
+        : 'Unable to send university verification email via Brevo.',
+    );
     error.statusCode = 502;
+    error.publicMessage = error.message;
     throw error;
   }
 
