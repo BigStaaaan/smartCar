@@ -286,15 +286,61 @@ class _UniversityVerificationPageState
 
   BoxDecoration get _cardDecoration => BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFDAD8E3)),
+        boxShadow: const [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Color(0x0F1F1FD1),
+            blurRadius: 24,
+            offset: Offset(0, 12),
           ),
         ],
+      );
+
+  InputDecoration _kineticInputDecoration({
+    required String hint,
+    required IconData icon,
+    String? label,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      hintStyle: const TextStyle(color: Color(0xFF9A9AAA)),
+      filled: true,
+      fillColor: Colors.white,
+      prefixIcon: Icon(icon, color: const Color(0xFF6B6B7B)),
+      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFDAD8E3)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFDAD8E3)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFF8C8CF5), width: 1.5),
+      ),
+    );
+  }
+
+  ButtonStyle get _primaryPillStyle => FilledButton.styleFrom(
+        backgroundColor: const Color(0xFF1F1FD1),
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(54),
+        shape: const StadiumBorder(),
+        textStyle: AppTypography.labelMd,
+        elevation: 0,
+      );
+
+  ButtonStyle get _secondaryPillStyle => OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF0D0D12),
+        minimumSize: const Size.fromHeight(48),
+        side: const BorderSide(color: Color(0xFFDAD8E3)),
+        shape: const StadiumBorder(),
+        textStyle: AppTypography.labelMd,
       );
 
   Widget _buildUniversityEmailCard() {
@@ -327,10 +373,9 @@ class _UniversityVerificationPageState
             controller: _universityEmailController,
             enabled: !_universityEmailVerified,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-              hintText: 'prenom.nom@university.edu',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.school_outlined),
+            decoration: _kineticInputDecoration(
+              hint: 'prenom.nom@university.edu',
+              icon: Icons.school_outlined,
             ),
           ),
           if (!_universityEmailVerified) ...[
@@ -338,6 +383,7 @@ class _UniversityVerificationPageState
             if (!_codeSent)
               FilledButton.icon(
                 onPressed: _loading ? null : _sendUniversityEmailCode,
+                style: _primaryPillStyle,
                 icon: const Icon(Icons.send_rounded),
                 label: const Text('Vérifier l\'e-mail universitaire'),
               )
@@ -345,11 +391,10 @@ class _UniversityVerificationPageState
               TextFormField(
                 controller: _verificationCodeController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Code de vérification',
-                  hintText: '123456',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.pin_outlined),
+                decoration: _kineticInputDecoration(
+                  label: 'Code de vérification',
+                  hint: '123456',
+                  icon: Icons.pin_outlined,
                 ),
               ),
               const SizedBox(height: 10),
@@ -358,6 +403,7 @@ class _UniversityVerificationPageState
                   Expanded(
                     child: FilledButton(
                       onPressed: _loading ? null : _confirmUniversityEmailCode,
+                      style: _primaryPillStyle,
                       child: const Text('Confirmer le code'),
                     ),
                   ),
@@ -579,10 +625,7 @@ class _UniversityVerificationPageState
           const SizedBox(height: 20),
           FilledButton(
             onPressed: _canSubmit ? _submit : null,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
+            style: _primaryPillStyle,
             child: _loading
                 ? const SizedBox(
                     height: 20,
@@ -736,9 +779,9 @@ class _UniversityVerificationPageState
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFD5CEF8),
-              Color(0xFFECE9FB),
-              Color(0xFFFBF8FF),
+              Color(0xFFB7ACEB),
+              Color(0xFFE6E1F8),
+              Color(0xFFF7F5FD),
             ],
           ),
         ),
@@ -746,10 +789,10 @@ class _UniversityVerificationPageState
           child: _loading && _status == null
               ? const Center(child: CircularProgressIndicator())
               : SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 460),
+                      constraints: const BoxConstraints(maxWidth: 480),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
