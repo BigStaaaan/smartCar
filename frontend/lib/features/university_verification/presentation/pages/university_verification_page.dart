@@ -25,6 +25,18 @@ class _UniversityVerificationPageState
   final _universityEmailController = TextEditingController();
   final _verificationCodeController = TextEditingController();
 
+  static const List<String> _uizFaculties = [
+    'Faculté des Sciences d’Agadir',
+    'Faculté des Lettres et des Sciences Humaines d’Agadir',
+    'Faculté des Sciences Juridiques, Économiques et Sociales d’Agadir',
+    'Faculté de Médecine et de Pharmacie d’Agadir',
+    'École Supérieure de Technologie d’Agadir',
+    'École Nationale des Sciences Appliquées d’Agadir',
+    'École Nationale de Commerce et de Gestion d’Agadir',
+    'École Supérieure de l’Éducation et de la Formation d’Agadir',
+  ];
+
+  String _selectedFaculty = _uizFaculties.first;
   XFile? _card;
   Uint8List? _cardBytes;
   XFile? _profilePhoto;
@@ -251,8 +263,11 @@ class _UniversityVerificationPageState
       final matched = _status?['matchedUniversity'];
       final form = FormData.fromMap({
         'accountType': 'student',
+        'university': matched is Map && matched['name'] != null
+            ? matched['name']
+            : 'Université Ibn Zohr (UIZ)',
         if (matched is Map && matched['id'] != null) 'universityId': matched['id'],
-        if (matched is Map && matched['name'] != null) 'university': matched['name'],
+        'faculty': _selectedFaculty,
         if (_universityEmailController.text.trim().isNotEmpty)
           'universityEmail': _universityEmailController.text.trim(),
         'studentCard': kIsWeb
@@ -595,6 +610,55 @@ class _UniversityVerificationPageState
             _buildUniversityEmailCard(),
             const SizedBox(height: 16),
           ],
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: _cardDecoration,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.account_balance_outlined, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Établissement — Université Ibn Zohr',
+                        style: AppTypography.headlineSm,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Sélectionnez votre faculté ou école au sein de l’Université Ibn Zohr.',
+                  style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: _selectedFaculty,
+                  isExpanded: true,
+                  decoration: _kineticInputDecoration(
+                    hint: 'Choisir votre établissement',
+                    icon: Icons.school_outlined,
+                  ),
+                  items: _uizFaculties
+                      .map(
+                        (f) => DropdownMenuItem<String>(
+                          value: f,
+                          child: Text(f, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _loading
+                      ? null
+                      : (val) {
+                          if (val != null) setState(() => _selectedFaculty = val);
+                        },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           _buildStudentCardSection(),
           const SizedBox(height: 16),
           _buildProfilePhotoSection(),
