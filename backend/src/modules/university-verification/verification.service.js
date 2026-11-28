@@ -296,6 +296,20 @@ async function requestUniversityEmailVerification(decodedToken, { universityId, 
     uni = await University.findByPk(universityId);
   } else {
     uni = await findUniversityByEmail(email);
+    if (!uni) {
+      const domain = email.split('@')[1];
+      if (domain === 'edu.uiz.ac.ma' || domain === 'uiz.ac.ma') {
+        const [uiz] = await University.findOrCreate({
+          where: { name: 'Université Ibn Zohr (UIZ)' },
+          defaults: {
+            name: 'Université Ibn Zohr (UIZ)',
+            emailDomains: JSON.stringify(['edu.uiz.ac.ma', 'uiz.ac.ma']),
+            isActive: true,
+          },
+        });
+        uni = uiz;
+      }
+    }
   }
   if (!uni || !uni.isActive) {
     const error = new Error('Selected university is invalid or inactive.');
