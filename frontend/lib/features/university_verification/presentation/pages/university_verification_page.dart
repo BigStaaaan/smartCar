@@ -11,6 +11,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/smartcar_logo.dart';
 import '../../../authentication/presentation/pages/login_page.dart';
+import '../../../home/presentation/pages/home_page.dart';
 
 class UniversityVerificationPage extends StatefulWidget {
   const UniversityVerificationPage({super.key});
@@ -876,8 +877,12 @@ class _UniversityVerificationPageState
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: () => Navigator.of(context).pushReplacementNamed('/home'),
-              icon: const Icon(Icons.arrow_forward),
+              onPressed: () => Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                MaterialPageRoute<void>(builder: (_) => const HomePage()),
+                (_) => false,
+              ),
+              style: _primaryPillStyle,
+              icon: const Icon(Icons.arrow_forward_rounded),
               label: const Text('Accéder à SmartCar'),
             ),
           ],
