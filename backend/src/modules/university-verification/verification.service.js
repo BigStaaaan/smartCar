@@ -122,12 +122,6 @@ UniversityEmailChallenge.belongsTo(University, {
 
 const DEFAULT_UNIVERSITIES = [
   { name: 'Université Ibn Zohr (UIZ)', emailDomains: JSON.stringify(['edu.uiz.ac.ma', 'uiz.ac.ma']) },
-  { name: 'Université des Sciences et de la Technologie Houari Boumediene (USTHB)', emailDomains: JSON.stringify(['usthb.dz', 'etu.usthb.dz']) },
-  { name: "Université d'Alger 1 Benyoucef Benkhedda", emailDomains: JSON.stringify(['univ-alger.dz']) },
-  { name: 'École Nationale Polytechnique (ENP)', emailDomains: JSON.stringify(['g.enp.edu.dz', 'enp.edu.dz']) },
-  { name: 'Université Frères Mentouri Constantine 1', emailDomains: JSON.stringify(['umc.edu.dz']) },
-  { name: "Université d'Oran 1 Ahmed Ben Bella", emailDomains: JSON.stringify(['univ-oran1.dz']) },
-  { name: 'Université Abderrahmane Mira de Béjaïa', emailDomains: JSON.stringify(['univ-bejaia.dz']) },
 ];
 
 let schemaReady = false;
