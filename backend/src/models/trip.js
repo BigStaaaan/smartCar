@@ -11,7 +11,7 @@ const Trip = sequelize.define('Trip', {
   destination: { type: DataTypes.TEXT, allowNull: false },
   departureAt: { type: DataTypes.DATE(3), allowNull: false },
   seats: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-  contributionDh: { type: DataTypes.TINYINT.UNSIGNED, allowNull: true },
+  contributionDh: { type: DataTypes.DECIMAL(8, 2), allowNull: true },
   status: {
     type: DataTypes.ENUM('published', 'in_progress', 'completed', 'cancelled'),
     allowNull: false,
