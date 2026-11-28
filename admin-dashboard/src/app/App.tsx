@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { getAuth } from 'firebase/auth';
 import { useEffect, useState } from 'react';
 import LoginPage from '../features/authentication/pages/LoginPage';
+import OverviewPage from '../features/dashboard/pages/OverviewPage';
 import VerificationPage from '../features/university-verification/pages/VerificationPage';
 import AdminLayout from '../components/layout/AdminLayout';
 
@@ -33,7 +34,8 @@ export default function App() {
           path="/"
           element={signedIn ? <AdminLayout /> : <Navigate to="/login" replace />}
         >
-          <Route index element={<Navigate to="/verification" replace />} />
+          <Route index element={<Navigate to="/overview" replace />} />
+          <Route path="overview" element={<OverviewPage />} />
           <Route path="verification" element={<VerificationPage />} />
         </Route>
       </Routes>
