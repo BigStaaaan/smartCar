@@ -27,6 +27,7 @@ export default function VerificationPage() {
   const [allRequests, setAllRequests] = useState<Request[]>([]);
   const [selected, setSelected] = useState<Request | null>(null);
   const [cardUrl, setCardUrl] = useState('');
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -69,6 +70,7 @@ export default function VerificationPage() {
     setSelected(request);
     setReason('');
     setCardUrl('');
+    setProfilePhotoUrl('');
     try {
       const response = await api.get(
         `/verification/admin/requests/${request.firebaseUid}/card`,
@@ -77,6 +79,15 @@ export default function VerificationPage() {
       setCardUrl(URL.createObjectURL(response.data));
     } catch {
       setMessage('The student card could not be loaded.');
+    }
+    try {
+      const photoRes = await api.get(
+        `/verification/admin/requests/${request.firebaseUid}/profile-photo`,
+        { responseType: 'blob' },
+      );
+      setProfilePhotoUrl(URL.createObjectURL(photoRes.data));
+    } catch {
+      // Profile photo may be absent for older requests
     }
   }
 
@@ -127,11 +138,10 @@ export default function VerificationPage() {
         <label className="status-filter">
           <span>Status</span>
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="PENDING">Pending review</option>
-            <option value="APPROVED">Approved</option>
-            <option value="REJECTED">Rejected</option>
-            <option value="REQUIRES_RESUBMISSION">Resubmission</option>
-            <option value="ALL">All requests</option>
+            <option value="pending">Pending review</option>
+            <option value="approved">Approved</option>
+            <option value="declined">Declined</option>
+            <option value="all">All requests</option>
           </select>
         </label>
       </div>
@@ -179,11 +189,21 @@ export default function VerificationPage() {
             <>
               <h2>{selected.fullName}</h2>
               <dl>
+                <div><dt>Registration Email</dt><dd>{selected.email}</dd></div>
+                <div><dt>University Email</dt><dd>{selected.universityEmail || '-'}</dd></div>
+                <div><dt>Account Type</dt><dd>{selected.accountType || '-'}</dd></div>
                 <div><dt>University</dt><dd>{selected.university}</dd></div>
-                <div><dt>Student ID</dt><dd>{selected.studentId || '-'}</dd></div>
                 <div><dt>Faculty</dt><dd>{selected.faculty || '-'}</dd></div>
-                <div><dt>Department</dt><dd>{selected.department || '-'}</dd></div>
+                <div><dt>Submitted</dt><dd>{selected.submittedAt ? new Date(selected.submittedAt).toLocaleString() : '-'}</dd></div>
               </dl>
+              {profilePhotoUrl && (
+                <img
+                  className="student-card"
+                  style={{ maxHeight: 160, objectFit: 'cover', marginBottom: 12 }}
+                  src={profilePhotoUrl}
+                  alt={`Profile photo for ${selected.fullName}`}
+                />
+              )}
               {cardUrl
                 ? <img className="student-card" src={cardUrl} alt={`Student card for ${selected.fullName}`} />
                 : <div className="card-loading">Student card preview</div>}
