@@ -25,7 +25,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
         DateTime.now().difference(_lastResendAt!) <
             const Duration(seconds: 60)) {
       setState(
-        () => _message = 'Please wait before requesting a new link.',
+        () => _message = 'Veuillez patienter avant de demander un nouveau lien.',
       );
       return;
     }
@@ -36,7 +36,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       _lastResendAt = DateTime.now();
       setState(
         () => _message =
-            'Lien de verification renvoye sur votre adresse universitaire.',
+            'Lien de vérification renvoyé sur votre adresse e-mail.',
       );
     } on FirebaseAuthException catch (error) {
       String message = error.message ?? 'Unable to resend verification link.';
@@ -90,7 +90,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       } else {
         setState(
           () => _message =
-              'Votre adresse universitaire nÃ¢â‚¬â„¢est pas encore verifiee.',
+              'Votre adresse e-mail n’est pas encore vérifiée.',
         );
       }
     } finally {
@@ -131,13 +131,13 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'VÃƒÂ©rifiez votre adresse universitaire',
+                      'Vérifiez votre adresse e-mail',
                       textAlign: TextAlign.center,
                       style: AppTypography.headlineLg,
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Nous avons envoyÃƒÂ© un lien de vÃƒÂ©rification ÃƒÂ  $email.',
+                      'Nous avons envoyé un lien de vérification à $email.',
                       textAlign: TextAlign.center,
                       style: AppTypography.bodyMd,
                     ),
@@ -156,7 +156,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                       height: 52,
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _checkVerification,
-                        child: const Text('JÃ¢â‚¬â„¢ai vÃƒÂ©rifiÃƒÂ© mon adresse'),
+                        child: const Text('J’ai vérifié mon adresse'),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -166,7 +166,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                         minimumSize: const Size.fromHeight(48),
                         shape: const StadiumBorder(),
                       ),
-                      child: const Text('Resend Link'),
+                      child: const Text('Renvoyer le lien'),
                     ),
                     TextButton(
                       onPressed: () async {
@@ -175,7 +175,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                           Navigator.of(context).pop();
                         }
                       },
-                      child: const Text('Change Email / Back'),
+                      child: const Text('Changer d’e-mail / Retour'),
                     ),
                   ],
                 ),
