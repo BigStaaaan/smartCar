@@ -27,6 +27,14 @@ class ApiTripRepository {
         .toList();
   }
 
+  Future<Trip> getById(String id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/trips/${Uri.encodeComponent(id)}',
+      options: await _authorization(),
+    );
+    return _decode(response.data!);
+  }
+
   static Trip _decode(Map<String, dynamic> value) {
     final details = value['details'] as Map<String, dynamic>;
     final amount = details['contributionDh'];
