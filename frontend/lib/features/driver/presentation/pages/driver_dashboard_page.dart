@@ -20,6 +20,9 @@ class DriverDashboardPage extends StatefulWidget {
     this.onRequests,
     this.tripOverview,
     this.showLocalData = false,
+    this.vehicleCount,
+    this.vehiclesLoading = false,
+    this.onRetryVehicles,
     this.tripsLoading = false,
     this.onRetryTrips,
     this.driverName = _demoDriverName,
@@ -35,6 +38,9 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onVehicles;
   final VoidCallback? onRequests;
   final bool showLocalData;
+  final int? vehicleCount;
+  final bool vehiclesLoading;
+  final VoidCallback? onRetryVehicles;
   final bool tripsLoading;
   final VoidCallback? onRetryTrips;
   final ({
@@ -406,6 +412,26 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                           ),
                                       ],
                                     )),
+                              if (widget.vehicleCount case final count?) ...[
+                                const SizedBox(height: driverSectionGap),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _Pill(count == 1
+                                      ? '1 véhicule'
+                                      : '$count véhicules'),
+                                ),
+                              ] else if (widget.vehiclesLoading) ...[
+                                const SizedBox(height: driverSectionGap),
+                                const Text('Chargement des véhicules…'),
+                              ] else if (widget.onRetryVehicles != null)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton(
+                                    onPressed: widget.onRetryVehicles,
+                                    child: const Text(
+                                        'Véhicules indisponibles · Réessayer'),
+                                  ),
+                                ),
                               if (overview == null || widget.showLocalData) ...[
                                 const SizedBox(height: 24),
                                 _reveal(

@@ -9,6 +9,7 @@ import '../../../trips/presentation/pages/my_trips_page.dart';
 import '../../../trips/presentation/pages/publish_trip_page.dart';
 import '../../../trips/presentation/pages/trip_details_page.dart';
 import '../../../trips/presentation/providers/trip_provider.dart';
+import '../../../vehicles/presentation/vehicle_provider.dart';
 import '../../../vehicles/presentation/vehicles_page.dart';
 import '../../data/driver_reservation_repository.dart';
 import 'driver_dashboard_page.dart';
@@ -45,6 +46,7 @@ class DriverHomePage extends ConsumerWidget {
     final overview = ref.watch(_driverTripOverviewProvider);
     final featured = overview.featured;
 
+    final vehicles = isPreview ? null : ref.watch(vehiclesProvider);
     final requests = reservationRepository;
     return DriverDashboardPage(
       onRequests: requests == null
@@ -60,6 +62,11 @@ class DriverHomePage extends ConsumerWidget {
           : 'Conducteur',
       driverPhotoUrl: driverPhotoUrl,
       showLocalData: isPreview,
+      vehicleCount: vehicles?.valueOrNull?.length,
+      vehiclesLoading: vehicles?.isLoading == true && !vehicles!.hasValue,
+      onRetryVehicles: vehicles?.hasError == true && !vehicles!.hasValue
+          ? () => ref.invalidate(vehiclesProvider)
+          : null,
       tripsLoading: tripState.isLoading && !tripState.hasValue,
       onRetryTrips: tripState.hasError && !tripState.hasValue
           ? () => ref.invalidate(myTripsProvider)
