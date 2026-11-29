@@ -823,13 +823,17 @@ class _LogInButtonState extends State<_LogInButton> {
         width: double.infinity,
         height: 54,
         decoration: BoxDecoration(
-          color: AppColors.brandIndigo,
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFF7D2BE8), Color(0xFF5B0EEA)],
+          ),
           borderRadius: BorderRadius.circular(999),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x333A3FE5),
-              blurRadius: 14,
-              offset: Offset(0, 5),
+              color: Color(0x3D5B0EEA),
+              blurRadius: 16,
+              offset: Offset(0, 6),
             ),
           ],
         ),
@@ -892,11 +896,12 @@ class _GoogleSignInButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      width: double.infinity,
+      height: 54,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFE4E0F0), width: 1.2),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000000),
@@ -908,25 +913,27 @@ class _GoogleSignInButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(999),
           onTap: onPressed,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CustomPaint(
-                size: const Size(18, 18),
-                painter: _GoogleIconPainter(),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Google',
-                style: AppTypography.labelMd.copyWith(
-                  color: AppColors.onSurface,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomPaint(
+                  size: const Size(18, 18),
+                  painter: _GoogleIconPainter(),
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Text(
+                  'Google',
+                  style: AppTypography.labelMd.copyWith(
+                    color: AppColors.onSurface,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
