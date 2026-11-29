@@ -1,24 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
   <defs>
-    <linearGradient id="scLightArc" x1="16" y1="20" x2="112" y2="74" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A855F7"/>
-      <stop offset="55%" stop-color="#923EFF"/>
-      <stop offset="100%" stop-color="#6F2BD9"/>
+    <linearGradient id="purpleGradDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9B5CFF" />
+      <stop offset="100%" stop-color="#6E35E8" />
     </linearGradient>
-    <linearGradient id="scLightBody" x1="22" y1="34" x2="106" y2="96" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#923EFF"/>
-      <stop offset="100%" stop-color="#6F2BD9"/>
-    </linearGradient>
+    <clipPath id="arcClipDark">
+      <path d="M 65 112 A 105 105 0 0 1 255 112 L 228 122 A 76 76 0 0 0 92 122 Z" />
+    </clipPath>
+    <clipPath id="carClipDark">
+      <path d="M 86 135 C 92 110, 108 102, 160 102 C 212 102, 228 110, 234 135 C 262 142, 276 156, 276 184 L 276 226 C 276 236, 270 242, 260 242 L 238 242 C 230 242, 226 236, 224 226 C 218 202, 194 194, 160 194 C 126 194, 102 202, 96 226 C 94 236, 90 242, 82 242 L 60 242 C 50 242, 44 236, 44 226 L 44 184 C 44 156, 58 142, 86 135 Z" />
+    </clipPath>
   </defs>
-  <g transform="translate(6, 4) scale(0.6875)">
-    <path d="M18 68C21 38 40 18 64 18C88 18 107 38 110 68C105 46 87 30 64 30C41 30 23 46 18 68Z" fill="url(#scLightArc)"/>
-    <path d="M22 61C18.5 61 17 63 17 65.5C17 67.5 18.8 68.5 22 68.5H26V61H22Z" fill="#6F2BD9"/>
-    <path d="M106 61C109.5 61 111 63 111 65.5C111 67.5 109.2 68.5 106 68.5H102V61H106Z" fill="#6F2BD9"/>
-    <path d="M34 62L42.5 42C44.5 37.2 48.8 35 54 35H74C79.2 35 83.5 37.2 85.5 42L94 62C101.5 64 106 69.2 106 77V89C106 93 103 96 99 96H91.5C88.5 96 86.5 94 86.5 91V88.5H41.5V91C41.5 94 39.5 96 36.5 96H29C25 96 22 93 22 89V77C22 69.2 26.5 64 34 62Z" fill="url(#scLightBody)"/>
-    <path d="M40.5 60L46.5 44.5C47.8 41.2 50.6 40 54.2 40H73.8C77.4 40 80.2 41.2 81.5 44.5L87.5 60C73 57.5 55 57.5 40.5 60Z" fill="#FFFFFF"/>
-    <path d="M28.5 72.5C33 70.8 39.5 71.8 43.5 75C40.2 78.2 33.5 78.2 28.5 75.8C27.5 75.3 27.5 73 28.5 72.5Z" fill="#FFFFFF"/>
-    <path d="M99.5 72.5C95 70.8 88.5 71.8 84.5 75C87.8 78.2 94.5 78.2 99.5 75.8C100.5 75.3 100.5 73 99.5 72.5Z" fill="#FFFFFF"/>
-    <path d="M51 77.5H77C78.8 77.5 79.8 79.2 78.8 80.8L76.8 83.8C75.9 85.1 74.4 85.8 72.8 85.8H55.2C53.6 85.8 52.1 85.1 51.2 83.8L49.2 80.8C48.2 79.2 49.2 77.5 51 77.5Z" fill="#FFFFFF" fill-opacity="0.9"/>
+  <g id="SmartCar-Emblem">
+    <g clip-path="url(#arcClipDark)">
+      <rect x="40" y="30" width="240" height="110" fill="url(#purpleGradDark)" />
+      <polygon points="40,30 162,30 128,135 40,135" fill="#241044" />
+    </g>
+    <path d="M 38 132 C 34 123, 46 118, 62 124 C 72 128, 70 138, 56 140 C 45 141, 41 138, 38 132 Z" fill="url(#purpleGradDark)" />
+    <path d="M 282 132 C 286 123, 274 118, 258 124 C 248 128, 250 138, 264 140 C 275 141, 279 138, 282 132 Z" fill="url(#purpleGradDark)" />
+    <g clip-path="url(#carClipDark)">
+      <rect x="35" y="95" width="250" height="160" fill="#241044" />
+      <path d="M 35 135 C 95 132, 132 145, 162 182 C 182 206, 225 212, 285 204 L 285 255 L 35 255 Z" fill="url(#purpleGradDark)" />
+    </g>
+    <path d="M 104 134 C 110 118, 122 114, 160 114 C 198 114, 210 118, 216 134 L 174 134 L 170 128 L 150 128 L 146 134 Z" fill="#FFFFFF" />
+    <ellipse cx="80" cy="176" rx="16" ry="9" transform="rotate(-12 80 176)" fill="#FFFFFF" />
+    <ellipse cx="240" cy="176" rx="16" ry="9" transform="rotate(12 240 176)" fill="#FFFFFF" />
   </g>
-  <text x="108" y="62" font-family="'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif" font-size="42" font-weight="800" letter-spacing="-1.2" fill="#241044">Smart<tspan fill="#923EFF">Car</tspan></text>
+  <g id="SmartCar-Text">
+    <text x="335" y="182" font-family="'Inter', 'Plus Jakarta Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="136" font-weight="700" letter-spacing="-3.5">
+      <tspan fill="#241044">Smart</tspan><tspan fill="#884DF2">Car</tspan>
+    </text>
+    <text x="342" y="254" font-family="'Inter', 'Plus Jakarta Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="45" font-weight="400" fill="#5B5A69" letter-spacing="0.4">
+      Ride Together. Go Further.
+    </text>
+  </g>
 </svg>
