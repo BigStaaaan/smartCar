@@ -131,7 +131,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RegisterPage), findsOneWidget);
-    expect(find.text('SmartCar'), findsWidgets);
+    expect(find.text('Join SmartCar'), findsOneWidget);
     expect(find.text('Student'), findsNothing);
     expect(find.text('Staff'), findsNothing);
     expect(find.text('Passenger'), findsNothing);
