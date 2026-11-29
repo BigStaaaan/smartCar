@@ -82,7 +82,7 @@ class SmartCarBrandHeader extends StatelessWidget {
       children: [
         const SmartCarLogo(
           variant: SmartCarLogoVariant.iconOnly,
-          symbolSize: 44,
+          symbolSize: 52,
         ),
         const SizedBox(width: 12),
         Expanded(
