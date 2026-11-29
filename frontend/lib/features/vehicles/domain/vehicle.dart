@@ -22,6 +22,7 @@ class Vehicle {
 
 abstract interface class VehicleRepository {
   Future<List<Vehicle>> list();
+  Future<Vehicle> getById(String id);
   Future<Vehicle> save(VehicleInput details, {String? id});
   Future<void> delete(String id);
 }
