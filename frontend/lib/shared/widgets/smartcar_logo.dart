@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
@@ -11,8 +13,8 @@ enum SmartCarLogoVariant {
 }
 
 /// Reusable SmartCar brand logo widget.
-/// Renders the modern front-facing car silhouette + overhead mobility arc
-/// and two-tone SmartCar wordmark.
+/// Renders the official SmartCar emblem (split purple/white mobility arc +
+/// curved mirrors + dual-tone front-facing car silhouette) and wordmark.
 class SmartCarLogo extends StatelessWidget {
   final SmartCarLogoVariant variant;
   final double symbolSize;
@@ -48,7 +50,7 @@ class SmartCarLogo extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           symbol,
-          SizedBox(width: symbolSize * 0.22),
+          SizedBox(width: symbolSize * 0.2),
           wordmark,
         ],
       );
@@ -58,7 +60,7 @@ class SmartCarLogo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         symbol,
-        SizedBox(height: symbolSize * 0.16),
+        SizedBox(height: symbolSize * 0.14),
         wordmark,
       ],
     );
@@ -85,7 +87,7 @@ class SmartCarLogo extends StatelessWidget {
             ),
             TextSpan(
               text: 'Car',
-              style: baseStyle.copyWith(color: const Color(0xFF923EFF)),
+              style: baseStyle.copyWith(color: const Color(0xFF884DF2)),
             ),
           ],
         ),
@@ -101,7 +103,7 @@ class SmartCarLogo extends StatelessWidget {
             ),
             TextSpan(
               text: 'Car',
-              style: baseStyle.copyWith(color: const Color(0xFF923EFF)),
+              style: baseStyle.copyWith(color: const Color(0xFF884DF2)),
             ),
           ],
         ),
@@ -117,7 +119,7 @@ class SmartCarLogo extends StatelessWidget {
           ),
           TextSpan(
             text: 'Car',
-            style: baseStyle.copyWith(color: const Color(0xFF923EFF)),
+            style: baseStyle.copyWith(color: const Color(0xFF884DF2)),
           ),
         ],
       ),
@@ -132,142 +134,137 @@ class _SmartCarSymbolPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = size.width / 128.0;
+    final scale = size.width / 320.0;
     canvas.save();
     canvas.scale(scale, scale);
 
-    final isDarkBg = variant == SmartCarLogoVariant.monochromeWhite;
+    final isDarkTextVariant = variant == SmartCarLogoVariant.monochromeDark;
+    final primaryLightColor =
+        isDarkTextVariant ? const Color(0xFF241044) : Colors.white;
 
-    const arcGradient = LinearGradient(
+    const purpleGrad = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFFA855F7), Color(0xFF923EFF), Color(0xFF6F2BD9)],
-      stops: [0.0, 0.55, 1.0],
+      colors: [Color(0xFF9B5CFF), Color(0xFF6E35E8)],
     );
 
-    const purpleBodyGradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFF923EFF), Color(0xFF6F2BD9)],
-    );
+    final purplePaint = Paint()
+      ..shader = purpleGrad.createShader(const Rect.fromLTWH(35, 30, 250, 225));
+    final lightPaint = Paint()..color = primaryLightColor;
 
-    final arcPaint = Paint()
-      ..shader = arcGradient.createShader(const Rect.fromLTWH(16, 18, 96, 56));
-
-    final bodyPaint = isDarkBg
-        ? (Paint()..color = Colors.white)
-        : (Paint()
-          ..shader = purpleBodyGradient
-              .createShader(const Rect.fromLTWH(22, 34, 84, 62)));
-
-    final mirrorPaint = Paint()
-      ..color = isDarkBg ? Colors.white : const Color(0xFF6F2BD9);
-    final windshieldPaint = Paint()
-      ..color = isDarkBg ? const Color(0xFF6F2BD9) : Colors.white;
-    final headlightPaint = Paint()
-      ..color = isDarkBg ? const Color(0xFF923EFF) : Colors.white;
-    final grillePaint = Paint()
-      ..color = isDarkBg
-          ? const Color(0xFF6F2BD9).withValues(alpha: 0.88)
-          : Colors.white.withValues(alpha: 0.9);
-
-    // 1. Smooth overhead mobility arc
+    // 1. Overhead Mobility Arc (clipped, split diagonally white / purple)
     final arcPath = Path()
-      ..moveTo(18, 68)
-      ..cubicTo(21, 38, 40, 18, 64, 18)
-      ..cubicTo(88, 18, 107, 38, 110, 68)
-      ..cubicTo(105, 46, 87, 30, 64, 30)
-      ..cubicTo(41, 30, 23, 46, 18, 68)
+      ..moveTo(65, 112)
+      ..arcToPoint(
+        const Offset(255, 112),
+        radius: const Radius.elliptical(105, 105),
+        clockwise: true,
+      )
+      ..lineTo(228, 122)
+      ..arcToPoint(
+        const Offset(92, 122),
+        radius: const Radius.elliptical(76, 76),
+        clockwise: false,
+      )
       ..close();
-    canvas.drawPath(arcPath, arcPaint);
 
-    // 2. Side mirrors
-    final leftMirror = Path()
-      ..moveTo(22, 61)
-      ..cubicTo(18.5, 61, 17, 63, 17, 65.5)
-      ..cubicTo(17, 67.5, 18.8, 68.5, 22, 68.5)
-      ..lineTo(26, 68.5)
-      ..lineTo(26, 61)
+    canvas.save();
+    canvas.clipPath(arcPath);
+    canvas.drawRect(const Rect.fromLTWH(40, 30, 240, 110), purplePaint);
+    final arcLeftSplit = Path()
+      ..moveTo(40, 30)
+      ..lineTo(162, 30)
+      ..lineTo(128, 135)
+      ..lineTo(40, 135)
       ..close();
-    canvas.drawPath(leftMirror, mirrorPaint);
+    canvas.drawPath(arcLeftSplit, lightPaint);
+    canvas.restore();
+
+    // 2. Curved Side Mirrors
+    final leftMirror = Path()
+      ..moveTo(38, 132)
+      ..cubicTo(34, 123, 46, 118, 62, 124)
+      ..cubicTo(72, 128, 70, 138, 56, 140)
+      ..cubicTo(45, 141, 41, 138, 38, 132)
+      ..close();
+    canvas.drawPath(leftMirror, purplePaint);
 
     final rightMirror = Path()
-      ..moveTo(106, 61)
-      ..cubicTo(109.5, 61, 111, 63, 111, 65.5)
-      ..cubicTo(111, 67.5, 109.2, 68.5, 106, 68.5)
-      ..lineTo(102, 68.5)
-      ..lineTo(102, 61)
+      ..moveTo(282, 132)
+      ..cubicTo(286, 123, 274, 118, 258, 124)
+      ..cubicTo(248, 128, 250, 138, 264, 140)
+      ..cubicTo(275, 141, 279, 138, 282, 132)
       ..close();
-    canvas.drawPath(rightMirror, mirrorPaint);
+    canvas.drawPath(rightMirror, purplePaint);
 
-    // 3. Front-facing modern car silhouette
-    final carPath = Path()
-      ..moveTo(34, 62)
-      ..lineTo(42.5, 42)
-      ..cubicTo(44.5, 37.2, 48.8, 35, 54, 35)
-      ..lineTo(74, 35)
-      ..cubicTo(79.2, 35, 83.5, 37.2, 85.5, 42)
-      ..lineTo(94, 62)
-      ..cubicTo(101.5, 64, 106, 69.2, 106, 77)
-      ..lineTo(106, 89)
-      ..cubicTo(106, 93, 103, 96, 99, 96)
-      ..lineTo(91.5, 96)
-      ..cubicTo(88.5, 96, 86.5, 94, 86.5, 91)
-      ..lineTo(86.5, 88.5)
-      ..lineTo(41.5, 88.5)
-      ..lineTo(41.5, 91)
-      ..cubicTo(41.5, 94, 39.5, 96, 36.5, 96)
-      ..lineTo(29, 96)
-      ..cubicTo(25, 96, 22, 93, 22, 89)
-      ..lineTo(22, 77)
-      ..cubicTo(22, 69.2, 26.5, 64, 34, 62)
+    // 3. Car Silhouette with Windshield & Headlights Cut Out
+    final carOuter = Path()
+      ..moveTo(86, 135)
+      ..cubicTo(92, 110, 108, 102, 160, 102)
+      ..cubicTo(212, 102, 228, 110, 234, 135)
+      ..cubicTo(262, 142, 276, 156, 276, 184)
+      ..lineTo(276, 226)
+      ..cubicTo(276, 236, 270, 242, 260, 242)
+      ..lineTo(238, 242)
+      ..cubicTo(230, 242, 226, 236, 224, 226)
+      ..cubicTo(218, 202, 194, 194, 160, 194)
+      ..cubicTo(126, 194, 102, 202, 96, 226)
+      ..cubicTo(94, 236, 90, 242, 82, 242)
+      ..lineTo(60, 242)
+      ..cubicTo(50, 242, 44, 236, 44, 226)
+      ..lineTo(44, 184)
+      ..cubicTo(44, 156, 58, 142, 86, 135)
       ..close();
-    canvas.drawPath(carPath, bodyPaint);
 
-    // 4. Windshield
-    final windshieldPath = Path()
-      ..moveTo(40.5, 60)
-      ..lineTo(46.5, 44.5)
-      ..cubicTo(47.8, 41.2, 50.6, 40, 54.2, 40)
-      ..lineTo(73.8, 40)
-      ..cubicTo(77.4, 40, 80.2, 41.2, 81.5, 44.5)
-      ..lineTo(87.5, 60)
-      ..cubicTo(73, 57.5, 55, 57.5, 40.5, 60)
+    final windshield = Path()
+      ..moveTo(104, 134)
+      ..cubicTo(110, 118, 122, 114, 160, 114)
+      ..cubicTo(198, 114, 210, 118, 216, 134)
+      ..lineTo(174, 134)
+      ..lineTo(170, 128)
+      ..lineTo(150, 128)
+      ..lineTo(146, 134)
       ..close();
-    canvas.drawPath(windshieldPath, windshieldPaint);
 
-    // 5. Sleek headlights
-    final leftLight = Path()
-      ..moveTo(28.5, 72.5)
-      ..cubicTo(33, 70.8, 39.5, 71.8, 43.5, 75)
-      ..cubicTo(40.2, 78.2, 33.5, 78.2, 28.5, 75.8)
-      ..cubicTo(27.5, 75.3, 27.5, 73, 28.5, 72.5)
-      ..close();
-    canvas.drawPath(leftLight, headlightPaint);
+    final leftLight = _rotatedOval(80, 176, 16, 9, -12 * math.pi / 180);
+    final rightLight = _rotatedOval(240, 176, 16, 9, 12 * math.pi / 180);
 
-    final rightLight = Path()
-      ..moveTo(99.5, 72.5)
-      ..cubicTo(95, 70.8, 88.5, 71.8, 84.5, 75)
-      ..cubicTo(87.8, 78.2, 94.5, 78.2, 99.5, 75.8)
-      ..cubicTo(100.5, 75.3, 100.5, 73, 99.5, 72.5)
-      ..close();
-    canvas.drawPath(rightLight, headlightPaint);
+    final cutouts = Path.combine(
+      PathOperation.union,
+      windshield,
+      Path.combine(PathOperation.union, leftLight, rightLight),
+    );
+    final carFinal = Path.combine(PathOperation.difference, carOuter, cutouts);
 
-    // 6. Front grille
-    final grille = Path()
-      ..moveTo(51, 77.5)
-      ..lineTo(77, 77.5)
-      ..cubicTo(78.8, 77.5, 79.8, 79.2, 78.8, 80.8)
-      ..lineTo(76.8, 83.8)
-      ..cubicTo(75.9, 85.1, 74.4, 85.8, 72.8, 85.8)
-      ..lineTo(55.2, 85.8)
-      ..cubicTo(53.6, 85.8, 52.1, 85.1, 51.2, 83.8)
-      ..lineTo(49.2, 80.8)
-      ..cubicTo(48.2, 79.2, 49.2, 77.5, 51, 77.5)
+    canvas.save();
+    canvas.clipPath(carFinal);
+    canvas.drawRect(const Rect.fromLTWH(35, 95, 250, 160), lightPaint);
+    final carLowerSweep = Path()
+      ..moveTo(35, 135)
+      ..cubicTo(95, 132, 132, 145, 162, 182)
+      ..cubicTo(182, 206, 225, 212, 285, 204)
+      ..lineTo(285, 255)
+      ..lineTo(35, 255)
       ..close();
-    canvas.drawPath(grille, grillePaint);
+    canvas.drawPath(carLowerSweep, purplePaint);
+    canvas.restore();
 
     canvas.restore();
+  }
+
+  Path _rotatedOval(
+    double cx,
+    double cy,
+    double rx,
+    double ry,
+    double angleRad,
+  ) {
+    final oval = Path()
+      ..addOval(Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2));
+    final matrix = Matrix4.identity()
+      ..translateByDouble(cx, cy, 0.0, 1.0)
+      ..rotateZ(angleRad);
+    return oval.transform(matrix.storage);
   }
 
   @override
