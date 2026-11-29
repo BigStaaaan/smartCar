@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,18 +42,8 @@ class DriverHomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tripState = ref.watch(myTripsProvider);
-    final trips = tripState.valueOrNull ?? const <Trip>[];
-    final now = DateTime.now();
-    final upcoming = trips.where((trip) => trip.isUpcoming(now)).toList()
-      ..sort((first, second) =>
-          first.details.departureAt.compareTo(second.details.departureAt));
-    final inProgress =
-        trips.where((trip) => trip.status == TripStatus.inProgress);
-    final ready = trips.where((trip) => trip.canStart(now)).toList()
-      ..sort((first, second) =>
-          second.details.departureAt.compareTo(first.details.departureAt));
-    final featured =
-        inProgress.firstOrNull ?? ready.firstOrNull ?? upcoming.firstOrNull;
+    final overview = ref.watch(_driverTripOverviewProvider);
+    final featured = overview.featured;
 
     final requests = reservationRepository;
     return DriverDashboardPage(
@@ -72,13 +64,7 @@ class DriverHomePage extends ConsumerWidget {
       onRetryTrips: tripState.hasError && !tripState.hasValue
           ? () => ref.invalidate(myTripsProvider)
           : null,
-      tripOverview: (
-        featured: featured,
-        upcoming: upcoming.length,
-        inProgress: inProgress.length,
-        completed:
-            trips.where((trip) => trip.status == TripStatus.completed).length,
-      ),
+      tripOverview: overview,
       onTripDetails: featured == null
           ? null
           : () => Navigator.of(context).push<void>(MaterialPageRoute(
@@ -98,3 +84,29 @@ class DriverHomePage extends ConsumerWidget {
     );
   }
 }
+
+final _driverTripOverviewProvider = Provider.autoDispose((ref) {
+  final trips = ref.watch(myTripsProvider).valueOrNull ?? const <Trip>[];
+  final now = DateTime.now();
+  final upcoming = trips.where((trip) => trip.isUpcoming(now)).toList()
+    ..sort((first, second) =>
+        first.details.departureAt.compareTo(second.details.departureAt));
+  final nextTrip = upcoming.firstOrNull;
+  if (nextTrip != null) {
+    final timer =
+        Timer(nextTrip.details.departureAt.difference(now), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+  final inProgress =
+      trips.where((trip) => trip.status == TripStatus.inProgress);
+  final ready = trips.where((trip) => trip.canStart(now)).toList()
+    ..sort((first, second) =>
+        second.details.departureAt.compareTo(first.details.departureAt));
+  return (
+    featured: inProgress.firstOrNull ?? ready.firstOrNull ?? nextTrip,
+    upcoming: upcoming.length,
+    inProgress: inProgress.length,
+    completed:
+        trips.where((trip) => trip.status == TripStatus.completed).length,
+  );
+});
