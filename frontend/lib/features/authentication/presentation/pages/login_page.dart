@@ -176,25 +176,30 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.0, 0.45, 1.0],
-            colors: [
-              AppColors.gradientTop,    // #B7ACEB
-              AppColors.gradientMid,    // #E6E1F8
-              AppColors.gradientBottom, // #F7F5FD
-            ],
+      backgroundColor: const Color(0xFF5B0EEA),
+      body: Stack(
+        children: [
+          // Vibrant purple top gradient with subtle geometric diamond facets
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF6A1BFF),
+                    Color(0xFF530CD9),
+                    Color(0xFF3E05A8),
+                  ],
+                ),
+              ),
+              child: CustomPaint(
+                painter: _PurpleHeaderPatternPainter(),
+              ),
+            ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          child: LayoutBuilder(
+
+          LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -203,205 +208,246 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     minHeight: constraints.maxHeight,
                   ),
                   child: IntrinsicHeight(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        22,
-                        topPadding + 14,
-                        22,
-                        bottomPadding + 20,
-                      ),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // ── Section A: Top Header ──
-                            const _SmartCarHeader(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // ── Vibrant Purple Header ──
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            24,
+                            topPadding + 12,
+                            24,
+                            28,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _SmartCarHeader(),
+                              const SizedBox(height: 22),
+                              Text(
+                                'Welcome back!',
+                                style: AppTypography.headlineLg.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.6,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Sign in to continue your campus ride.',
+                                style: AppTypography.bodyMd.copyWith(
+                                  color: const Color(0xFFE2D8FF),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
-                            // Top flexible space to balance and vertically center the content
-                            const Spacer(),
-
-                            const SizedBox(height: 12),
-
-                            // ── Section B: Welcome Text ──
-                            Text(
-                              'Welcome back!',
-                              style: AppTypography.headlineLg.copyWith(
-                                color: AppColors.onSurface,
-                                fontSize: 28,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.6,
+                        // ── Rounded Light Form Sheet ──
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFF6F6FA),
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(36),
                               ),
                             ),
-
-                            const SizedBox(height: 10),
-
-                            Text.rich(
-                              TextSpan(
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              30,
+                              24,
+                              bottomPadding + 24,
+                            ),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const TextSpan(text: 'Use your verified '),
-                                  TextSpan(
-                                    text: '.edu',
-                                    style: TextStyle(
-                                      color: AppColors.brandIndigo,
-                                      fontWeight: FontWeight.w700,
-                                      fontFamily: AppTypography.fontBody,
+                                  const _FieldLabel(label: 'Campus Email'),
+                                  const SizedBox(height: 8),
+                                  _CampusEmailInput(
+                                    controller: _emailController,
+                                    validator: EmailValidator.validate,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Flexible(
+                                        child: _FieldLabel(label: 'Password'),
+                                      ),
+                                      GestureDetector(
+                                        onTap: _handleForgotPassword,
+                                        child: Text(
+                                          'Forgot password?',
+                                          style: AppTypography.bodySm.copyWith(
+                                            color: const Color(0xFF5B0EEA),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _PasswordInput(
+                                    controller: _passwordController,
+                                    obscureText: _obscurePassword,
+                                    validator: RequiredValidator.validatePassword,
+                                    onToggleVisibility: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _RememberMeRow(
+                                    value: _staySignedIn,
+                                    onChanged: (val) {
+                                      setState(() {
+                                        _staySignedIn = val;
+                                      });
+                                    },
+                                  ),
+                                  const SizedBox(height: 22),
+                                  _LogInButton(
+                                    isLoading: authState.isLoading,
+                                    onPressed: _handleLogin,
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Center(
+                                    child: Text(
+                                      'Or continue securely with',
+                                      style: AppTypography.bodySm.copyWith(
+                                        color: AppColors.onSurfaceVariant,
+                                        fontSize: 12.5,
+                                      ),
                                     ),
                                   ),
-                                  const TextSpan(
-                                    text:
-                                        ' email to coordinate carpools, split gas, and cruise campus together safely.',
+                                  const SizedBox(height: 12),
+                                  Center(
+                                    child: _GoogleSignInButton(
+                                      onPressed: authState.isLoading
+                                          ? null
+                                          : _handleGoogleSignIn,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const SizedBox(height: 20),
+                                  Center(
+                                    child: _SignUpFooter(
+                                      onSignUpTap: _navigateToSignUp,
+                                    ),
                                   ),
                                 ],
                               ),
-                              style: AppTypography.bodyMd.copyWith(
-                                color: AppColors.onSurfaceVariant,
-                                fontSize: 13.5,
-                                height: 1.48,
-                              ),
                             ),
-
-                            const SizedBox(height: 22),
-
-                            // Subtle Divider
-                            Container(
-                              height: 1,
-                              color: const Color(0x22464552),
-                            ),
-
-                            const SizedBox(height: 20),
-
-                            // ── Section C: Campus Email Field ──
-                            _FieldLabel(label: 'Campus Email'),
-                            const SizedBox(height: 8),
-                            _CampusEmailInput(
-                              controller: _emailController,
-                              validator: EmailValidator.validate,
-                            ),
-
-                            const SizedBox(height: 16),
-
-                            // ── Section D: Password Field with Forgot Password ──
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Flexible(child: _FieldLabel(label: 'Password')),
-                                GestureDetector(
-                                  onTap: _handleForgotPassword,
-                                  child: Text(
-                                    'Forgot password?',
-                                    style: AppTypography.bodySm.copyWith(
-                                      color: AppColors.brandIndigo,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            _PasswordInput(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              validator: RequiredValidator.validatePassword,
-                              onToggleVisibility: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                            ),
-
-                            const SizedBox(height: 16),
-
-                            // ── Section E: Remember Me Switch ──
-                            _RememberMeRow(
-                              value: _staySignedIn,
-                              onChanged: (val) {
-                                setState(() {
-                                  _staySignedIn = val;
-                                });
-                              },
-                            ),
-
-                            const SizedBox(height: 22),
-
-                            // ── Section F: Log In Button ──
-                            _LogInButton(
-                              isLoading: authState.isLoading,
-                              onPressed: _handleLogin,
-                            ),
-
-                            const SizedBox(height: 22),
-
-                            // ── Section G: Social Authentication ──
-                            Center(
-                              child: Text(
-                                'Or continue securely with',
-                                style: AppTypography.bodySm.copyWith(
-                                  color: AppColors.onSurfaceVariant,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            Center(
-                              child: _GoogleSignInButton(
-                                onPressed: authState.isLoading
-                                    ? null
-                                    : _handleGoogleSignIn,
-                              ),
-                            ),
-
-                            const SizedBox(height: 24),
-
-                            // ── Section H: Sign Up Footer ──
-                            Center(
-                              child: _SignUpFooter(onSignUpTap: _navigateToSignUp),
-                            ),
-
-                            // Bottom flexible space to keep the content centered vertically
-                            const Spacer(),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),
               );
             },
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HEADER COMPONENT
+// HEADER COMPONENT & GEOMETRIC PATTERN
 // ─────────────────────────────────────────────────────────────────────────────
+class _PurpleHeaderPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.05)
+      ..style = PaintingStyle.fill;
+
+    canvas.save();
+    canvas.translate(size.width * 0.72, 24);
+    canvas.rotate(0.72);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-70, -70, 140, 140),
+        const Radius.circular(24),
+      ),
+      paint,
+    );
+    canvas.restore();
+
+    canvas.save();
+    canvas.translate(size.width * 0.25, 110);
+    canvas.rotate(0.72);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-60, -60, 120, 120),
+        const Radius.circular(22),
+      ),
+      paint,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class _SmartCarHeader extends StatelessWidget {
   const _SmartCarHeader();
 
   @override
   Widget build(BuildContext context) {
+    final canPop = Navigator.of(context).canPop();
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const SmartCarLogo(
-          variant: SmartCarLogoVariant.iconOnly,
-          symbolSize: 28,
-        ),
-        const SizedBox(width: 8),
-        Text(
-          'SmartCar',
-          style: AppTypography.headlineSm.copyWith(
-            color: AppColors.onSurface,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (canPop) ...[
+              InkWell(
+                onTap: () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            const SmartCarLogo(
+              variant: SmartCarLogoVariant.iconOnly,
+              symbolSize: 34,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'SmartCar',
+              style: AppTypography.headlineSm.copyWith(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+              ),
+            ),
+          ],
         ),
       ],
     );
