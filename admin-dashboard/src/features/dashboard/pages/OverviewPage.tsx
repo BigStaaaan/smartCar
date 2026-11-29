@@ -70,34 +70,74 @@ export default function OverviewPage() {
 
   return (
     <div className="ov-page">
-      <div className="ov-header">
-        <div>
-          <div className="ov-eyebrow-row">
-            <span className="ov-pill-eyebrow">OPERATIONS CONTROL</span>
-            <span className="ov-dot" />
-            <span className="ov-sync-text">
-              {loading ? 'Syncing live data...' : 'Live synced with MySQL'}
-            </span>
-          </div>
-          <h1>Campus Transit Overview</h1>
+      <section className="ov-hero" aria-label="Campus Transit Hero">
+        <div className="ov-hero-float" aria-hidden="true">
+          <svg viewBox="0 0 128 128" fill="none" className="ov-hero-svg">
+            <path
+              d="M64 12C40.804 12 22 30.804 22 54C22 79.5 52.5 106.2 61.2 113.6C62.8 115 65.2 115 66.8 113.6C75.5 106.2 106 79.5 106 54C106 30.804 87.196 12 64 12Z"
+              fill="#3A3FE5"
+            />
+            <path
+              d="M40 58L45.5 43.5C46.7 40.2 49.8 38 53.3 38H74.7C78.2 38 81.3 40.2 82.5 43.5L88 58V67C88 68.7 86.7 70 85 70H81C79.3 70 78 68.7 78 67V65H50V67C50 68.7 48.7 70 47 70H43C41.3 70 40 68.7 40 67V58Z"
+              fill="#FFFFFF"
+            />
+            <path d="M48 52L51.2 43.5H76.8L80 52H48Z" fill="#5352B7" />
+            <path
+              d="M44 79C53 84 75 84 84 79"
+              stroke="#C2C1FF"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+          </svg>
         </div>
+
+        <div className="ov-eyebrow-row">
+          <span className="ov-pill-eyebrow">OPERATIONS CONTROL</span>
+          <span className="ov-dot" />
+          <span className="ov-sync-text">
+            {loading ? 'Syncing live data...' : 'Live synced with MySQL'}
+          </span>
+        </div>
+
+        <h1 className="ov-hero-title">Campus Transit Overview</h1>
+        <p className="ov-hero-sub">
+          Real-time university verification, carpool volume, and UIZ campus hub telemetry.
+        </p>
+
         <div className="ov-header-actions">
-          <span className="ov-chip-info">Mesh Network: Active (4 Hubs)</span>
-          <button type="button" className="ov-btn-primary" onClick={loadOverview}>
-            ↻ Refresh Overview
+          <span className="ov-chip-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ov-inline-svg" aria-hidden="true">
+              <circle cx="12" cy="12" r="2" />
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
+            </svg>
+            Mesh Network: Active (4 Hubs)
+          </span>
+          <button type="button" className="ov-btn-primary" onClick={loadOverview} disabled={loading}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ov-inline-svg" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            Refresh Overview
           </button>
         </div>
-      </div>
+      </section>
 
       <div className="ov-kpi-grid">
         <div className="ov-kpi-card">
           <div className="ov-kpi-top">
             <span>TOTAL SUBMISSIONS</span>
-            <span className="ov-kpi-icon">👥</span>
+            <span className="ov-kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
           </div>
           <div className="ov-kpi-val">{stats.total}</div>
           <div className="ov-kpi-sub">
-            {stats.students} Students • {stats.staff} Staff
+            {stats.students} Students · {stats.staff} Staff
           </div>
           <div className="ov-progress-track">
             <div
@@ -110,13 +150,24 @@ export default function OverviewPage() {
         <div className="ov-kpi-card">
           <div className="ov-kpi-top">
             <span>PENDING ID REVIEWS</span>
-            <span className="ov-kpi-icon warn">🪪</span>
+            <span className="ov-kpi-icon warn" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <circle cx="9" cy="11.5" r="2" />
+                <path d="M6.5 16a3 3 0 0 1 5 0" />
+                <path d="M14.5 10h3.5M14.5 14h3.5" />
+              </svg>
+            </span>
           </div>
           <div className="ov-kpi-val danger">{stats.pendingList.length}</div>
           <div className="ov-kpi-footer">
             <span className="ov-kpi-sub">Awaiting manual review</span>
             <Link to="/verification" className="ov-review-cta">
-              Review Queue →
+              <span>Review Queue</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="ov-cta-arrow" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
             </Link>
           </div>
         </div>
@@ -124,7 +175,12 @@ export default function OverviewPage() {
         <div className="ov-kpi-card">
           <div className="ov-kpi-top">
             <span>APPROVED MEMBERS</span>
-            <span className="ov-kpi-icon">✓</span>
+            <span className="ov-kpi-icon ok" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </span>
           </div>
           <div className="ov-kpi-val-row">
             <span className="ov-kpi-val">{stats.approved}</span>
@@ -136,7 +192,12 @@ export default function OverviewPage() {
         <div className="ov-kpi-card">
           <div className="ov-kpi-top">
             <span>APPROVAL RATE</span>
-            <span className="ov-kpi-icon">🛡️</span>
+            <span className="ov-kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <polyline points="9 12 11 14 15 10" />
+              </svg>
+            </span>
           </div>
           <div className="ov-kpi-val-row">
             <span className="ov-kpi-val">{stats.approvalRate}%</span>
@@ -175,8 +236,8 @@ export default function OverviewPage() {
                     <stop offset="100%" stopColor="#3a3fe5" stopOpacity="0.01" />
                   </linearGradient>
                 </defs>
-                <rect x="75" y="15" width="110" height="145" rx="10" fill="#f0ecf4" opacity="0.7" />
-                <rect x="340" y="15" width="140" height="145" rx="10" fill="#f0ecf4" opacity="0.7" />
+                <rect x="75" y="15" width="110" height="145" rx="12" fill="#f0ecf4" opacity="0.7" />
+                <rect x="340" y="15" width="140" height="145" rx="12" fill="#f0ecf4" opacity="0.7" />
                 <path
                   d="M 20 150 C 80 140, 100 35, 130 35 C 165 35, 195 120, 260 115 C 320 110, 365 25, 410 25 C 460 25, 510 130, 580 145 L 580 160 L 20 160 Z"
                   fill="url(#kcArea)"
@@ -261,7 +322,7 @@ export default function OverviewPage() {
               )}
             </div>
             <Link to="/verification" className="ov-queue-link">
-              View All {stats.pendingList.length} in Verification Queue →
+              View All {stats.pendingList.length} in Verification Queue
             </Link>
           </div>
         </div>
