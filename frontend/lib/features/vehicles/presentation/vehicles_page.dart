@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/demo_vehicle_repository.dart';
 import '../domain/vehicle.dart';
 import '../../../shared/widgets/smartcar_logo.dart';
 import 'vehicle_form_page.dart';
@@ -16,6 +17,8 @@ class VehiclesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(vehiclesProvider);
+    final showDemoLabel =
+        isDemo && ref.watch(vehicleRepositoryProvider) is DemoVehicleRepository;
     return Theme(
       data: driverTheme(),
       child: Builder(
@@ -50,7 +53,7 @@ class VehiclesPage extends ConsumerWidget {
                         children: [
                           Text('Mes véhicules',
                               style: Theme.of(context).textTheme.displaySmall),
-                          if (isDemo)
+                          if (showDemoLabel)
                             const Text('Démonstration · données temporaires'),
                         ],
                       ),
