@@ -196,12 +196,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.0, 0.5, 1.0],
                       colors: [
-                        Color(0xCC5B0EEA),
-                        Color(0xD64C09C9),
-                        Color(0xEC2B086E),
+                        Color(0xEB14062E),
+                        Color(0xD62A0864),
+                        Color(0xCC4D0EC8),
                       ],
                     ),
                   ),
@@ -454,13 +455,27 @@ class _SmartCarHeader extends StatelessWidget {
           ),
           const SizedBox(width: 12),
         ],
-        const Expanded(
-          child: SmartCarLogo(
-            variant: SmartCarLogoVariant.horizontal,
-            symbolSize: 42,
-            wordmarkFontSize: 22,
-            showTagline: true,
-            onDarkBackground: true,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF14062B).withValues(alpha: 0.52),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  width: 1,
+                ),
+              ),
+              child: const SmartCarLogo(
+                variant: SmartCarLogoVariant.horizontal,
+                symbolSize: 40,
+                wordmarkFontSize: 21,
+                showTagline: true,
+                onDarkBackground: true,
+              ),
+            ),
           ),
         ),
       ],
