@@ -23,10 +23,10 @@ class WelcomeBackground extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              stops: [0.0, 0.28, 0.56, 0.78, 1.0],
+              stops: [0.0, 0.26, 0.56, 0.78, 1.0],
               colors: [
-                Color(0x99241044),
-                Color(0x3832145D),
+                Color(0xB81E0845),
+                Color(0x7A2E0F66),
                 Color(0x6632145D),
                 Color(0xE0241044),
                 Color(0xFA190933),

@@ -61,7 +61,7 @@ class SplashNotifier extends StateNotifier<SplashState> {
   final ConnectivityChecker _checkConnectivity;
 
   SplashNotifier({
-    this.minimumSplashDuration = const Duration(seconds: 7),
+    this.minimumSplashDuration = const Duration(seconds: 5),
     ConnectivityChecker? checkConnectivity,
   })  : _checkConnectivity = checkConnectivity ?? _defaultConnectivityCheck,
         super(const SplashState());
