@@ -197,6 +197,7 @@ class WelcomeFeatureHighlights extends StatelessWidget {
     return Row(
       children: [
         const Expanded(
+          flex: 10,
           child: _FeatureItem(
             icon: Icons.verified_user_rounded,
             label: 'Safe &\nTrusted',
@@ -204,6 +205,7 @@ class WelcomeFeatureHighlights extends StatelessWidget {
         ),
         _divider(),
         const Expanded(
+          flex: 13,
           child: _FeatureItem(
             icon: Icons.groups_rounded,
             label: 'Campus\nCommunity',
@@ -211,6 +213,7 @@ class WelcomeFeatureHighlights extends StatelessWidget {
         ),
         _divider(),
         const Expanded(
+          flex: 10,
           child: _FeatureItem(
             icon: Icons.bolt_rounded,
             label: 'Travel\nTogether',
@@ -224,7 +227,7 @@ class WelcomeFeatureHighlights extends StatelessWidget {
     return Container(
       width: 1,
       height: 28,
-      margin: const EdgeInsets.symmetric(horizontal: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 4),
       color: Colors.white.withValues(alpha: 0.24),
     );
   }
@@ -238,17 +241,19 @@ class _FeatureItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: const Color(0xFF9B45F5), size: 22),
-        const SizedBox(width: 7),
-        Flexible(
-          child: Text(
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: const Color(0xFF9B45F5), size: 20),
+          const SizedBox(width: 5),
+          Text(
             label,
             maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+            softWrap: false,
             style: const TextStyle(
               color: Color(0xFFE6DCFF),
               fontSize: 11.5,
@@ -256,8 +261,8 @@ class _FeatureItem extends StatelessWidget {
               height: 1.2,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
