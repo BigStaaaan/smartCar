@@ -88,6 +88,15 @@ void main() {
     Navigator.of(tester.element(find.byType(MyTripsPage))).pop();
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MyTripsPage>(find.byType(MyTripsPage)).showHistory,
+        isTrue);
+    Navigator.of(tester.element(find.byType(MyTripsPage))).pop();
+    await tester.pumpAndSettle();
+
     await switchMode('Switch to Passenger Mode');
     expect(find.text('Find a campus ride'), findsOneWidget);
     expect(find.byType(DriverHomePage), findsNothing);
