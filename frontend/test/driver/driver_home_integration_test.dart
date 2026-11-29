@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smartcar/features/authentication/domain/entities/auth_user.dart';
+import 'package:smartcar/features/authentication/presentation/providers/auth_provider.dart';
+import 'package:smartcar/features/driver/presentation/pages/driver_home_page.dart';
+import 'package:smartcar/features/driver/presentation/pages/driver_reservation_requests_page.dart';
+import 'package:smartcar/features/home/presentation/pages/home_page.dart';
+import 'package:smartcar/features/trips/presentation/pages/my_trips_page.dart';
+import 'package:smartcar/features/trips/presentation/pages/publish_trip_page.dart';
+import 'package:smartcar/features/vehicles/presentation/vehicles_page.dart';
+
+class TestAuthNotifier extends AuthNotifier {
+  TestAuthNotifier() {
+    switchMode('PASSENGER');
+  }
+
+  @override
+  Future<bool> refreshProfile() async => true;
+
+  @override
+  Future<bool> switchMode(String activeMode) async {
+    state = AuthState(
+      user: AuthUser(
+        id: 'driver-one',
+        email: 'driver@example.com',
+        displayName: 'Salma Test',
+        role: 'DRIVER',
+        driverProfile: const {},
+        isUniversityVerified: true,
+        activeMode: activeMode,
+      ),
+    );
+    return true;
+  }
+}
+
+void main() {
+  testWidgets(
+      'opens Driver routes from the signed-in home and returns to Passenger',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [authProvider.overrideWith((ref) => TestAuthNotifier())],
+      child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: const HomePage(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    Future<void> switchMode(String label) async {
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Find a campus ride'), findsOneWidget);
+    await switchMode('Switch to Driver Mode');
+    expect(find.byType(DriverHomePage), findsOneWidget);
+    expect(find.text('Salam, Salma Test'), findsOneWidget);
+    expect(find.text('Gare Marrakech'), findsNothing);
+
+    await tester.tap(find.text('Véhicules'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VehiclesPage), findsOneWidget);
+    expect(find.text('Dacia Logan'), findsNothing);
+    Navigator.of(tester.element(find.byType(VehiclesPage))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Publier un trajet'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PublishTripPage), findsOneWidget);
+    Navigator.of(tester.element(find.byType(PublishTripPage))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Trajets'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MyTripsPage), findsOneWidget);
+    Navigator.of(tester.element(find.byType(MyTripsPage))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MyTripsPage>(find.byType(MyTripsPage)).showHistory,
+        isTrue);
+    Navigator.of(tester.element(find.byType(MyTripsPage))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Demandes'));
+    await tester.pumpAndSettle();
+    final requestsPage = find.byType(DriverReservationRequestsPage);
+    expect(requestsPage, findsOneWidget);
+    expect(find.text('Aucune demande en attente'), findsOneWidget);
+    expect(find.text('Salma E.'), findsNothing);
+    Navigator.of(tester.element(requestsPage)).pop();
+    await tester.pumpAndSettle();
+
+    await switchMode('Switch to Passenger Mode');
+    expect(find.text('Find a campus ride'), findsOneWidget);
+    expect(find.byType(DriverHomePage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

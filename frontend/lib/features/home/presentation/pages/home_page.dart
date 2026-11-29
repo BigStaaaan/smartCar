@@ -7,6 +7,7 @@ import '../../../../shared/widgets/smartcar_logo.dart';
 import '../../../onboarding/presentation/pages/onboarding_page.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../../university_verification/presentation/pages/university_verification_page.dart';
+import '../../../driver/presentation/pages/driver_home_page.dart';
 import '../widgets/smartcar_sidebar.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -231,7 +232,16 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           )
-        : (isDriver ? const _DriverDashboard() : const _PassengerDashboard());
+        : isDriver
+            ? DriverHomePage(
+                key: ValueKey(user!.id),
+                isPreview: true,
+                driverName: user.displayName,
+                driverPhotoUrl: user.photoUrl,
+                reservationRepository:
+                    ref.watch(localDriverReservationRepositoryProvider),
+              )
+            : const _PassengerDashboard();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -251,9 +261,13 @@ class _HomePageState extends ConsumerState<HomePage> {
               symbolSize: 28,
             ),
             const SizedBox(width: 8),
-            Text(
-              isDriver ? 'Driver Dashboard' : 'Passenger Dashboard',
-              style: AppTypography.headlineSm,
+            Flexible(
+              child: Text(
+                isDriver ? 'Driver Dashboard' : 'Passenger Dashboard',
+                style: AppTypography.headlineSm,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -306,34 +320,6 @@ class _PassengerDashboard extends StatelessWidget {
               SizedBox(height: 12),
               Text('No trips available yet'),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DriverDashboard extends StatelessWidget {
-  const _DriverDashboard();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text('Manage campus trips', style: AppTypography.headlineLg),
-        const SizedBox(height: 8),
-        Text(
-          'Publish trips, adjust available seats and respond to reservations.',
-          style: AppTypography.bodyMd,
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () {},
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Publish a trip'),
           ),
         ),
       ],

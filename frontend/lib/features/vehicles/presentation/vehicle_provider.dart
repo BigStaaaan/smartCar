@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../authentication/presentation/providers/auth_provider.dart';
+import '../data/demo_vehicle_repository.dart';
 import '../domain/vehicle.dart';
 
 final vehicleRepositoryProvider = Provider<VehicleRepository>((ref) {
-  throw StateError('A vehicle repository must be supplied by the host.');
+  // Keep prototype sample vehicles out of the signed-in application.
+  ref.watch(authProvider.select((state) => state.user?.id));
+  return DemoVehicleRepository(initialVehicles: const []);
 });
 
 final vehiclesProvider = AsyncNotifierProvider<VehiclesNotifier, List<Vehicle>>(

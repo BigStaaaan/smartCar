@@ -230,7 +230,16 @@ class SmartCarSidebar extends ConsumerWidget {
                   icon: Icons.history_rounded,
                   label: 'History',
                   selected: selectedLabel == 'History',
-                  onTap: () => _navigateTo(context, const MyTripsPage()),
+                  onTap: () {
+                    if (isDriver && user?.isUniversityVerified == true) {
+                      _navigateTo(context, const MyTripsPage(
+                        isPreview: true,
+                        showHistory: true,
+                      ));
+                    } else {
+                      _showPlaceholder(context, 'History');
+                    }
+                  },
                 ),
                 _SidebarItem(
                   icon: Icons.support_agent_rounded,
