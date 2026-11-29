@@ -41,7 +41,7 @@ void main() {
     expect(find.text('Create one'), findsOneWidget);
 
     // Pop back to welcome screen and tap Get Started
-    await tester.pageBack();
+    Navigator.of(tester.element(find.byType(LoginPage))).pop();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
