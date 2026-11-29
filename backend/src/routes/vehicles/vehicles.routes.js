@@ -42,6 +42,7 @@ function readImages(req, res, next) {
         error: tooLarge ? 'Vehicle images must be at most 2 MiB each' : 'Invalid vehicle image upload',
       });
     }
+    if (req.is('multipart/form-data') && req.body.year === '') req.body.year = null;
     for (const [field, [file]] of Object.entries(req.files ?? {})) {
       if (Object.hasOwn(req.body, field)) {
         return res.status(400).json({ error: 'Send each image as one file' });

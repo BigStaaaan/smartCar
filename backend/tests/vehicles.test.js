@@ -161,7 +161,9 @@ test('keeps registration images out of lists and limits access to the owner', as
 
   const replacement = new FormData();
   replacement.set('registrationPhoto', new Blob([png], { type: 'image/png' }), 'replacement.png');
-  expect((await request('PATCH', path, { body: replacement })).status).toBe(200);
+  replacement.set('year', '');
+  expect(await request('PATCH', path, { body: replacement }))
+    .toMatchObject({ status: 200, data: { year: null, hasRegistrationPhoto: true } });
   expect(await request('PATCH', path, { body: { removeRegistrationPhoto: true } }))
     .toMatchObject({ status: 200, data: { registrationPhoto: null, hasRegistrationPhoto: false } });
 });
