@@ -111,6 +111,7 @@ final _driverTripOverviewProvider = Provider.autoDispose((ref) {
         second.details.departureAt.compareTo(first.details.departureAt));
   return (
     featured: inProgress.firstOrNull ?? ready.firstOrNull ?? nextTrip,
+    nextDeparture: nextTrip?.details.departureAt,
     upcoming: upcoming.length,
     inProgress: inProgress.length,
     completed:

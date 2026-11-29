@@ -45,6 +45,7 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onRetryTrips;
   final ({
     Trip? featured,
+    DateTime? nextDeparture,
     int upcoming,
     int inProgress,
     int completed
@@ -238,26 +239,27 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                       builder: (_, now, child) {
                                         if (featured != null &&
                                             !featured.isUpcoming(now)) {
-                                          return Text(
-                                              tripStatusLabel(featured, now),
-                                              style: display.copyWith(
-                                                  fontSize: 40));
+                                          final next = overview?.nextDeparture;
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                  tripStatusLabel(
+                                                      featured, now),
+                                                  style: display.copyWith(
+                                                      fontSize: 40)),
+                                              if (next != null &&
+                                                  next.isAfter(now))
+                                                Text(
+                                                    'Prochain départ dans ${_countdownLabel(next, now)}',
+                                                    style: text.bodyMedium),
+                                            ],
+                                          );
                                         }
-                                        final remaining =
-                                            (details?.departureAt ??
-                                                    _demoCountdownEnd)
-                                                .difference(now);
-                                        final duration = remaining.isNegative
-                                            ? Duration.zero
-                                            : remaining;
-                                        final minutes =
-                                            (duration.inMinutes % 60)
-                                                .toString()
-                                                .padLeft(2, '0');
-                                        final seconds =
-                                            (duration.inSeconds % 60)
-                                                .toString()
-                                                .padLeft(2, '0');
+                                        final departure =
+                                            overview?.nextDeparture ??
+                                                _demoCountdownEnd;
                                         return Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -268,7 +270,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               fit: BoxFit.scaleDown,
                                               alignment: Alignment.centerLeft,
                                               child: Text(
-                                                '${duration.inHours}:$minutes:$seconds',
+                                                _countdownLabel(departure, now),
                                                 style: display.copyWith(
                                                     fontSize: 64),
                                               ),
@@ -467,6 +469,14 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
       ),
     );
   }
+}
+
+String _countdownLabel(DateTime departure, DateTime now) {
+  final remaining = departure.difference(now);
+  final duration = remaining.isNegative ? Duration.zero : remaining;
+  final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
+  final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+  return '${duration.inHours}:$minutes:$seconds';
 }
 
 class _Metric extends StatelessWidget {
