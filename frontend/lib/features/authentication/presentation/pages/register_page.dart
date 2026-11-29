@@ -27,8 +27,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  DateTime? _dateOfBirth;
-  String _sex = 'male';
   bool _obscurePassword = true;
   bool _acceptedTerms = false;
 
@@ -59,30 +57,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     return 'Strong';
   }
 
-  Future<void> _pickDateOfBirth() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dateOfBirth ?? DateTime(now.year - 20, now.month, now.day),
-      firstDate: DateTime(1940),
-      lastDate: now,
-    );
-    if (picked != null && mounted) {
-      setState(() => _dateOfBirth = picked);
-    }
-  }
-
   Future<void> _handleSignUp() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    if (_dateOfBirth == null) {
-      await showAuthErrorDialog(
-        context,
-        'Veuillez sélectionner votre date de naissance.',
-        title: 'Date de naissance requise',
-      );
-      return;
-    }
     if (!_acceptedTerms) {
       await showAuthErrorDialog(
         context,
@@ -412,51 +389,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   icon: Icons.person_outline_rounded,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            _fieldLabel('Date de naissance'),
-                            const SizedBox(height: 5),
-                            InkWell(
-                              onTap: _pickDateOfBirth,
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                height: 52,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                decoration: _fieldBox,
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.cake_outlined,
-                                        size: 18, color: AppColors.outline),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        _dateOfBirth == null
-                                            ? 'Sélectionner une date'
-                                            : '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}',
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.bodyMd.copyWith(
-                                          color: _dateOfBirth == null
-                                              ? AppColors.outline
-                                              : AppColors.onSurface,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            _fieldLabel('Sexe'),
-                            const SizedBox(height: 5),
-                            SegmentedButton<String>(
-                              segments: const [
-                                ButtonSegment(value: 'male', label: Text('Homme')),
-                                ButtonSegment(value: 'female', label: Text('Femme')),
-                              ],
-                              selected: {_sex},
-                              onSelectionChanged: (val) =>
-                                  setState(() => _sex = val.first),
                             ),
                             const SizedBox(height: 10),
                             _fieldLabel('Adresse e-mail', trailing: 'requis'),
