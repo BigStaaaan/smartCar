@@ -56,7 +56,6 @@ class _MyTripsPageState extends ConsumerState<MyTripsPage> {
     await widget.onPublish?.call(context);
     if (!mounted) return;
     setState(() => _filter = _TripFilter.upcoming);
-    ref.invalidate(myTripsProvider);
   }
 
   void _openDetails(BuildContext context, Trip trip) {

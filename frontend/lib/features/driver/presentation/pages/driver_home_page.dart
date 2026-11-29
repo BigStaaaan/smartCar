@@ -87,10 +87,7 @@ class DriverHomePage extends ConsumerWidget {
                     isPreview: isPreview,
                     backTooltip: 'Retour au Dashboard'),
               )),
-      onPublish: () async {
-        await _openPublication(context);
-        if (context.mounted) ref.invalidate(myTripsProvider);
-      },
+      onPublish: () => _openPublication(context),
       onTrips: () => Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) =>
             MyTripsPage(isPreview: isPreview, onPublish: _openPublication),
