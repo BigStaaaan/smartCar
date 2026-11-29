@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../shared/widgets/smartcar_logo.dart';
 import '../../../../core/validators/email_validator.dart';
 import '../../../../core/validators/required_validator.dart';
 import '../../../../core/widgets/auth_error_dialog.dart';
@@ -254,27 +255,39 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                if (canPop)
-                                  InkWell(
-                                    onTap: () => Navigator.of(context).pop(),
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.14),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    if (canPop)
+                                      InkWell(
+                                        onTap: () =>
+                                            Navigator.of(context).pop(),
                                         borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: const Icon(
-                                        Icons.arrow_back_ios_new_rounded,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
+                                        child: Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.14),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: const Icon(
+                                            Icons.arrow_back_ios_new_rounded,
+                                            color: Colors.white,
+                                            size: 16,
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      const SizedBox(width: 36, height: 36),
+                                    const SmartCarLogo(
+                                      variant: SmartCarLogoVariant.iconOnly,
+                                      symbolSize: 38,
                                     ),
-                                  )
-                                else
-                                  const SizedBox.shrink(),
+                                  ],
+                                ),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
