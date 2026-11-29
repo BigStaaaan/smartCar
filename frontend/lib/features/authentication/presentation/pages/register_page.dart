@@ -210,73 +210,166 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
     final authState = ref.watch(authProvider);
+    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.0, 0.45, 1.0],
-            colors: [
-              AppColors.gradientTop,
-              AppColors.gradientMid,
-              AppColors.gradientBottom,
-            ],
+      backgroundColor: const Color(0xFF5B0EEA),
+      body: Stack(
+        children: [
+          // Realistic campus photo + rich purple cinematic overlay (30% header + 36px corner overlap)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.sizeOf(context).height * 0.30 + 36,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/images/welcome_background.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xCC5B0EEA),
+                        Color(0xD64C09C9),
+                        Color(0xEC2B086E),
+                      ],
+                    ),
+                  ),
+                ),
+                CustomPaint(
+                  painter: _RegisterHeaderPatternPainter(),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: LayoutBuilder(
+
+          LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 16),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SmartCarLogo(
-                              variant: SmartCarLogoVariant.horizontal,
-                              symbolSize: 28,
-                              wordmarkFontSize: 18,
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // ── Vibrant Purple Header (30% of screen) ──
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight * 0.30,
+                          ),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              topPadding + 14,
+                              24,
+                              24,
                             ),
-                            const SizedBox(height: 18),
-                            Text.rich(
-                              const TextSpan(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (canPop) ...[
+                                      InkWell(
+                                        onTap: () =>
+                                            Navigator.of(context).pop(),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.14),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: const Icon(
+                                            Icons.arrow_back_ios_new_rounded,
+                                            color: Colors.white,
+                                            size: 16,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                    ],
+                                    const SmartCarLogo(
+                                      variant: SmartCarLogoVariant.iconOnly,
+                                      symbolSize: 34,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'SmartCar',
+                                      style: AppTypography.headlineSm.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Join SmartCar',
+                                      style: AppTypography.headlineLg.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.7,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Connect with verified classmates for safe, affordable daily rides.',
+                                      style: AppTypography.bodyMd.copyWith(
+                                        color: const Color(0xFFE6DCFF),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // ── Rounded Light Form Sheet ──
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFF6F6FA),
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(36),
+                              ),
+                            ),
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              28,
+                              24,
+                              bottomPadding + 24,
+                            ),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  TextSpan(text: 'Join '),
-                                  TextSpan(
-                                    text: 'SmartCar',
-                                    style:
-                                        TextStyle(color: AppColors.brandIndigo),
-                                  ),
-                                ],
-                              ),
-                              style: AppTypography.headlineLg.copyWith(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 7),
-                            Text(
-                              'Connect with verified classmates for safe,\naffordable daily rides.',
-                              style: AppTypography.bodySm.copyWith(
-                                color: AppColors.onSurfaceVariant,
-                                fontSize: 12.5,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
                             _fieldLabel('Prénom'),
                             const SizedBox(height: 5),
                             Container(
@@ -558,15 +651,34 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            SizedBox(
+                            const SizedBox(height: 16),
+                            Container(
                               width: double.infinity,
-                              height: 52,
+                              height: 54,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: [
+                                    Color(0xFF7D2BE8),
+                                    Color(0xFF5B0EEA),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x3D5B0EEA),
+                                    blurRadius: 16,
+                                    offset: Offset(0, 6),
+                                  ),
+                                ],
+                              ),
                               child: ElevatedButton(
                                 onPressed:
                                     authState.isLoading ? null : _handleSignUp,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.brandIndigo,
+                                  backgroundColor: Colors.transparent,
+                                  shadowColor: Colors.transparent,
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: const StadiumBorder(),
@@ -587,66 +699,64 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                             Text(
                                               'Create Account',
                                               style: TextStyle(
-                                                fontSize: 14,
+                                                fontSize: 15,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
                                             SizedBox(width: 8),
                                             Icon(
                                               Icons.arrow_forward_rounded,
-                                              size: 18,
+                                              size: 19,
                                             ),
                                           ],
                                         ),
                                       ),
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             const Center(
                               child: Text(
                                 'OR SIGN UP WITH',
                                 style: TextStyle(
                                     color: AppColors.outline,
-                                    fontSize: 9.5,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w700),
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Center(
-                              child: SizedBox(
-                                width: 220,
-                                height: 46,
-                                child: OutlinedButton(
-                                  onPressed: authState.isLoading
-                                      ? null
-                                      : _handleGoogleSignUp,
-                                  style: OutlinedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: AppColors.onSurface,
-                                    side: const BorderSide(
-                                        color: AppColors.outlineVariant),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 54,
+                              child: OutlinedButton(
+                                onPressed: authState.isLoading
+                                    ? null
+                                    : _handleGoogleSignUp,
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: AppColors.onSurface,
+                                  side: const BorderSide(
+                                    color: Color(0xFFE4E0F0),
+                                    width: 1.2,
                                   ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        CustomPaint(
-                                          size: const Size(18, 18),
-                                          painter: _GoogleIconPainter(),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        const Text(
-                                          'Continue with Google',
-                                          style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
-                                    ),
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CustomPaint(
+                                        size: const Size(18, 18),
+                                        painter: _GoogleIconPainter(),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      const Text(
+                                        'Continue with Google',
+                                        style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -678,14 +788,53 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                ],
+              ),
+            ),
           ),
-        ),
+        );
+      },
+    ),
+  ],
+),
+);
+}
+}
+
+class _RegisterHeaderPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.05)
+      ..style = PaintingStyle.fill;
+
+    canvas.save();
+    canvas.translate(size.width * 0.72, 24);
+    canvas.rotate(0.72);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-70, -70, 140, 140),
+        const Radius.circular(24),
       ),
+      paint,
     );
+    canvas.restore();
+
+    canvas.save();
+    canvas.translate(size.width * 0.25, 110);
+    canvas.rotate(0.72);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-60, -60, 120, 120),
+        const Radius.circular(22),
+      ),
+      paint,
+    );
+    canvas.restore();
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 const BoxDecoration _fieldBox = BoxDecoration(
