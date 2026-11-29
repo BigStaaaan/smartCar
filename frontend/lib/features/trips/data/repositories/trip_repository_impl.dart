@@ -35,6 +35,24 @@ class ApiTripRepository {
     return _decode(response.data!);
   }
 
+  Future<Trip> publish(PublishTrip details) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/trips',
+      data: _encode(details),
+      options: await _authorization(),
+    );
+    return _decode(response.data!);
+  }
+
+  static Map<String, dynamic> _encode(PublishTrip details) => {
+        'origin': details.origin,
+        'destination': details.destination,
+        'departureAt': details.departureAt.toUtc().toIso8601String(),
+        'vehicleId': details.vehicleId,
+        'seats': details.seats,
+        'contributionDh': details.contributionDh,
+      };
+
   static Trip _decode(Map<String, dynamic> value) {
     final details = value['details'] as Map<String, dynamic>;
     final amount = details['contributionDh'];
