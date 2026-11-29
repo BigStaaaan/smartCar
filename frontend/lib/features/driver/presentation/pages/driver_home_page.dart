@@ -16,10 +16,12 @@ class DriverHomePage extends ConsumerWidget {
   const DriverHomePage(
       {super.key,
       this.isPreview = false,
+      this.driverName,
       this.driverPhotoUrl,
       this.reservationRepository});
 
   final bool isPreview;
+  final String? driverName;
   final String? driverPhotoUrl;
   final DriverReservationRepository? reservationRepository;
 
@@ -51,6 +53,9 @@ class DriverHomePage extends ConsumerWidget {
                 builder: (_) => DriverReservationRequestsPage(
                     repository: requests, isPreview: isPreview),
               )),
+      driverName: driverName?.trim().isNotEmpty == true
+          ? driverName!.trim()
+          : 'Conducteur',
       driverPhotoUrl: driverPhotoUrl,
       tripOverview: (
         featured: featured,

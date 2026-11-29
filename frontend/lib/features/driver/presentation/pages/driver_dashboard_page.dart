@@ -19,6 +19,7 @@ class DriverDashboardPage extends StatefulWidget {
     this.onVehicles,
     this.onRequests,
     this.tripOverview,
+    this.driverName = _demoDriverName,
     this.driverPhotoUrl,
     this.firstRiderPhotoUrl,
     this.secondRiderPhotoUrl,
@@ -36,6 +37,9 @@ class DriverDashboardPage extends StatefulWidget {
     int inProgress,
     int completed
   })? tripOverview;
+  static const _demoDriverName = 'Yassine';
+
+  final String driverName;
   final String? driverPhotoUrl;
   final String? firstRiderPhotoUrl;
   final String? secondRiderPhotoUrl;
@@ -47,7 +51,6 @@ class DriverDashboardPage extends StatefulWidget {
 class _DriverDashboardPageState extends State<DriverDashboardPage>
     with TickerProviderStateMixin {
   // Prototype fixtures. Replace these with the Driver API response.
-  static const _driver = 'Yassine';
   static const _origin = 'Gare Marrakech';
   static const _destination = 'Campus';
   static const _fare = 15;
@@ -174,18 +177,24 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Column(
+                                      Flexible(
+                                          child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text('Salam, $_driver',
+                                          Text('Salam, ${widget.driverName}',
+                                              overflow: TextOverflow.ellipsis,
                                               style: text.bodySmall),
                                           const SizedBox(height: 4),
                                           const _Pill('Mode Driver',
                                               live: true),
                                         ],
-                                      ),
-                                      DriverAvatar('Y',
+                                      )),
+                                      DriverAvatar(
+                                          widget.driverName.characters
+                                                  .firstOrNull
+                                                  ?.toUpperCase() ??
+                                              'C',
                                           photoUrl: widget.driverPhotoUrl,
                                           background: driverAccent,
                                           foreground: driverOnAccent),
@@ -375,7 +384,10 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                               const SizedBox(height: 24),
                               _reveal(
                                   5,
-                                  Text('Données de démonstration',
+                                  Text(
+                                      overview == null
+                                          ? 'Données de démonstration'
+                                          : 'Données locales · cette session uniquement',
                                       style: text.bodySmall)),
                             ],
                           ),
