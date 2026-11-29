@@ -428,15 +428,18 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                     const Icon(Icons.cake_outlined,
                                         size: 18, color: AppColors.outline),
                                     const SizedBox(width: 8),
-                                    Text(
-                                      _dateOfBirth == null
-                                          ? 'Sélectionner une date'
-                                          : '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}',
-                                      style: AppTypography.bodyMd.copyWith(
-                                        color: _dateOfBirth == null
-                                            ? AppColors.outline
-                                            : AppColors.onSurface,
-                                        fontSize: 14,
+                                    Expanded(
+                                      child: Text(
+                                        _dateOfBirth == null
+                                            ? 'Sélectionner une date'
+                                            : '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.bodyMd.copyWith(
+                                          color: _dateOfBirth == null
+                                              ? AppColors.outline
+                                              : AppColors.onSurface,
+                                          fontSize: 14,
+                                        ),
                                       ),
                                     ),
                                   ],
