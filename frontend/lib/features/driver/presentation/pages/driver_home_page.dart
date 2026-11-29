@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../../trips/domain/entities/trip.dart';
 import '../../../trips/presentation/pages/my_trips_page.dart';
 import '../../../trips/presentation/pages/publish_trip_page.dart';
@@ -14,12 +13,6 @@ import '../../../vehicles/presentation/vehicles_page.dart';
 import '../../data/driver_reservation_repository.dart';
 import 'driver_dashboard_page.dart';
 import 'driver_reservation_requests_page.dart';
-
-final localDriverReservationRepositoryProvider =
-    Provider<DriverReservationRepository>((ref) {
-  ref.watch(authProvider.select((state) => state.user?.id));
-  return DemoDriverReservationRepository(const []);
-});
 
 /// Composes the Driver routes within the repository scope supplied by the host.
 class DriverHomePage extends ConsumerWidget {
@@ -50,7 +43,13 @@ class DriverHomePage extends ConsumerWidget {
     final requests = reservationRepository;
     return DriverDashboardPage(
       onRequests: requests == null
-          ? null
+          ? (isPreview
+              ? null
+              : () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content: Text(
+                            'Les demandes ne sont pas encore disponibles.')),
+                  ))
           : () => Navigator.of(context).push<void>(MaterialPageRoute(
                 builder: (_) => DriverReservationRequestsPage(
                     repository: requests,

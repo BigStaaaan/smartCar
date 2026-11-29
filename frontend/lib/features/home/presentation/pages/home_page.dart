@@ -237,8 +237,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                 key: ValueKey(user!.id),
                 driverName: user.displayName,
                 driverPhotoUrl: user.photoUrl,
-                reservationRepository:
-                    ref.watch(localDriverReservationRepositoryProvider),
               )
             : const _PassengerDashboard();
 
