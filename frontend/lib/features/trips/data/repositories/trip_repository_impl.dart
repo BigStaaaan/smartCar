@@ -1,0 +1,56 @@
+import 'package:dio/dio.dart';
+
+import '../../domain/entities/publish_trip.dart';
+import '../../domain/entities/trip.dart';
+
+class ApiTripRepository {
+  ApiTripRepository(this._dio, this._getIdToken);
+
+  final Dio _dio;
+  final Future<String?> Function() _getIdToken;
+
+  Future<Options> _authorization() async {
+    final token = await _getIdToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Reconnectez-vous pour accéder à vos trajets.');
+    }
+    return Options(headers: {'Authorization': 'Bearer $token'});
+  }
+
+  Future<List<Trip>> listMine() async {
+    final response = await _dio.get<List<dynamic>>(
+      '/trips',
+      options: await _authorization(),
+    );
+    return response.data!
+        .map((value) => _decode(value as Map<String, dynamic>))
+        .toList();
+  }
+
+  static Trip _decode(Map<String, dynamic> value) {
+    final details = value['details'] as Map<String, dynamic>;
+    final amount = details['contributionDh'];
+    final contribution = amount == null ? null : num.parse(amount.toString());
+    if (contribution != null && contribution != contribution.toInt()) {
+      throw const FormatException('Contribution de trajet non entière.');
+    }
+    return Trip(
+      id: value['id'] as String,
+      status: switch (value['status']) {
+        'published' => TripStatus.published,
+        'cancelled' => TripStatus.cancelled,
+        'in_progress' => TripStatus.inProgress,
+        'completed' => TripStatus.completed,
+        _ => throw const FormatException('Statut de trajet inconnu.'),
+      },
+      details: PublishTrip(
+        origin: details['origin'] as String,
+        destination: details['destination'] as String,
+        departureAt: DateTime.parse(details['departureAt'] as String),
+        vehicleId: details['vehicleId'] as String,
+        seats: details['seats'] as int,
+        contributionDh: contribution?.toInt(),
+      ),
+    );
+  }
+}
