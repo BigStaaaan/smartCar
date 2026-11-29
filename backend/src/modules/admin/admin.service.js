@@ -321,14 +321,71 @@ async function listActivityLogs({ limit = 100 } = {}) {
     order: [['created_at', 'DESC']],
     limit: Math.min(Number(limit) || 100, 300),
   });
-  return logs.map((l) => ({
-    id: l.id,
-    firebaseUid: l.firebaseUid,
-    action: l.action,
-    actorUid: l.actorUid,
-    reason: l.reason,
-    createdAt: l.createdAt,
-  }));
+
+  const uids = Array.from(
+    new Set(
+      logs
+        .flatMap((l) => [l.firebaseUid, l.actorUid])
+        .filter(Boolean),
+    ),
+  );
+
+  const users = uids.length
+    ? await User.findAll({
+        where: { firebaseUid: { [Op.in]: uids } },
+        attributes: [
+          'id',
+          'firebaseUid',
+          'fullName',
+          'email',
+          'universityEmail',
+          'accountType',
+          'university',
+          'faculty',
+          'role',
+          'systemRole',
+          'status',
+          'verificationStatus',
+        ],
+      })
+    : [];
+
+  const userMap = new Map(users.map((u) => [u.firebaseUid, u]));
+
+  return logs.map((l) => {
+    const target = userMap.get(l.firebaseUid);
+    const actor = l.actorUid ? userMap.get(l.actorUid) : null;
+    return {
+      id: l.id,
+      firebaseUid: l.firebaseUid,
+      action: l.action,
+      actorUid: l.actorUid,
+      reason: l.reason,
+      createdAt: l.createdAt,
+      targetUser: target
+        ? {
+            id: target.id,
+            fullName: target.fullName,
+            email: target.email,
+            universityEmail: target.universityEmail,
+            accountType: target.accountType,
+            university: target.university,
+            faculty: target.faculty,
+            role: target.role,
+            systemRole: target.systemRole,
+            status: target.status,
+            verificationStatus: target.verificationStatus,
+          }
+        : null,
+      actorUser: actor
+        ? {
+            fullName: actor.fullName,
+            email: actor.email,
+            systemRole: actor.systemRole,
+          }
+        : null,
+    };
+  });
 }
 
 module.exports = {
