@@ -19,6 +19,7 @@ class DriverDashboardPage extends StatefulWidget {
     this.onVehicles,
     this.onRequests,
     this.tripOverview,
+    this.showLocalData = false,
     this.driverName = _demoDriverName,
     this.driverPhotoUrl,
     this.firstRiderPhotoUrl,
@@ -31,6 +32,7 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onTrips;
   final VoidCallback? onVehicles;
   final VoidCallback? onRequests;
+  final bool showLocalData;
   final ({
     Trip? featured,
     int upcoming,
@@ -381,14 +383,16 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                         ),
                                     ],
                                   )),
-                              const SizedBox(height: 24),
-                              _reveal(
-                                  5,
-                                  Text(
-                                      overview == null
-                                          ? 'Données de démonstration'
-                                          : 'Données locales · cette session uniquement',
-                                      style: text.bodySmall)),
+                              if (overview == null || widget.showLocalData) ...[
+                                const SizedBox(height: 24),
+                                _reveal(
+                                    5,
+                                    Text(
+                                        overview == null
+                                            ? 'Données de démonstration'
+                                            : 'Données locales · cette session uniquement',
+                                        style: text.bodySmall)),
+                              ],
                             ],
                           ),
                         ),

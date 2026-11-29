@@ -58,12 +58,15 @@ class DriverHomePage extends ConsumerWidget {
           ? null
           : () => Navigator.of(context).push<void>(MaterialPageRoute(
                 builder: (_) => DriverReservationRequestsPage(
-                    repository: requests, isPreview: isPreview),
+                    repository: requests,
+                    isPreview: isPreview ||
+                        requests is DemoDriverReservationRepository),
               )),
       driverName: driverName?.trim().isNotEmpty == true
           ? driverName!.trim()
           : 'Conducteur',
       driverPhotoUrl: driverPhotoUrl,
+      showLocalData: isPreview,
       tripOverview: (
         featured: featured,
         upcoming: upcoming.length,

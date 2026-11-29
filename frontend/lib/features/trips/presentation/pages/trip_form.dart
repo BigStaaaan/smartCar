@@ -385,13 +385,12 @@ class _TripFormState extends ConsumerState<TripForm>
     return DriverCard(
       child: Row(children: [
         const Expanded(child: Text('Aucun véhicule disponible')),
-        if (widget.isPreview)
-          TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const VehiclesPage(isDemo: true),
-            )),
-            child: const Text('Ajouter'),
-          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => VehiclesPage(isDemo: widget.isPreview),
+          )),
+          child: const Text('Ajouter'),
+        ),
       ]),
     );
   }
