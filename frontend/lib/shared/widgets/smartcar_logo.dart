@@ -19,12 +19,16 @@ class SmartCarLogo extends StatelessWidget {
   final SmartCarLogoVariant variant;
   final double symbolSize;
   final double wordmarkFontSize;
+  final bool showTagline;
+  final bool onDarkBackground;
 
   const SmartCarLogo({
     super.key,
     this.variant = SmartCarLogoVariant.primary,
     this.symbolSize = 84,
     this.wordmarkFontSize = 30,
+    this.showTagline = false,
+    this.onDarkBackground = false,
   });
 
   @override
@@ -51,7 +55,29 @@ class SmartCarLogo extends StatelessWidget {
         children: [
           symbol,
           SizedBox(width: symbolSize * 0.2),
-          wordmark,
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                wordmark,
+                if (showTagline) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Ride Together. Go Further.',
+                    style: AppTypography.bodySm.copyWith(
+                      color: onDarkBackground
+                          ? const Color(0xFFCCCCCC)
+                          : AppColors.onSurfaceVariant,
+                      fontSize: (wordmarkFontSize * 0.36).clamp(10.0, 14.0),
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       );
     }
@@ -67,7 +93,8 @@ class SmartCarLogo extends StatelessWidget {
   }
 
   Widget _buildWordmark() {
-    final isWhite = variant == SmartCarLogoVariant.monochromeWhite;
+    final isWhite =
+        variant == SmartCarLogoVariant.monochromeWhite || onDarkBackground;
     final isDark = variant == SmartCarLogoVariant.monochromeDark;
 
     final baseStyle = AppTypography.displayLg.copyWith(
