@@ -179,12 +179,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       backgroundColor: const Color(0xFF5B0EEA),
       body: Stack(
         children: [
-          // Realistic campus photo + rich purple cinematic overlay
+          // Realistic campus photo + rich purple cinematic overlay (30% header + 36px corner overlap)
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            height: MediaQuery.sizeOf(context).height * 0.42,
+            height: MediaQuery.sizeOf(context).height * 0.30 + 36,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -225,38 +225,49 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // ── Vibrant Purple Header ──
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            24,
-                            topPadding + 16,
-                            24,
-                            40,
+                        // ── Vibrant Purple Header (30% of screen) ──
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight * 0.30,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const _SmartCarHeader(),
-                              const SizedBox(height: 36),
-                              Text(
-                                'Welcome back!',
-                                style: AppTypography.headlineLg.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.7,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              topPadding + 14,
+                              24,
+                              24,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const _SmartCarHeader(),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Welcome back!',
+                                      style: AppTypography.headlineLg.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.7,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Sign in to continue your campus ride.',
+                                      style: AppTypography.bodyMd.copyWith(
+                                        color: const Color(0xFFE6DCFF),
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Sign in to continue your campus ride.',
-                                style: AppTypography.bodyMd.copyWith(
-                                  color: const Color(0xFFE6DCFF),
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
 
