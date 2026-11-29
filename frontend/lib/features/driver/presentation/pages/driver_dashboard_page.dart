@@ -20,6 +20,8 @@ class DriverDashboardPage extends StatefulWidget {
     this.onRequests,
     this.tripOverview,
     this.showLocalData = false,
+    this.tripsLoading = false,
+    this.onRetryTrips,
     this.driverName = _demoDriverName,
     this.driverPhotoUrl,
     this.firstRiderPhotoUrl,
@@ -33,6 +35,8 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onVehicles;
   final VoidCallback? onRequests;
   final bool showLocalData;
+  final bool tripsLoading;
+  final VoidCallback? onRetryTrips;
   final ({
     Trip? featured,
     int upcoming,
@@ -203,7 +207,24 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     ],
                                   )),
                               const SizedBox(height: 24),
-                              if (overview == null || featured != null) ...[
+                              if (widget.tripsLoading)
+                                const DriverCard(
+                                    child: Center(
+                                        child: CircularProgressIndicator(
+                                  semanticsLabel: 'Chargement des trajets',
+                                )))
+                              else if (widget.onRetryTrips != null)
+                                DriverCard(
+                                  child: Column(children: [
+                                    const Text(
+                                        'Impossible de charger vos trajets.'),
+                                    TextButton(
+                                        onPressed: widget.onRetryTrips,
+                                        child: const Text('Réessayer')),
+                                  ]),
+                                )
+                              else if (overview == null ||
+                                  featured != null) ...[
                                 _reveal(
                                     2,
                                     ValueListenableBuilder<DateTime>(
@@ -359,30 +380,32 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     child: Text(
                                         'Aucun trajet prêt, à venir ou en cours')),
                               const SizedBox(height: driverSectionGap),
-                              _reveal(
-                                  4,
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      for (final (index, (label, value))
-                                          in metrics.indexed)
-                                        Expanded(
-                                          child: Padding(
-                                            padding: EdgeInsets.only(
-                                                right:
-                                                    index == metrics.length - 1
-                                                        ? 0
-                                                        : 8),
-                                            child: _Metric(
-                                                label: label,
-                                                value: value,
-                                                animate:
-                                                    !(_reduceMotion ?? false)),
+                              if (!widget.tripsLoading &&
+                                  widget.onRetryTrips == null)
+                                _reveal(
+                                    4,
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final (index, (label, value))
+                                            in metrics.indexed)
+                                          Expanded(
+                                            child: Padding(
+                                              padding: EdgeInsets.only(
+                                                  right: index ==
+                                                          metrics.length - 1
+                                                      ? 0
+                                                      : 8),
+                                              child: _Metric(
+                                                  label: label,
+                                                  value: value,
+                                                  animate: !(_reduceMotion ??
+                                                      false)),
+                                            ),
                                           ),
-                                        ),
-                                    ],
-                                  )),
+                                      ],
+                                    )),
                               if (overview == null || widget.showLocalData) ...[
                                 const SizedBox(height: 24),
                                 _reveal(
