@@ -73,6 +73,8 @@ class ApiTripRepository {
     return _decode(response.data!);
   }
 
+  Future<Trip> start(String id) => _changeStatus(id, 'start');
+
   static Trip _decode(Map<String, dynamic> value) {
     final details = value['details'] as Map<String, dynamic>;
     final amount = details['contributionDh'];
