@@ -53,6 +53,15 @@ class ApiTripRepository {
         'contributionDh': details.contributionDh,
       };
 
+  Future<Trip> update(String id, PublishTrip details) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/trips/${Uri.encodeComponent(id)}',
+      data: _encode(details),
+      options: await _authorization(),
+    );
+    return _decode(response.data!);
+  }
+
   static Trip _decode(Map<String, dynamic> value) {
     final details = value['details'] as Map<String, dynamic>;
     final amount = details['contributionDh'];
