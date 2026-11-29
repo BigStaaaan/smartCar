@@ -2,8 +2,9 @@ import 'package:dio/dio.dart';
 
 import '../../domain/entities/publish_trip.dart';
 import '../../domain/entities/trip.dart';
+import '../../domain/repositories/trip_repository.dart';
 
-class ApiTripRepository {
+class ApiTripRepository implements TripRepository {
   ApiTripRepository(this._dio, this._getIdToken);
 
   final Dio _dio;
@@ -17,6 +18,7 @@ class ApiTripRepository {
     return Options(headers: {'Authorization': 'Bearer $token'});
   }
 
+  @override
   Future<List<Trip>> listMine() async {
     final response = await _dio.get<List<dynamic>>(
       '/trips',
@@ -35,6 +37,7 @@ class ApiTripRepository {
     return _decode(response.data!);
   }
 
+  @override
   Future<Trip> publish(PublishTrip details) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/trips',
@@ -53,6 +56,7 @@ class ApiTripRepository {
         'contributionDh': details.contributionDh,
       };
 
+  @override
   Future<Trip> update(String id, PublishTrip details) async {
     final response = await _dio.patch<Map<String, dynamic>>(
       '/trips/${Uri.encodeComponent(id)}',
@@ -62,6 +66,7 @@ class ApiTripRepository {
     return _decode(response.data!);
   }
 
+  @override
   Future<Trip> cancel(String id) => _changeStatus(id, 'cancel');
 
   Future<Trip> _changeStatus(String id, String action) async {
@@ -73,7 +78,11 @@ class ApiTripRepository {
     return _decode(response.data!);
   }
 
+  @override
   Future<Trip> start(String id) => _changeStatus(id, 'start');
+
+  @override
+  Future<Trip> complete(String id) => _changeStatus(id, 'complete');
 
   static Trip _decode(Map<String, dynamic> value) {
     final details = value['details'] as Map<String, dynamic>;
