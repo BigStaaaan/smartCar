@@ -473,7 +473,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> signOut() async {
-    await _firebaseAuth.signOut();
+    try {
+      await _firebaseAuthService.signOut();
+    } catch (_) {
+      await _firebaseAuth.signOut();
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('smartcar_active_mode');
     state = const AuthState();
