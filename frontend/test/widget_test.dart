@@ -25,7 +25,7 @@ void main() {
     expect(find.text('Ride Together. Go Further.'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
-    expect(find.text('Continue as Guest'), findsOneWidget);
+    expect(find.text('Continue as Guest'), findsNothing);
 
     // Tap Login
     await tester.tap(find.text('Login'));
