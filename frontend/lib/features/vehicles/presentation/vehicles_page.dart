@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/demo_vehicle_repository.dart';
 import '../domain/vehicle.dart';
 import '../../../shared/widgets/smartcar_logo.dart';
 import 'vehicle_form_page.dart';
@@ -16,6 +17,8 @@ class VehiclesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(vehiclesProvider);
+    final showDemoLabel =
+        isDemo && ref.watch(vehicleRepositoryProvider) is DemoVehicleRepository;
     return Theme(
       data: driverTheme(),
       child: Builder(
@@ -50,7 +53,7 @@ class VehiclesPage extends ConsumerWidget {
                         children: [
                           Text('Mes véhicules',
                               style: Theme.of(context).textTheme.displaySmall),
-                          if (isDemo)
+                          if (showDemoLabel)
                             const Text('Démonstration · données temporaires'),
                         ],
                       ),
@@ -230,6 +233,32 @@ class _VehicleDetailsPage extends ConsumerStatefulWidget {
 class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
   late Vehicle _vehicle = widget.vehicle;
   bool _deleting = false;
+  bool _loading = true;
+  bool _loadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    try {
+      final vehicle =
+          await ref.read(vehicleRepositoryProvider).getById(widget.vehicle.id);
+      if (!mounted) return;
+      setState(() {
+        _vehicle = vehicle;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadFailed = true;
+      });
+    }
+  }
 
   Future<void> _edit() async {
     final updated = await _openForm(context, vehicle: _vehicle);
@@ -294,62 +323,86 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                    driverPageMargin, 16, driverPageMargin, 24),
-                children: [
-                  if (details.photo case final photo?) ...[
-                    SizedBox(
-                      height: 180,
-                      child: VehicleImagePreview(
-                        bytes: photo,
-                        label: 'Photo du véhicule',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  _VehicleCard(vehicle: _vehicle),
-                  const SizedBox(height: 16),
-                  ListTile(
-                    leading: const Icon(Icons.palette_outlined),
-                    title: const Text('Couleur'),
-                    subtitle: Text(details.color),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.event_seat_outlined),
-                    title: const Text('Capacité passagers'),
-                    subtitle: Text(seats == 1 ? '1 place' : '$seats places'),
-                  ),
-                  if (details.registrationPhoto case final registration?) ...[
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 16, bottom: 8),
-                      child: Text('Carte grise',
-                          style: Theme.of(context).textTheme.titleMedium),
-                    ),
-                    SizedBox(
-                      height: 148,
-                      child: VehicleImagePreview(
-                        bytes: registration,
-                        label: 'Carte grise',
-                        expandable: true,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _deleting ? null : _edit,
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Modifier'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _deleting ? null : _confirmDelete,
-                    icon: const Icon(Icons.delete_outline),
-                    label: Text(_deleting ? 'Suppression…' : 'Supprimer'),
-                  ),
-                ],
-              ),
+              child: _loading
+                  ? const CircularProgressIndicator(
+                      semanticsLabel: 'Chargement du véhicule')
+                  : _loadFailed
+                      ? _ListMessage(
+                          icon: Icons.cloud_off_outlined,
+                          title: 'Impossible de charger ce véhicule',
+                          action: TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _loading = true;
+                                _loadFailed = false;
+                              });
+                              _loadDetails();
+                            },
+                            child: const Text('Réessayer'),
+                          ),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(
+                              driverPageMargin, 16, driverPageMargin, 24),
+                          children: [
+                            if (details.photo case final photo?) ...[
+                              SizedBox(
+                                height: 180,
+                                child: VehicleImagePreview(
+                                  bytes: photo,
+                                  label: 'Photo du véhicule',
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            _VehicleCard(vehicle: _vehicle),
+                            const SizedBox(height: 16),
+                            ListTile(
+                              leading: const Icon(Icons.palette_outlined),
+                              title: const Text('Couleur'),
+                              subtitle: Text(details.color),
+                            ),
+                            ListTile(
+                              leading: const Icon(Icons.event_seat_outlined),
+                              title: const Text('Capacité passagers'),
+                              subtitle: Text(
+                                  seats == 1 ? '1 place' : '$seats places'),
+                            ),
+                            if (details.registrationPhoto
+                                case final registration?) ...[
+                              const SizedBox(height: 12),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(left: 16, bottom: 8),
+                                child: Text('Carte grise',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium),
+                              ),
+                              SizedBox(
+                                height: 148,
+                                child: VehicleImagePreview(
+                                  bytes: registration,
+                                  label: 'Carte grise',
+                                  expandable: true,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 20),
+                            FilledButton.icon(
+                              onPressed: _deleting ? null : _edit,
+                              icon: const Icon(Icons.edit_outlined),
+                              label: const Text('Modifier'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _deleting ? null : _confirmDelete,
+                              icon: const Icon(Icons.delete_outline),
+                              label: Text(
+                                  _deleting ? 'Suppression…' : 'Supprimer'),
+                            ),
+                          ],
+                        ),
             ),
           ),
         ),

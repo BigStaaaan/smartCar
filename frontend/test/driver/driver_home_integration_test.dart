@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,8 @@ import 'package:smartcar/features/driver/presentation/pages/driver_reservation_r
 import 'package:smartcar/features/home/presentation/pages/home_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/my_trips_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/publish_trip_page.dart';
+import 'package:smartcar/features/vehicles/data/api_vehicle_repository.dart';
+import 'package:smartcar/features/vehicles/presentation/vehicle_provider.dart';
 import 'package:smartcar/features/vehicles/presentation/vehicles_page.dart';
 
 class TestAuthNotifier extends AuthNotifier {
@@ -43,8 +46,19 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
+    final dio = Dio();
+    addTearDown(() => dio.close(force: true));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      expect(options.path, '/vehicles');
+      handler.resolve(Response(requestOptions: options, data: <dynamic>[]));
+    }));
     await tester.pumpWidget(ProviderScope(
-      overrides: [authProvider.overrideWith((ref) => TestAuthNotifier())],
+      overrides: [
+        authProvider.overrideWith((ref) => TestAuthNotifier()),
+        vehicleRepositoryProvider.overrideWithValue(
+          ApiVehicleRepository(dio, () async => 'test-token'),
+        ),
+      ],
       child: MaterialApp(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
@@ -74,6 +88,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(VehiclesPage), findsOneWidget);
     expect(find.text('Dacia Logan'), findsNothing);
+    expect(find.text('Aucun véhicule'), findsOneWidget);
+    expect(find.text('Démonstration · données temporaires'), findsNothing);
     Navigator.of(tester.element(find.byType(VehiclesPage))).pop();
     await tester.pumpAndSettle();
 

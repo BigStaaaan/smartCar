@@ -30,6 +30,10 @@ class DemoVehicleRepository implements VehicleRepository {
   Future<List<Vehicle>> list() async => List.unmodifiable(_vehicles.values);
 
   @override
+  Future<Vehicle> getById(String id) async =>
+      _vehicles[id] ?? (throw StateError('Véhicule introuvable.'));
+
+  @override
   Future<Vehicle> save(VehicleInput details, {String? id}) async {
     if (id != null && !_vehicles.containsKey(id)) {
       throw StateError('Véhicule introuvable.');
