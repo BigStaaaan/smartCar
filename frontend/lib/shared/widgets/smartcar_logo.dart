@@ -11,8 +11,8 @@ enum SmartCarLogoVariant {
 }
 
 /// Reusable SmartCar brand logo widget.
-/// Renders the unified geometric symbol (navigation pin + car silhouette + route arc)
-/// and wordmark using the project's Kinetic Campus design tokens.
+/// Renders the modern front-facing car silhouette + overhead mobility arc
+/// and two-tone SmartCar wordmark.
 class SmartCarLogo extends StatelessWidget {
   final SmartCarLogoVariant variant;
   final double symbolSize;
@@ -71,17 +71,40 @@ class SmartCarLogo extends StatelessWidget {
     final baseStyle = AppTypography.displayLg.copyWith(
       fontSize: wordmarkFontSize,
       fontWeight: FontWeight.w800,
-      letterSpacing: -0.8,
-      height: 1.1,
+      letterSpacing: -0.9,
+      height: 1.08,
     );
 
     if (isWhite) {
-      return Text('SmartCar', style: baseStyle.copyWith(color: Colors.white));
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: 'Smart',
+              style: baseStyle.copyWith(color: Colors.white),
+            ),
+            TextSpan(
+              text: 'Car',
+              style: baseStyle.copyWith(color: const Color(0xFF923EFF)),
+            ),
+          ],
+        ),
+      );
     }
     if (isDark) {
-      return Text(
-        'SmartCar',
-        style: baseStyle.copyWith(color: AppColors.onSurface),
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: 'Smart',
+              style: baseStyle.copyWith(color: const Color(0xFF241044)),
+            ),
+            TextSpan(
+              text: 'Car',
+              style: baseStyle.copyWith(color: const Color(0xFF923EFF)),
+            ),
+          ],
+        ),
       );
     }
 
@@ -94,7 +117,7 @@ class SmartCarLogo extends StatelessWidget {
           ),
           TextSpan(
             text: 'Car',
-            style: baseStyle.copyWith(color: AppColors.secondary),
+            style: baseStyle.copyWith(color: const Color(0xFF923EFF)),
           ),
         ],
       ),
@@ -113,84 +136,136 @@ class _SmartCarSymbolPainter extends CustomPainter {
     canvas.save();
     canvas.scale(scale, scale);
 
-    final Color pinColor;
-    final Color carColor;
-    final Color windshieldColor;
-    final Color routeColor;
+    final isDarkBg = variant == SmartCarLogoVariant.monochromeWhite;
 
-    switch (variant) {
-      case SmartCarLogoVariant.monochromeWhite:
-        pinColor = Colors.white;
-        carColor = AppColors.secondary;
-        windshieldColor = Colors.white;
-        routeColor = AppColors.secondary;
-      case SmartCarLogoVariant.monochromeDark:
-        pinColor = AppColors.onSurface;
-        carColor = Colors.white;
-        windshieldColor = AppColors.onSurface;
-        routeColor = Colors.white;
-      case SmartCarLogoVariant.primary:
-      case SmartCarLogoVariant.horizontal:
-      case SmartCarLogoVariant.iconOnly:
-        pinColor = AppColors.secondary;
-        carColor = Colors.white;
-        windshieldColor = AppColors.primary;
-        routeColor = AppColors.inversePrimary;
-    }
-
-    // 1. Navigation / location pin body
-    final pinPath = Path()
-      ..moveTo(64, 12)
-      ..cubicTo(40.804, 12, 22, 30.804, 22, 54)
-      ..cubicTo(22, 79.5, 52.5, 106.2, 61.2, 113.6)
-      ..cubicTo(62.8, 115, 65.2, 115, 66.8, 113.6)
-      ..cubicTo(75.5, 106.2, 106, 79.5, 106, 54)
-      ..cubicTo(106, 30.804, 87.196, 12, 64, 12)
-      ..close();
-    canvas.drawPath(pinPath, Paint()..color = pinColor);
-
-    // 2. Simplified geometric car silhouette
-    final carPath = Path()
-      ..moveTo(40, 58)
-      ..lineTo(45.5, 43.5)
-      ..cubicTo(46.7, 40.2, 49.8, 38, 53.3, 38)
-      ..lineTo(74.7, 38)
-      ..cubicTo(78.2, 38, 81.3, 40.2, 82.5, 43.5)
-      ..lineTo(88, 58)
-      ..lineTo(88, 67)
-      ..cubicTo(88, 68.7, 86.7, 70, 85, 70)
-      ..lineTo(81, 70)
-      ..cubicTo(79.3, 70, 78, 68.7, 78, 67)
-      ..lineTo(78, 65)
-      ..lineTo(50, 65)
-      ..lineTo(50, 67)
-      ..cubicTo(50, 68.7, 48.7, 70, 47, 70)
-      ..lineTo(43, 70)
-      ..cubicTo(41.3, 70, 40, 68.7, 40, 67)
-      ..close();
-    canvas.drawPath(carPath, Paint()..color = carColor);
-
-    // 3. Windshield
-    final windshieldPath = Path()
-      ..moveTo(48, 52)
-      ..lineTo(51.2, 43.5)
-      ..lineTo(76.8, 43.5)
-      ..lineTo(80, 52)
-      ..close();
-    canvas.drawPath(windshieldPath, Paint()..color = windshieldColor);
-
-    // 4. Route / connectivity arc
-    final routePath = Path()
-      ..moveTo(44, 79)
-      ..cubicTo(53, 84, 75, 84, 84, 79);
-    canvas.drawPath(
-      routePath,
-      Paint()
-        ..color = routeColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round,
+    const arcGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFFA855F7), Color(0xFF923EFF), Color(0xFF6F2BD9)],
+      stops: [0.0, 0.55, 1.0],
     );
+
+    const purpleBodyGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF923EFF), Color(0xFF6F2BD9)],
+    );
+
+    final arcPaint = Paint()
+      ..shader = arcGradient.createShader(const Rect.fromLTWH(16, 18, 96, 56));
+
+    final bodyPaint = isDarkBg
+        ? (Paint()..color = Colors.white)
+        : (Paint()
+          ..shader = purpleBodyGradient
+              .createShader(const Rect.fromLTWH(22, 34, 84, 62)));
+
+    final mirrorPaint = Paint()
+      ..color = isDarkBg ? Colors.white : const Color(0xFF6F2BD9);
+    final windshieldPaint = Paint()
+      ..color = isDarkBg ? const Color(0xFF6F2BD9) : Colors.white;
+    final headlightPaint = Paint()
+      ..color = isDarkBg ? const Color(0xFF923EFF) : Colors.white;
+    final grillePaint = Paint()
+      ..color = isDarkBg
+          ? const Color(0xFF6F2BD9).withValues(alpha: 0.88)
+          : Colors.white.withValues(alpha: 0.9);
+
+    // 1. Smooth overhead mobility arc
+    final arcPath = Path()
+      ..moveTo(18, 68)
+      ..cubicTo(21, 38, 40, 18, 64, 18)
+      ..cubicTo(88, 18, 107, 38, 110, 68)
+      ..cubicTo(105, 46, 87, 30, 64, 30)
+      ..cubicTo(41, 30, 23, 46, 18, 68)
+      ..close();
+    canvas.drawPath(arcPath, arcPaint);
+
+    // 2. Side mirrors
+    final leftMirror = Path()
+      ..moveTo(22, 61)
+      ..cubicTo(18.5, 61, 17, 63, 17, 65.5)
+      ..cubicTo(17, 67.5, 18.8, 68.5, 22, 68.5)
+      ..lineTo(26, 68.5)
+      ..lineTo(26, 61)
+      ..close();
+    canvas.drawPath(leftMirror, mirrorPaint);
+
+    final rightMirror = Path()
+      ..moveTo(106, 61)
+      ..cubicTo(109.5, 61, 111, 63, 111, 65.5)
+      ..cubicTo(111, 67.5, 109.2, 68.5, 106, 68.5)
+      ..lineTo(102, 68.5)
+      ..lineTo(102, 61)
+      ..close();
+    canvas.drawPath(rightMirror, mirrorPaint);
+
+    // 3. Front-facing modern car silhouette
+    final carPath = Path()
+      ..moveTo(34, 62)
+      ..lineTo(42.5, 42)
+      ..cubicTo(44.5, 37.2, 48.8, 35, 54, 35)
+      ..lineTo(74, 35)
+      ..cubicTo(79.2, 35, 83.5, 37.2, 85.5, 42)
+      ..lineTo(94, 62)
+      ..cubicTo(101.5, 64, 106, 69.2, 106, 77)
+      ..lineTo(106, 89)
+      ..cubicTo(106, 93, 103, 96, 99, 96)
+      ..lineTo(91.5, 96)
+      ..cubicTo(88.5, 96, 86.5, 94, 86.5, 91)
+      ..lineTo(86.5, 88.5)
+      ..lineTo(41.5, 88.5)
+      ..lineTo(41.5, 91)
+      ..cubicTo(41.5, 94, 39.5, 96, 36.5, 96)
+      ..lineTo(29, 96)
+      ..cubicTo(25, 96, 22, 93, 22, 89)
+      ..lineTo(22, 77)
+      ..cubicTo(22, 69.2, 26.5, 64, 34, 62)
+      ..close();
+    canvas.drawPath(carPath, bodyPaint);
+
+    // 4. Windshield
+    final windshieldPath = Path()
+      ..moveTo(40.5, 60)
+      ..lineTo(46.5, 44.5)
+      ..cubicTo(47.8, 41.2, 50.6, 40, 54.2, 40)
+      ..lineTo(73.8, 40)
+      ..cubicTo(77.4, 40, 80.2, 41.2, 81.5, 44.5)
+      ..lineTo(87.5, 60)
+      ..cubicTo(73, 57.5, 55, 57.5, 40.5, 60)
+      ..close();
+    canvas.drawPath(windshieldPath, windshieldPaint);
+
+    // 5. Sleek headlights
+    final leftLight = Path()
+      ..moveTo(28.5, 72.5)
+      ..cubicTo(33, 70.8, 39.5, 71.8, 43.5, 75)
+      ..cubicTo(40.2, 78.2, 33.5, 78.2, 28.5, 75.8)
+      ..cubicTo(27.5, 75.3, 27.5, 73, 28.5, 72.5)
+      ..close();
+    canvas.drawPath(leftLight, headlightPaint);
+
+    final rightLight = Path()
+      ..moveTo(99.5, 72.5)
+      ..cubicTo(95, 70.8, 88.5, 71.8, 84.5, 75)
+      ..cubicTo(87.8, 78.2, 94.5, 78.2, 99.5, 75.8)
+      ..cubicTo(100.5, 75.3, 100.5, 73, 99.5, 72.5)
+      ..close();
+    canvas.drawPath(rightLight, headlightPaint);
+
+    // 6. Front grille
+    final grille = Path()
+      ..moveTo(51, 77.5)
+      ..lineTo(77, 77.5)
+      ..cubicTo(78.8, 77.5, 79.8, 79.2, 78.8, 80.8)
+      ..lineTo(76.8, 83.8)
+      ..cubicTo(75.9, 85.1, 74.4, 85.8, 72.8, 85.8)
+      ..lineTo(55.2, 85.8)
+      ..cubicTo(53.6, 85.8, 52.1, 85.1, 51.2, 83.8)
+      ..lineTo(49.2, 80.8)
+      ..cubicTo(48.2, 79.2, 49.2, 77.5, 51, 77.5)
+      ..close();
+    canvas.drawPath(grille, grillePaint);
 
     canvas.restore();
   }
