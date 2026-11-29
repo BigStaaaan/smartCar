@@ -179,23 +179,37 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       backgroundColor: const Color(0xFF5B0EEA),
       body: Stack(
         children: [
-          // Vibrant purple top gradient with subtle geometric diamond facets
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFF6A1BFF),
-                    Color(0xFF530CD9),
-                    Color(0xFF3E05A8),
-                  ],
+          // Realistic campus photo + rich purple cinematic overlay
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.sizeOf(context).height * 0.42,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/images/welcome_background.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
                 ),
-              ),
-              child: CustomPaint(
-                painter: _PurpleHeaderPatternPainter(),
-              ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xCC5B0EEA),
+                        Color(0xD64C09C9),
+                        Color(0xEC2B086E),
+                      ],
+                    ),
+                  ),
+                ),
+                CustomPaint(
+                  painter: _PurpleHeaderPatternPainter(),
+                ),
+              ],
             ),
           ),
 
@@ -215,31 +229,31 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         Padding(
                           padding: EdgeInsets.fromLTRB(
                             24,
-                            topPadding + 12,
+                            topPadding + 16,
                             24,
-                            28,
+                            40,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const _SmartCarHeader(),
-                              const SizedBox(height: 22),
+                              const SizedBox(height: 36),
                               Text(
                                 'Welcome back!',
                                 style: AppTypography.headlineLg.copyWith(
                                   color: Colors.white,
-                                  fontSize: 30,
+                                  fontSize: 32,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.6,
+                                  letterSpacing: -0.7,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 8),
                               Text(
                                 'Sign in to continue your campus ride.',
                                 style: AppTypography.bodyMd.copyWith(
-                                  color: const Color(0xFFE2D8FF),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
+                                  color: const Color(0xFFE6DCFF),
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
