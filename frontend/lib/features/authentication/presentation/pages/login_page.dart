@@ -433,9 +433,8 @@ class _SmartCarHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        if (canPop)
+        if (canPop) ...[
           InkWell(
             onTap: () => Navigator.of(context).pop(),
             borderRadius: BorderRadius.circular(12),
@@ -452,12 +451,17 @@ class _SmartCarHeader extends StatelessWidget {
                 size: 16,
               ),
             ),
-          )
-        else
-          const SizedBox(width: 36, height: 36),
-        const SmartCarLogo(
-          variant: SmartCarLogoVariant.iconOnly,
-          symbolSize: 38,
+          ),
+          const SizedBox(width: 12),
+        ],
+        const Expanded(
+          child: SmartCarLogo(
+            variant: SmartCarLogoVariant.horizontal,
+            symbolSize: 42,
+            wordmarkFontSize: 22,
+            showTagline: true,
+            onDarkBackground: true,
+          ),
         ),
       ],
     );
