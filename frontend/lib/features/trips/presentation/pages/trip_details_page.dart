@@ -8,6 +8,7 @@ import '../../../vehicles/presentation/vehicle_provider.dart';
 import '../../../vehicles/presentation/vehicle_theme.dart';
 import '../../domain/entities/trip.dart';
 import '../providers/trip_provider.dart';
+import '../trip_api_error.dart';
 import '../widgets/trip_publish_controls.dart';
 import 'active_trip_page.dart';
 import 'publish_trip_page.dart';
@@ -71,12 +72,38 @@ class TripDetailsPage extends ConsumerStatefulWidget {
 class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
   late Trip trip = widget.trip;
   bool _changingStatus = false;
+  bool _loading = false;
+  String? _loadError;
   Timer? _departureTimer;
 
   @override
   void initState() {
     super.initState();
-    _watchDeparture();
+    if (widget.isPreview) {
+      _watchDeparture();
+    } else {
+      _loadTrip();
+    }
+  }
+
+  Future<void> _loadTrip() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final latest = await ref.read(tripRepositoryProvider).getById(trip.id);
+      if (!mounted) return;
+      setState(() => trip = latest);
+      _watchDeparture();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _loadError =
+            tripApiErrorMessage(error, 'Impossible de charger ce trajet.'));
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -141,11 +168,14 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
       if (!mounted || confirmed != true) return;
       final updatedTrip = await changeStatus(trip.id);
       if (mounted) _refreshTrip(updatedTrip);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Changement de statut impossible. Réessayez.')),
+          SnackBar(
+              content: Text(tripApiErrorMessage(
+            error,
+            'Changement de statut impossible. Réessayez.',
+          ))),
         );
       }
     } finally {
@@ -155,6 +185,30 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading || _loadError != null) {
+      return Theme(
+        data: driverTheme(),
+        child: Scaffold(
+          appBar: AppBar(
+              leading: BackButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+          )),
+          body: Center(
+            child: _loading
+                ? const CircularProgressIndicator(
+                    semanticsLabel: 'Chargement du trajet')
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_loadError!, textAlign: TextAlign.center),
+                      TextButton(
+                          onPressed: _loadTrip, child: const Text('Réessayer')),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
     final vehicles =
         ref.watch(vehiclesProvider).valueOrNull ?? const <Vehicle>[];
     final details = trip.details;

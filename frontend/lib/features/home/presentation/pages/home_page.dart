@@ -235,7 +235,6 @@ class _HomePageState extends ConsumerState<HomePage> {
         : isDriver
             ? DriverHomePage(
                 key: ValueKey(user!.id),
-                isPreview: true,
                 driverName: user.displayName,
                 driverPhotoUrl: user.photoUrl,
                 reservationRepository:

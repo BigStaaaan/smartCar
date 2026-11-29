@@ -8,6 +8,7 @@ import '../../../onboarding/presentation/pages/onboarding_page.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
 import '../../../trips/presentation/pages/my_trips_page.dart';
+import '../../../trips/presentation/providers/trip_provider.dart';
 import '../../../university_verification/presentation/pages/university_verification_page.dart';
 
 class SmartCarSidebar extends ConsumerWidget {
@@ -232,8 +233,8 @@ class SmartCarSidebar extends ConsumerWidget {
                   selected: selectedLabel == 'History',
                   onTap: () {
                     if (isDriver && user?.isUniversityVerified == true) {
+                      ref.invalidate(myTripsProvider);
                       _navigateTo(context, const MyTripsPage(
-                        isPreview: true,
                         showHistory: true,
                       ));
                     } else {

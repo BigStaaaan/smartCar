@@ -39,7 +39,8 @@ class DriverHomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final trips = ref.watch(myTripsProvider).valueOrNull ?? const <Trip>[];
+    final tripState = ref.watch(myTripsProvider);
+    final trips = tripState.valueOrNull ?? const <Trip>[];
     final now = DateTime.now();
     final upcoming = trips.where((trip) => trip.isUpcoming(now)).toList()
       ..sort((first, second) =>
@@ -58,12 +59,19 @@ class DriverHomePage extends ConsumerWidget {
           ? null
           : () => Navigator.of(context).push<void>(MaterialPageRoute(
                 builder: (_) => DriverReservationRequestsPage(
-                    repository: requests, isPreview: isPreview),
+                    repository: requests,
+                    isPreview: isPreview ||
+                        requests is DemoDriverReservationRepository),
               )),
       driverName: driverName?.trim().isNotEmpty == true
           ? driverName!.trim()
           : 'Conducteur',
       driverPhotoUrl: driverPhotoUrl,
+      showLocalData: isPreview,
+      tripsLoading: tripState.isLoading && !tripState.hasValue,
+      onRetryTrips: tripState.hasError && !tripState.hasValue
+          ? () => ref.invalidate(myTripsProvider)
+          : null,
       tripOverview: (
         featured: featured,
         upcoming: upcoming.length,

@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartcar/features/authentication/domain/entities/auth_user.dart';
 import 'package:smartcar/features/authentication/presentation/providers/auth_provider.dart';
+import 'package:smartcar/core/network/dio_client.dart';
+import 'package:smartcar/features/trips/data/repositories/trip_repository_impl.dart';
+import 'package:smartcar/features/trips/presentation/providers/trip_provider.dart';
 import 'package:smartcar/features/driver/presentation/pages/driver_home_page.dart';
 import 'package:smartcar/features/driver/presentation/pages/driver_reservation_requests_page.dart';
 import 'package:smartcar/features/home/presentation/pages/home_page.dart';
@@ -49,12 +52,16 @@ void main() {
     final dio = Dio();
     addTearDown(() => dio.close(force: true));
     dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
-      expect(options.path, '/vehicles');
+      expect(options.path, anyOf('/vehicles', '/trips'));
       handler.resolve(Response(requestOptions: options, data: <dynamic>[]));
     }));
     await tester.pumpWidget(ProviderScope(
       overrides: [
         authProvider.overrideWith((ref) => TestAuthNotifier()),
+        driverApiDioProvider.overrideWithValue(dio),
+        tripRepositoryProvider.overrideWithValue(
+          ApiTripRepository(dio, () async => 'test-token'),
+        ),
         vehicleRepositoryProvider.overrideWithValue(
           ApiVehicleRepository(dio, () async => 'test-token'),
         ),
