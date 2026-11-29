@@ -238,6 +238,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 isPreview: true,
                 driverName: user.displayName,
                 driverPhotoUrl: user.photoUrl,
+                reservationRepository:
+                    ref.watch(localDriverReservationRepositoryProvider),
               )
             : const _PassengerDashboard();
 

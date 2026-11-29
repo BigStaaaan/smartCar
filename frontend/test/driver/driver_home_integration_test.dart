@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smartcar/features/authentication/domain/entities/auth_user.dart';
 import 'package:smartcar/features/authentication/presentation/providers/auth_provider.dart';
 import 'package:smartcar/features/driver/presentation/pages/driver_home_page.dart';
+import 'package:smartcar/features/driver/presentation/pages/driver_reservation_requests_page.dart';
 import 'package:smartcar/features/home/presentation/pages/home_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/my_trips_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/publish_trip_page.dart';
@@ -95,6 +96,15 @@ void main() {
     expect(tester.widget<MyTripsPage>(find.byType(MyTripsPage)).showHistory,
         isTrue);
     Navigator.of(tester.element(find.byType(MyTripsPage))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Demandes'));
+    await tester.pumpAndSettle();
+    final requestsPage = find.byType(DriverReservationRequestsPage);
+    expect(requestsPage, findsOneWidget);
+    expect(find.text('Aucune demande en attente'), findsOneWidget);
+    expect(find.text('Salma E.'), findsNothing);
+    Navigator.of(tester.element(requestsPage)).pop();
     await tester.pumpAndSettle();
 
     await switchMode('Switch to Passenger Mode');
