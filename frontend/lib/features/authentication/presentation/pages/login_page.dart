@@ -200,9 +200,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       end: Alignment.bottomCenter,
                       stops: [0.0, 0.5, 1.0],
                       colors: [
-                        Color(0xEB14062E),
-                        Color(0xD62A0864),
-                        Color(0xCC4D0EC8),
+                        Color(0xAD1E0845),
+                        Color(0x9E36107A),
+                        Color(0xBF5516B8),
                       ],
                     ),
                   ),
@@ -455,27 +455,13 @@ class _SmartCarHeader extends StatelessWidget {
           ),
           const SizedBox(width: 12),
         ],
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: const Color(0xFF14062B).withValues(alpha: 0.52),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  width: 1,
-                ),
-              ),
-              child: const SmartCarLogo(
-                variant: SmartCarLogoVariant.horizontal,
-                symbolSize: 40,
-                wordmarkFontSize: 21,
-                showTagline: true,
-                onDarkBackground: true,
-              ),
-            ),
+        const Expanded(
+          child: SmartCarLogo(
+            variant: SmartCarLogoVariant.horizontal,
+            symbolSize: 42,
+            wordmarkFontSize: 22,
+            showTagline: true,
+            onDarkBackground: true,
           ),
         ),
       ],
