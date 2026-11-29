@@ -27,39 +27,6 @@ class OnboardingPage extends ConsumerWidget {
     );
   }
 
-  void _handleGuestAccess(BuildContext context, WidgetRef ref) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('University Verification Required'),
-        content: const Text(
-          'SmartCar rides are exclusive to verified university students and staff. '
-          'Sign in or create an account with your university email to browse and book campus rides.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _navigateToLogin(context, ref);
-            },
-            child: const Text('Sign In'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _navigateToRegister(context, ref);
-            },
-            child: const Text('Get Started'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
@@ -95,12 +62,7 @@ class OnboardingPage extends ConsumerWidget {
                             WelcomeSecondaryButton(
                               onPressed: () => _navigateToLogin(context, ref),
                             ),
-                            const SizedBox(height: 8),
-                            Center(
-                              child: GuestAccessButton(
-                                onPressed: () => _handleGuestAccess(context, ref),
-                              ),
-                            ),
+                            const SizedBox(height: 12),
                           ],
                         ),
                       ),
