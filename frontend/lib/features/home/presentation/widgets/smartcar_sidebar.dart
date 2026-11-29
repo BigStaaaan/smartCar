@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/smartcar_logo.dart';
-import '../../../authentication/presentation/pages/login_page.dart';
+import '../../../onboarding/presentation/pages/onboarding_page.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
 import '../../../trips/presentation/pages/my_trips_page.dart';
@@ -72,13 +72,13 @@ class SmartCarSidebar extends ConsumerWidget {
     if (shouldDisconnect != true || !context.mounted) return;
     final navigator = Navigator.of(context, rootNavigator: true);
     final authNotifier = ref.read(authProvider.notifier);
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-      (_) => false,
-    );
     try {
       await authNotifier.signOut();
     } catch (_) {}
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const OnboardingPage()),
+      (_) => false,
+    );
   }
 
   @override
