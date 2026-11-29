@@ -71,12 +71,35 @@ class TripDetailsPage extends ConsumerStatefulWidget {
 class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
   late Trip trip = widget.trip;
   bool _changingStatus = false;
+  bool _loading = false;
+  bool _loadFailed = false;
   Timer? _departureTimer;
 
   @override
   void initState() {
     super.initState();
-    _watchDeparture();
+    if (widget.isPreview) {
+      _watchDeparture();
+    } else {
+      _loadTrip();
+    }
+  }
+
+  Future<void> _loadTrip() async {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
+    try {
+      final latest = await ref.read(tripRepositoryProvider).getById(trip.id);
+      if (!mounted) return;
+      setState(() => trip = latest);
+      _watchDeparture();
+    } catch (_) {
+      if (mounted) setState(() => _loadFailed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -155,6 +178,30 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading || _loadFailed) {
+      return Theme(
+        data: driverTheme(),
+        child: Scaffold(
+          appBar: AppBar(
+              leading: BackButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+          )),
+          body: Center(
+            child: _loading
+                ? const CircularProgressIndicator(
+                    semanticsLabel: 'Chargement du trajet')
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Impossible de charger ce trajet.'),
+                      TextButton(
+                          onPressed: _loadTrip, child: const Text('Réessayer')),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
     final vehicles =
         ref.watch(vehiclesProvider).valueOrNull ?? const <Vehicle>[];
     final details = trip.details;

@@ -29,6 +29,7 @@ class ApiTripRepository implements TripRepository {
         .toList();
   }
 
+  @override
   Future<Trip> getById(String id) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/trips/${Uri.encodeComponent(id)}',
