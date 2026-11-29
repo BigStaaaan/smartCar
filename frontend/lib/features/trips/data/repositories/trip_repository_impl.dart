@@ -62,6 +62,17 @@ class ApiTripRepository {
     return _decode(response.data!);
   }
 
+  Future<Trip> cancel(String id) => _changeStatus(id, 'cancel');
+
+  Future<Trip> _changeStatus(String id, String action) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/trips/${Uri.encodeComponent(id)}/$action',
+      data: <String, dynamic>{},
+      options: await _authorization(),
+    );
+    return _decode(response.data!);
+  }
+
   static Trip _decode(Map<String, dynamic> value) {
     final details = value['details'] as Map<String, dynamic>;
     final amount = details['contributionDh'];
