@@ -223,6 +223,9 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
         .where((vehicle) => vehicle.id == details.vehicleId)
         .firstOrNull;
     final now = DateTime.now();
+    final vehicleApproved =
+        vehicle?.verificationStatus == VehicleVerificationStatus.approved ||
+            (widget.isPreview && vehicle?.verificationStatus == null);
     if (trip.status == TripStatus.inProgress) {
       return ActiveTripPage(
         trip: trip,
@@ -410,8 +413,11 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                             ],
                             if (trip.canStart(now)) ...[
                               const SizedBox(height: driverSectionGap),
+                              if (!vehicleApproved)
+                                const TripNote(
+                                    'Le véhicule doit être approuvé pour démarrer.'),
                               FilledButton(
-                                onPressed: _changingStatus
+                                onPressed: _changingStatus || !vehicleApproved
                                     ? null
                                     : () => _confirmStatusChange(
                                           context,
