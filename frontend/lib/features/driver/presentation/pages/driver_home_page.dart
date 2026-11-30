@@ -42,20 +42,12 @@ class DriverHomePage extends ConsumerWidget {
     final vehicles = isPreview ? null : ref.watch(vehiclesProvider);
     final requests = reservationRepository;
     return DriverDashboardPage(
-      onRequests: requests == null
-          ? (isPreview
-              ? null
-              : () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text(
-                            'Les demandes ne sont pas encore disponibles.')),
-                  ))
-          : () => Navigator.of(context).push<void>(MaterialPageRoute(
-                builder: (_) => DriverReservationRequestsPage(
-                    repository: requests,
-                    isPreview: isPreview ||
-                        requests is DemoDriverReservationRepository),
-              )),
+      onRequests: () => Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (_) => DriverReservationRequestsPage(
+          repository: requests,
+          isPreview: isPreview,
+        ),
+      )),
       driverName: driverName?.trim().isNotEmpty == true
           ? driverName!.trim()
           : 'Conducteur',

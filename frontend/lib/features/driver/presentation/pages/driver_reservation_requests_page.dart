@@ -10,11 +10,11 @@ import '../widgets/driver_avatar.dart';
 class DriverReservationRequestsPage extends StatelessWidget {
   const DriverReservationRequestsPage({
     super.key,
-    required this.repository,
+    this.repository,
     this.isPreview = false,
   });
 
-  final DriverReservationRepository repository;
+  final DriverReservationRepository? repository;
   final bool isPreview;
 
   @override
@@ -27,7 +27,7 @@ class DriverReservationRequestsPage extends StatelessWidget {
 class _RequestsScreen extends StatefulWidget {
   const _RequestsScreen({required this.repository, required this.isPreview});
 
-  final DriverReservationRepository repository;
+  final DriverReservationRepository? repository;
   final bool isPreview;
 
   @override
@@ -50,16 +50,18 @@ class _RequestsScreenState extends State<_RequestsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.repository != null) _load();
   }
 
   Future<void> _load() async {
+    final repository = widget.repository;
+    if (repository == null) return;
     setState(() {
       _loading = true;
       _loadFailed = false;
     });
     try {
-      final pending = await widget.repository.listPending();
+      final pending = await repository.listPending();
       if (mounted) setState(() => _pending = pending);
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -85,7 +87,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
   }
 
   Future<void> _decide({required bool accept}) async {
-    if (_processing || _pending.isEmpty) return;
+    final repository = widget.repository;
+    if (repository == null || _processing || _pending.isEmpty) return;
     final request = _pending.first;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final exitDistance = MediaQuery.sizeOf(context).width + 120;
@@ -118,7 +121,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
         if (!mounted || confirmed != true) return;
       }
 
-      await widget.repository.decide(
+      await repository.decide(
         request.id,
         accept
             ? DriverReservationStatus.accepted
@@ -182,7 +185,9 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                           ),
                         ),
                       ),
-                      if (!_loading && !_loadFailed)
+                      if (widget.repository != null &&
+                          !_loading &&
+                          !_loadFailed)
                         _RequestBadge(_pending.isEmpty
                             ? 'Tout est traité'
                             : '${_pending.length} à traiter'),
@@ -195,7 +200,12 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                     Text('Glisse à droite pour accepter, à gauche pour refuser',
                         style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 18),
-                  if (_loading || _loadFailed || _pending.isEmpty)
+                  if (widget.repository == null)
+                    const DriverCard(
+                      child: Text(
+                          'Les demandes seront disponibles après le raccordement des réservations.'),
+                    )
+                  else if (_loading || _loadFailed || _pending.isEmpty)
                     SizedBox(
                       height: 330,
                       child: Center(child: _placeholder(context)),
