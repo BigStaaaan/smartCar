@@ -146,7 +146,13 @@ class SmartCarSidebar extends ConsumerWidget {
                                 AppColors.primary.withValues(alpha: 0.12),
                             backgroundImage:
                                 (photoUrl != null && photoUrl.isNotEmpty)
-                                    ? NetworkImage(photoUrl)
+                                    ? (photoUrl.startsWith('data:')
+                                        ? MemoryImage(
+                                            base64Decode(
+                                              photoUrl.split(',').last,
+                                            ),
+                                          ) as ImageProvider
+                                        : NetworkImage(photoUrl))
                                     : null,
                             child: (photoUrl == null || photoUrl.isEmpty)
                                 ? Text(
