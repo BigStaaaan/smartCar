@@ -301,12 +301,12 @@ class SmartCarSidebar extends ConsumerWidget {
                   elevation: 0,
                   shape: const StadiumBorder(),
                 ),
-                icon: Icon(
-                  isDriver
-                      ? Icons.person_rounded
-                      : Icons.directions_car_rounded,
-                  size: 18,
-                ),
+                icon: isDriver
+                    ? const Icon(Icons.person_rounded, size: 18)
+                    : const SmartCarLogo(
+                        variant: SmartCarLogoVariant.iconOnly,
+                        symbolSize: 20,
+                      ),
                 label: Text(
                   isDriver
                       ? 'Switch to Passenger Mode'
