@@ -176,11 +176,62 @@ class _VehicleCard extends StatelessWidget {
           },
           title:
               Text(vehicle.name, style: Theme.of(context).textTheme.titleLarge),
-          subtitle: Text(vehicle.details.registrationNumber),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(vehicle.details.registrationNumber),
+              if (onTap != null && vehicle.verificationStatus != null) ...[
+                const SizedBox(height: 6),
+                _VehicleVerificationBadge(status: vehicle.verificationStatus!),
+              ],
+            ],
+          ),
           trailing:
               onTap == null ? null : const Icon(Icons.chevron_right_rounded),
         ),
       );
+}
+
+class _VehicleVerificationBadge extends StatelessWidget {
+  const _VehicleVerificationBadge({required this.status});
+
+  final VehicleVerificationStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (label, background, foreground) = switch (status) {
+      VehicleVerificationStatus.pending => (
+          'En attente',
+          colors.secondaryContainer,
+          colors.onSecondaryContainer
+        ),
+      VehicleVerificationStatus.approved => (
+          'Approuvé',
+          colors.primaryContainer,
+          colors.onPrimaryContainer
+        ),
+      VehicleVerificationStatus.rejected => (
+          'Refusé',
+          colors.errorContainer,
+          colors.onErrorContainer
+        ),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Text(label,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: foreground)),
+      ),
+    );
+  }
 }
 
 class _ListMessage extends StatelessWidget {
