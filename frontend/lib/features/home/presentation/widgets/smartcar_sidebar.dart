@@ -480,31 +480,50 @@ class _SidebarItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               gradient: selected
-                  ? const LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
+                  ? LinearGradient(
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.24),
+                        AppColors.primary.withValues(alpha: 0.06),
+                        Colors.transparent,
+                      ],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     )
                   : null,
               color: selected ? null : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(999),
+              border: selected
+                  ? Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.50),
+                    )
+                  : null,
               boxShadow: selected
                   ? [
                       BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.28),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+                        color: AppColors.primary.withValues(alpha: 0.22),
+                        blurRadius: 16,
+                        offset: const Offset(-4, 0),
                       ),
                     ]
                   : null,
             ),
             child: Row(
               children: [
+                if (selected)
+                  Container(
+                    width: 3,
+                    height: 18,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
                 Icon(
                   icon,
                   size: 22,
                   color: selected
-                      ? AppColors.onPrimary
+                      ? AppColors.primary
                       : AppColors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 12),
@@ -513,7 +532,7 @@ class _SidebarItem extends StatelessWidget {
                     label,
                     style: AppTypography.bodyMd.copyWith(
                       color: selected
-                          ? AppColors.onPrimary
+                          ? AppColors.primary
                           : AppColors.onSurface,
                       fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
