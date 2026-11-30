@@ -524,8 +524,8 @@ class _DrawerRingsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const center = Offset(64, 108);
-    final radii = [110.0, 165.0, 225.0];
-    final alphas = [0.06, 0.04, 0.025];
+    final radii = [120.0, 185.0, 255.0];
+    final alphas = [0.14, 0.09, 0.05];
 
     for (var i = 0; i < radii.length; i++) {
       final paint = Paint()
