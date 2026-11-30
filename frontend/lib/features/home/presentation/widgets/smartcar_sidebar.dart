@@ -114,25 +114,14 @@ class SmartCarSidebar extends ConsumerWidget {
           // Header: Logo + User Info
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                if (!isPersistent)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                      color: Colors.white,
-                      tooltip: 'Close',
-                    ),
-                  ),
-                const SizedBox(height: 18),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => _navigateTo(context, const EditProfilePage()),
-                    borderRadius: BorderRadius.circular(16),
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _navigateTo(context, const EditProfilePage()),
+                      borderRadius: BorderRadius.circular(16),
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -220,6 +209,15 @@ class SmartCarSidebar extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (!isPersistent) ...[
+                  const SizedBox(width: 6),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    color: Colors.white,
+                    tooltip: 'Close',
+                  ),
+                ],
               ],
             ),
           ),
