@@ -428,27 +428,28 @@ class _SidebarItem extends StatelessWidget {
               gradient: selected
                   ? LinearGradient(
                       colors: [
-                        Colors.white.withValues(alpha: 0.05),
-                        AppColors.primary.withValues(alpha: 0.22),
-                        AppColors.secondary.withValues(alpha: 0.55),
+                        AppColors.primary.withValues(alpha: 0.55),
+                        AppColors.secondary.withValues(alpha: 0.28),
                       ],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     )
                   : null,
               color: selected ? null : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: selected
                   ? Border.all(
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: AppColors.primaryContainer.withValues(alpha: 0.85),
+                      width: 1.5,
                     )
                   : null,
               boxShadow: selected
                   ? [
                       BoxShadow(
-                        color: AppColors.secondary.withValues(alpha: 0.25),
-                        blurRadius: 14,
-                        offset: const Offset(4, 0),
+                        color:
+                            AppColors.primaryContainer.withValues(alpha: 0.40),
+                        blurRadius: 18,
+                        spreadRadius: 1,
                       ),
                     ]
                   : null,
