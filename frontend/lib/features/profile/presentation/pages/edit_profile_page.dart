@@ -318,8 +318,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   // 3. Vehicle & Driving Card (only when user is a Driver with vehicle data from DB)
                   if (isDriver && driverProfile != null) ...[
                     const SizedBox(height: 14),
-                      child: Container(
-                        width: double.infinity,
+                    Container(
+                      width: double.infinity,
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.06),
