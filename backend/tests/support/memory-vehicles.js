@@ -11,8 +11,8 @@ function find(ownerId, id) {
   return vehicle?.ownerId === ownerId ? vehicle : undefined;
 }
 
-function create(ownerId, details) {
-  const vehicle = { ...details, id: randomUUID(), ownerId };
+function create(ownerId, details, id = randomUUID()) {
+  const vehicle = { ...details, id, ownerId };
   vehicles.set(vehicle.id, vehicle);
   return vehicle;
 }

@@ -77,6 +77,8 @@ jest.mock('../src/repositories/trips/trips.repository', () => {
 
 const app = require('../src/app');
 const vehicles = require('../src/repositories/vehicles/vehicles.repository');
+vehicles.create('driver-closed', { passengerCapacity: 2, verificationStatus: 'APPROVED' }, 'vehicle-empty');
+vehicles.create('driver-b', { passengerCapacity: 2, verificationStatus: 'APPROVED' }, 'vehicle-b');
 
 let server;
 let baseUrl;
@@ -180,8 +182,20 @@ function publicationInput(vehicleId) {
 }
 
 function createVehicle(ownerId) {
-  return vehicles.create(ownerId, { passengerCapacity: 2 });
+  return vehicles.create(ownerId, { passengerCapacity: 2, verificationStatus: 'APPROVED' });
 }
+
+test.each(['PENDING', 'REJECTED'])('rejects publication and replacement with a %s vehicle', async (status) => {
+  const vehicle = vehicles.create('driver-a', { passengerCapacity: 2, verificationStatus: status });
+  expect(await publish(publicationInput(vehicle.id))).toMatchObject({
+    status: 409, data: { error: 'Vehicle must be approved' },
+  });
+  const trip = await publishedTrip();
+  expect(await editTrip(trip.id, { vehicleId: vehicle.id })).toMatchObject({
+    status: 409, data: { error: 'Vehicle must be approved' },
+  });
+  expect((await get('/' + trip.id)).data.details.vehicleId).toBe(trip.details.vehicleId);
+});
 
 test('publishes an authenticated trip and exposes it in both owner GET routes', async () => {
   const input = publicationInput(createVehicle('driver-a').id);
@@ -305,7 +319,7 @@ test('rejects unauthenticated edits and hides private trips', async () => {
 test('rejects a foreign vehicle or insufficient capacity without changing the trip', async () => {
   const original = await publishedTrip();
   const foreign = createVehicle('driver-b');
-  const small = vehicles.create('driver-a', { passengerCapacity: 1 });
+  const small = vehicles.create('driver-a', { passengerCapacity: 1, verificationStatus: 'APPROVED' });
 
   expect((await editTrip(original.id, { vehicleId: foreign.id })).status).toBe(404);
   expect((await editTrip(original.id, { vehicleId: 'missing' })).status).toBe(404);
@@ -404,6 +418,18 @@ test('rejects attempts to change the trip through the cancellation body', async 
 function startTrip(id, token, body) {
   return tripAction('start', id, token, body);
 }
+
+test('rejects a due departure if the vehicle is still pending', async () => {
+  vehicles.update('driver-closed', 'vehicle-empty', { verificationStatus: 'PENDING' });
+  try {
+    expect(await startTrip('trip-due', 'driver-closed')).toMatchObject({
+      status: 409, data: { error: 'Vehicle must be approved' },
+    });
+    expect((await get('/trip-due', 'driver-closed')).data.status).toBe('published');
+  } finally {
+    vehicles.update('driver-closed', 'vehicle-empty', { verificationStatus: 'APPROVED' });
+  }
+});
 
 test.each([
   ['trip-exact-departure', 0],

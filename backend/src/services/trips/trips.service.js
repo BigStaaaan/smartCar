@@ -5,15 +5,45 @@ function tripError(statusCode, publicMessage) {
   return Object.assign(new Error(publicMessage), { statusCode, publicMessage });
 }
 
-async function validateTripDetails(ownerId, details, transaction) {
+async function lockVehicle(ownerId, vehicleId, transaction) {
+  const vehicle = await vehicles.find(ownerId, vehicleId, {
+    transaction, includeImages: false,
+  });
+  if (!vehicle) throw tripError(404, 'Vehicle not found');
+  return vehicle;
+}
+
+function requireApprovedVehicle(vehicle) {
+  if (vehicle.verificationStatus !== 'APPROVED') {
+    throw tripError(409, 'Vehicle must be approved');
+  }
+}
+
+// When both rows are needed, lock vehicles before the trip, like admin rejection.
+async function withTripVehicles(ownerId, id, replacementId, operation) {
+  const initial = await tripsRepository.find(ownerId, id);
+  if (!initial) throw tripError(404, 'Trip not found');
+  const originalId = initial.details.vehicleId;
+  const targetId = replacementId ?? originalId;
+  return tripsRepository.transaction(async (transaction) => {
+    const locked = new Map();
+    for (const vehicleId of [...new Set([originalId, targetId])].sort()) {
+      locked.set(vehicleId, await lockVehicle(ownerId, vehicleId, transaction));
+    }
+    const trip = await tripsRepository.find(ownerId, id, transaction);
+    if (!trip) throw tripError(404, 'Trip not found');
+    if (trip.details.vehicleId !== originalId) {
+      throw tripError(409, 'Trip vehicle changed. Please retry');
+    }
+    return operation(trip, locked.get(targetId), transaction);
+  });
+}
+
+function validateTripDetails(details, vehicle) {
   if (details.origin.toLowerCase() === details.destination.toLowerCase()) {
     throw tripError(400, 'Origin and destination must be different');
   }
 
-  const vehicle = await vehicles.find(ownerId, details.vehicleId, {
-    transaction, includeImages: false,
-  });
-  if (!vehicle) throw tripError(404, 'Vehicle not found');
   if (details.seats > vehicle.passengerCapacity) {
     throw tripError(400, 'Seats cannot exceed the vehicle passenger capacity');
   }
@@ -24,7 +54,9 @@ async function validateTripDetails(ownerId, details, transaction) {
 
 function publish(ownerId, details) {
   return tripsRepository.transaction(async (transaction) => {
-    await validateTripDetails(ownerId, details, transaction);
+    const vehicle = await lockVehicle(ownerId, details.vehicleId, transaction);
+    requireApprovedVehicle(vehicle);
+    validateTripDetails(details, vehicle);
     return tripsRepository.create(ownerId, {
       ...details,
       contributionDh: details.contributionDh || null,
@@ -47,11 +79,11 @@ function requireUpcomingTrip(trip, action) {
 }
 
 function update(ownerId, id, changes) {
-  return withOwnedTrip(ownerId, id, async (trip, transaction) => {
+  return withTripVehicles(ownerId, id, changes.vehicleId, (trip, vehicle, transaction) => {
     requireUpcomingTrip(trip, 'modified');
     const details = { ...trip.details, ...changes };
-    await validateTripDetails(ownerId, details, transaction);
-    requireUpcomingTrip(trip, 'modified');
+    if (details.vehicleId !== trip.details.vehicleId) requireApprovedVehicle(vehicle);
+    validateTripDetails(details, vehicle);
     return tripsRepository.update(ownerId, id, {
       ...details,
       contributionDh: details.contributionDh || null,
@@ -67,11 +99,12 @@ function cancel(ownerId, id) {
 }
 
 function start(ownerId, id) {
-  return withOwnedTrip(ownerId, id, (trip, transaction) => {
+  return withTripVehicles(ownerId, id, undefined, (trip, vehicle, transaction) => {
     const departureReached = Date.parse(trip.details.departureAt) <= Date.now();
     if (trip.status !== 'published' || !departureReached) {
       throw tripError(409, 'Only published trips at or after their scheduled departure can be started');
     }
+    requireApprovedVehicle(vehicle);
     return tripsRepository.setStatus(ownerId, id, 'in_progress', transaction);
   });
 }
