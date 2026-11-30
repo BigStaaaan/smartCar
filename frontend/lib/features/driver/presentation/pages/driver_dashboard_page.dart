@@ -79,6 +79,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
   late final DateTime _demoCountdownEnd;
   late final Timer _timer;
   final _clock = ValueNotifier(DateTime.now());
+  final _scrollController = ScrollController();
 
   late final _entrance = AnimationController(
     vsync: this,
@@ -119,6 +120,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
   void dispose() {
     _timer.cancel();
     _clock.dispose();
+    _scrollController.dispose();
     _entrance.dispose();
     _route.dispose();
     super.dispose();
@@ -181,6 +183,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                     return Stack(
                       children: [
                         SingleChildScrollView(
+                          controller: _scrollController,
                           padding: const EdgeInsets.fromLTRB(
                               driverPageMargin, 24, driverPageMargin, 110),
                           child: Column(
@@ -471,6 +474,9 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                           right: 12,
                           bottom: 14,
                           child: _BottomBar(
+                              onHome: () => _scrollController.animateTo(0,
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOut),
                               onPublish: widget.onPublish,
                               onProfile: widget.onProfile,
                               onTrips: widget.onTrips,
@@ -574,8 +580,10 @@ class _Pill extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
+  final VoidCallback onHome;
   const _BottomBar(
-      {this.onPublish,
+      {required this.onHome,
+      this.onPublish,
       this.onProfile,
       this.onTrips,
       this.onVehicles,
@@ -605,9 +613,10 @@ class _BottomBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const _BarItem(
+                    _BarItem(
                         icon: Icons.home_outlined,
                         label: 'Accueil',
+                        onTap: onHome,
                         selected: true),
                     _BarItem(
                         icon: Icons.alt_route_outlined,
