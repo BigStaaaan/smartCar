@@ -182,7 +182,7 @@ class SmartCarSidebar extends ConsumerWidget {
                                       const Icon(
                                         Icons.verified_rounded,
                                         size: 16,
-                                        color: AppColors.primary,
+                                        color: AppColors.onSurface,
                                       ),
                                     ],
                                   ],
