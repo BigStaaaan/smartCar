@@ -212,24 +212,32 @@ async function decideVehicle(vehicleId, actorUid, decision, reason) {
     throw error;
   }
 
-  const vehicle = await Vehicle.findByPk(vehicleId, {
-    include: [{ model: User, as: 'owner', attributes: ['firebaseUid'] }],
-  });
-  if (!vehicle) {
-    const error = new Error('Vehicle not found.');
-    error.statusCode = 404;
-    throw error;
-  }
-
   const adminUser = await User.findOne({ where: { firebaseUid: actorUid } });
-  const now = new Date();
-  await sequelize.transaction(async (transaction) => {
+  const vehicle = await sequelize.transaction(async (transaction) => {
+    const vehicle = await Vehicle.findByPk(vehicleId, {
+      include: [{ model: User, as: 'owner', attributes: ['firebaseUid'] }],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!vehicle) {
+      const error = new Error('Vehicle not found.');
+      error.statusCode = 404;
+      throw error;
+    }
+    const now = new Date();
     await vehicle.update({
       verificationStatus: normalized,
       reviewedAt: now,
       reviewedBy: adminUser?.id || null,
       rejectionReason: normalized === 'REJECTED' ? String(reason).trim() : null,
     }, { transaction });
+
+    if (normalized === 'REJECTED') {
+      await Trip.update({ status: 'cancelled' }, {
+        where: { vehicleId: vehicle.id, status: 'published' },
+        transaction,
+      });
+    }
 
     if (vehicle.owner?.firebaseUid) {
       await VerificationAudit.create({
@@ -239,6 +247,7 @@ async function decideVehicle(vehicleId, actorUid, decision, reason) {
         reason: `Vehicle ${vehicle.registrationNumber}: ${normalized === 'REJECTED' ? String(reason).trim() : 'Approved'}`,
       }, { transaction });
     }
+    return vehicle;
   });
 
   return {
