@@ -433,9 +433,13 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                 const SizedBox(height: driverSectionGap),
                                 Align(
                                   alignment: Alignment.centerLeft,
-                                  child: _Pill(count == 1
-                                      ? '1 véhicule'
-                                      : '$count véhicules'),
+                                  child: InkWell(
+                                    onTap: widget.onVehicles,
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: _Pill(count == 1
+                                        ? '1 véhicule'
+                                        : '$count véhicules'),
+                                  ),
                                 ),
                               ] else if (widget.vehiclesLoading) ...[
                                 const SizedBox(height: driverSectionGap),
