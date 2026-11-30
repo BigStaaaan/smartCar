@@ -188,7 +188,7 @@ class SmartCarSidebar extends ConsumerWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: AppTypography.bodyLg.copyWith(
-                                          color: AppColors.onSurface,
+                                          color: Colors.white,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -210,7 +210,7 @@ class SmartCarSidebar extends ConsumerWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.bodySm.copyWith(
-                                      color: AppColors.onSurfaceVariant,
+                                      color: AppColors.inversePrimary,
                                     ),
                                   ),
                                 ],
@@ -231,7 +231,7 @@ class SmartCarSidebar extends ConsumerWidget {
             ),
           ),
 
-          const Divider(height: 1, color: AppColors.surfaceStroke),
+          const Divider(height: 1, color: Color(0xFF2F2854)),
           const SizedBox(height: 8),
 
           // Navigation Items (exact required order)
@@ -288,9 +288,9 @@ class SmartCarSidebar extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLowest,
+                color: const Color(0xFF1E183A),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.surfaceStroke),
+                border: Border.all(color: const Color(0xFF322B59)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +317,7 @@ class SmartCarSidebar extends ConsumerWidget {
                         child: Text(
                           isDriver ? 'Driver Mode' : 'Passenger Mode',
                           style: AppTypography.bodyMd.copyWith(
-                            color: AppColors.onSurface,
+                            color: Colors.white,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -382,9 +382,9 @@ class SmartCarSidebar extends ConsumerWidget {
                     ? null
                     : () => _confirmDisconnect(context, ref),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
+                  foregroundColor: const Color(0xFFFB7185),
                   side: BorderSide(
-                    color: AppColors.error.withValues(alpha: 0.45),
+                    color: const Color(0xFFFB7185).withValues(alpha: 0.55),
                   ),
                   shape: const StadiumBorder(),
                 ),
@@ -392,7 +392,7 @@ class SmartCarSidebar extends ConsumerWidget {
                 label: Text(
                   'Disconnect',
                   style: AppTypography.bodySm.copyWith(
-                    color: AppColors.error,
+                    color: const Color(0xFFFB7185),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -523,8 +523,8 @@ class _SidebarItem extends StatelessWidget {
                   icon,
                   size: 22,
                   color: selected
-                      ? AppColors.primary
-                      : AppColors.onSurfaceVariant,
+                      ? Colors.white
+                      : AppColors.inversePrimary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -532,8 +532,8 @@ class _SidebarItem extends StatelessWidget {
                     label,
                     style: AppTypography.bodyMd.copyWith(
                       color: selected
-                          ? AppColors.primary
-                          : AppColors.onSurface,
+                          ? Colors.white
+                          : AppColors.inversePrimary,
                       fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
                     ),
