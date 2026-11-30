@@ -52,12 +52,15 @@ class DriverHomePage extends ConsumerWidget {
     final vehicles = isPreview ? null : ref.watch(vehiclesProvider);
     final requests = reservationRepository;
     return DriverDashboardPage(
-      onRequests: () => Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) => DriverReservationRequestsPage(
-          repository: requests,
-          isPreview: isPreview,
-        ),
-      )),
+      onRequests: isPreview && requests == null
+          ? null
+          : () => Navigator.of(context).push<void>(MaterialPageRoute(
+                builder: (_) => DriverReservationRequestsPage(
+                  repository: requests,
+                  isPreview:
+                      isPreview || requests is DemoDriverReservationRepository,
+                ),
+              )),
       driverName: driverName?.trim().isNotEmpty == true
           ? driverName!.trim()
           : 'Conducteur',
