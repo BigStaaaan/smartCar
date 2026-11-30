@@ -274,83 +274,48 @@ class SmartCarSidebar extends ConsumerWidget {
             ),
           ),
 
-          // Dedicated Passenger / Driver Mode Switch
+          // Dedicated Passenger / Driver Mode Switch button
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E183A),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF322B59)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        isDriver
-                            ? Icons.directions_car_rounded
-                            : Icons.person_rounded,
-                        color: AppColors.inversePrimary,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          isDriver ? 'Driver Mode' : 'Passenger Mode',
-                          style: AppTypography.bodyMd.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+            child: SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: FilledButton.icon(
+                onPressed: authState.isLoading
+                    ? null
+                    : () {
+                        if (!isPersistent) {
+                          Navigator.of(context).pop();
+                        }
+                        if (onSwitchMode != null) {
+                          onSwitchMode!();
+                        } else {
+                          ref.read(authProvider.notifier).switchMode(
+                                isDriver ? 'PASSENGER' : 'DRIVER',
+                              );
+                        }
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.onPrimary,
+                  elevation: 0,
+                  shape: const StadiumBorder(),
+                ),
+                icon: Icon(
+                  isDriver
+                      ? Icons.person_rounded
+                      : Icons.directions_car_rounded,
+                  size: 18,
+                ),
+                label: Text(
+                  isDriver
+                      ? 'Switch to Passenger Mode'
+                      : 'Switch to Driver Mode',
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onPrimary,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: FilledButton.icon(
-                      onPressed: authState.isLoading
-                          ? null
-                          : () {
-                              if (!isPersistent) {
-                                Navigator.of(context).pop();
-                              }
-                              if (onSwitchMode != null) {
-                                onSwitchMode!();
-                              } else {
-                                ref.read(authProvider.notifier).switchMode(
-                                      isDriver ? 'PASSENGER' : 'DRIVER',
-                                    );
-                              }
-                            },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.onPrimary,
-                        elevation: 0,
-                        shape: const StadiumBorder(),
-                      ),
-                      icon: Icon(
-                        isDriver
-                            ? Icons.person_rounded
-                            : Icons.directions_car_rounded,
-                        size: 18,
-                      ),
-                      label: Text(
-                        isDriver
-                            ? 'Switch to Passenger Mode'
-                            : 'Switch to Driver Mode',
-                        style: AppTypography.bodySm.copyWith(
-                          color: AppColors.onPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
