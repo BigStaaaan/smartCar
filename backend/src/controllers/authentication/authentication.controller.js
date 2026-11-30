@@ -13,6 +13,7 @@ function publicUser(user) {
     activeMode: user.activeMode || 'PASSENGER',
     driverProfile: user.driverProfile || null,
     studentCardUrl: user.studentCardUrl || null,
+    profilePhotoUrl: user.profilePhotoUrl || null,
     verificationStatus: user.verificationStatus || 'PENDING',
   };
 }
