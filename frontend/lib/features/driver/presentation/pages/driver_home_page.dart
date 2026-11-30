@@ -33,6 +33,16 @@ class DriverHomePage extends ConsumerWidget {
         builder: (_) => PublishTripPage(isPreview: isPreview),
       ));
 
+  void _openTrips(BuildContext context, {bool showHistory = false}) {
+    Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => MyTripsPage(
+        isPreview: isPreview,
+        showHistory: showHistory,
+        onPublish: _openPublication,
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tripState = ref.watch(myTripsProvider);
@@ -72,10 +82,8 @@ class DriverHomePage extends ConsumerWidget {
                     backTooltip: 'Retour au Dashboard'),
               )),
       onPublish: () => _openPublication(context),
-      onTrips: () => Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) =>
-            MyTripsPage(isPreview: isPreview, onPublish: _openPublication),
-      )),
+      onTrips: () => _openTrips(context),
+      onHistory: () => _openTrips(context, showHistory: true),
       onVehicles: () => Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) => VehiclesPage(isDemo: isPreview),
       )),

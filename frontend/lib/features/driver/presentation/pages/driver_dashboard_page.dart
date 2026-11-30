@@ -16,6 +16,7 @@ class DriverDashboardPage extends StatefulWidget {
     this.onTripDetails,
     this.onProfile,
     this.onTrips,
+    this.onHistory,
     this.onVehicles,
     this.onRequests,
     this.tripOverview,
@@ -35,6 +36,7 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onTripDetails;
   final VoidCallback? onProfile;
   final VoidCallback? onTrips;
+  final VoidCallback? onHistory;
   final VoidCallback? onVehicles;
   final VoidCallback? onRequests;
   final bool showLocalData;
@@ -408,6 +410,19 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               child: _Metric(
                                                   label: label,
                                                   value: value,
+                                                  onTap: switch (label) {
+                                                    'À venir' => widget.onTrips,
+                                                    'En cours'
+                                                        when featured?.status ==
+                                                            TripStatus
+                                                                .inProgress =>
+                                                      widget.onTripDetails,
+                                                    'En cours' =>
+                                                      widget.onTrips,
+                                                    'Terminés' =>
+                                                      widget.onHistory,
+                                                    _ => null,
+                                                  },
                                                   animate: !(_reduceMotion ??
                                                       false)),
                                             ),
@@ -481,17 +496,22 @@ String _countdownLabel(DateTime departure, DateTime now) {
 
 class _Metric extends StatelessWidget {
   const _Metric(
-      {required this.label, required this.value, required this.animate});
+      {required this.label,
+      required this.value,
+      required this.animate,
+      this.onTap});
 
   final String label;
   final double value;
   final bool animate;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return DriverCard(
       padding: 10,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
