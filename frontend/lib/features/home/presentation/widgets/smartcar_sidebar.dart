@@ -90,9 +90,11 @@ class SmartCarSidebar extends ConsumerWidget {
     final firstName =
         rawName.isNotEmpty ? rawName.split(RegExp(r'\s+')).first : 'Student';
     final email = user?.email ?? '';
-    final photoUrl = (user?.photoUrl?.isNotEmpty == true)
-        ? user!.photoUrl
-        : user?.studentCardUrl;
+    final photoUrl = (user?.photoUrl?.trim().isNotEmpty == true)
+        ? user!.photoUrl!.trim()
+        : (user?.studentCardUrl?.trim().isNotEmpty == true
+            ? user!.studentCardUrl!.trim()
+            : null);
     final isVerified = (user?.isUniversityVerified ?? false) ||
         (user?.isVerifiedStudent ?? false);
     final isDriver = user?.activeMode == 'DRIVER';
