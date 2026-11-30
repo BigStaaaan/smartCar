@@ -350,21 +350,17 @@ class SmartCarSidebar extends ConsumerWidget {
     );
 
     final decoratedContent = Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Color(0xFF120F21),
-            Color(0xFF1A1533),
-            AppColors.onPrimaryContainer,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+      decoration: BoxDecoration(
+        image: DecorationImage(
+          image: const AssetImage('assets/images/welcome_background.jpg'),
+          fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(
+            AppColors.background.withValues(alpha: 0.86),
+            BlendMode.srcATop,
+          ),
         ),
       ),
-      child: CustomPaint(
-        painter: _DrawerRingsPainter(isDark: isDark),
-        child: content,
-      ),
+      child: content,
     );
 
     if (isPersistent) {
