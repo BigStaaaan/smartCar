@@ -356,12 +356,12 @@ class SmartCarSidebar extends ConsumerWidget {
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
+            Color(0xFF120F21),
+            Color(0xFF1A1533),
             AppColors.onPrimaryContainer,
-            AppColors.primary,
-            AppColors.onTertiaryContainer,
           ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         ),
       ),
       child: CustomPaint(
@@ -425,27 +425,27 @@ class _SidebarItem extends StatelessWidget {
               gradient: selected
                   ? LinearGradient(
                       colors: [
-                        AppColors.primary.withValues(alpha: 0.24),
-                        AppColors.primary.withValues(alpha: 0.06),
-                        Colors.transparent,
+                        Colors.white.withValues(alpha: 0.05),
+                        AppColors.primary.withValues(alpha: 0.22),
+                        AppColors.secondary.withValues(alpha: 0.55),
                       ],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     )
                   : null,
               color: selected ? null : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(12),
               border: selected
                   ? Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.50),
+                      color: Colors.white.withValues(alpha: 0.14),
                     )
                   : null,
               boxShadow: selected
                   ? [
                       BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.22),
-                        blurRadius: 16,
-                        offset: const Offset(-4, 0),
+                        color: AppColors.secondary.withValues(alpha: 0.25),
+                        blurRadius: 14,
+                        offset: const Offset(4, 0),
                       ),
                     ]
                   : null,
