@@ -12,6 +12,10 @@ String tripApiErrorMessage(Object error, String fallback) {
     case 404:
       return 'Ce trajet ou le véhicule associé est indisponible.';
     case 409:
+      final data = error.response?.data;
+      if (data is Map && data['error'] == 'Vehicle must be approved') {
+        return 'Le véhicule doit être approuvé pour effectuer cette action.';
+      }
       return 'Le trajet a changé ou cette action n’est plus possible. Actualisez puis réessayez.';
   }
   return switch (error.type) {
