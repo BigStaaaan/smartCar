@@ -31,8 +31,8 @@ Future<void> tap(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
-Future<DemoTripRepository> open(
-    WidgetTester tester, List<Vehicle> vehicles) async {
+Future<DemoTripRepository> open(WidgetTester tester, List<Vehicle> vehicles,
+    {bool isPreview = true}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(320, 620);
   addTearDown(tester.view.resetPhysicalSize);
@@ -49,7 +49,7 @@ Future<DemoTripRepository> open(
         data: MediaQuery.of(context).copyWith(disableAnimations: true),
         child: child!,
       ),
-      home: const PublishTripPage(isPreview: true),
+      home: PublishTripPage(isPreview: isPreview),
     ),
   ));
   await tester.pumpAndSettle();
@@ -57,6 +57,22 @@ Future<DemoTripRepository> open(
 }
 
 void main() {
+  testWidgets('only allows approved vehicles for publication in the Driver app',
+      (tester) async {
+    final details = DemoVehicleRepository.samples.single.details;
+    final pending = Vehicle(
+        id: 'pending',
+        details: details,
+        verificationStatus: VehicleVerificationStatus.pending);
+    final rejected = Vehicle(
+        id: 'rejected',
+        details: details,
+        verificationStatus: VehicleVerificationStatus.rejected);
+    await open(tester, [pending, rejected], isPreview: false);
+    expect(find.text('Aucun véhicule approuvé disponible'), findsOneWidget);
+    expect(find.text('Dacia Logan'), findsNothing);
+  });
+
   testWidgets('validates, swaps locations and publishes with vehicle capacity',
       (tester) async {
     final repository =

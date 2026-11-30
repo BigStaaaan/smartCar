@@ -136,14 +136,23 @@ class _TripFormState extends ConsumerState<TripForm>
     setState(() => _turns += .5);
   }
 
+  List<Vehicle> _eligibleVehicles(List<Vehicle> items) => items
+      .where((vehicle) =>
+          vehicle.id == widget.tripToEdit?.details.vehicleId ||
+          vehicle.verificationStatus == VehicleVerificationStatus.approved ||
+          (widget.isPreview && vehicle.verificationStatus == null))
+      .toList();
+
   Vehicle? _selected(List<Vehicle> items) {
     for (final item in items) {
       if (item.id == _vehicleId) return item;
     }
-    return widget.tripToEdit == null ? items.firstOrNull : null;
+    return widget.tripToEdit == null && _vehicleId == null
+        ? items.firstOrNull
+        : null;
   }
 
-  Future<void> _chooseVehicle(List<Vehicle> items, Vehicle selected) async {
+  Future<void> _chooseVehicle(List<Vehicle> items, Vehicle? selected) async {
     final next = await showModalBottomSheet<Vehicle>(
       context: context,
       backgroundColor: driverSurface,
@@ -159,7 +168,7 @@ class _TripFormState extends ConsumerState<TripForm>
                 subtitle: Text(
                     '${item.details.registrationNumber} · ${item.details.passengerCapacity} places'),
                 trailing:
-                    item.id == selected.id ? const Icon(Icons.check) : null,
+                    item.id == selected?.id ? const Icon(Icons.check) : null,
                 onTap: () => Navigator.pop(context, item),
               ),
           ],
@@ -182,10 +191,12 @@ class _TripFormState extends ConsumerState<TripForm>
     if (_saving || _published) return;
     FocusScope.of(context).unfocus();
     final valid = _form.currentState?.validate() ?? false;
-    final vehicle =
-        _selected(ref.read(vehiclesProvider).valueOrNull ?? const []);
+    final vehicle = _selected(
+        _eligibleVehicles(ref.read(vehiclesProvider).valueOrNull ?? const []));
     final tripToEdit = widget.tripToEdit;
-    final vehicleId = vehicle?.id ?? tripToEdit?.details.vehicleId;
+    final currentVehicleId = tripToEdit?.details.vehicleId;
+    final vehicleId = vehicle?.id ??
+        (_vehicleId == currentVehicleId ? currentVehicleId : null);
     final capacity = _capacity(vehicle);
     final departure = _departure;
     if (!valid ||
@@ -197,7 +208,9 @@ class _TripFormState extends ConsumerState<TripForm>
         _error = !valid
             ? 'Vérifiez le départ et la destination.'
             : vehicleId == null || capacity < 1
-                ? 'Sélectionnez un véhicule disposant de places.'
+                ? widget.isPreview
+                    ? 'Sélectionnez un véhicule disposant de places.'
+                    : 'Sélectionnez un véhicule approuvé disposant de places.'
                 : null;
       });
       return;
@@ -345,11 +358,12 @@ class _TripFormState extends ConsumerState<TripForm>
       );
 
   Widget _vehicleCard(AsyncValue<List<Vehicle>> vehicles, Vehicle? selected) {
+    final eligible = _eligibleVehicles(vehicles.valueOrNull ?? const []);
+    final canChange =
+        !_saving && eligible.any((vehicle) => vehicle.id != selected?.id);
     if (selected != null) {
       return DriverCard(
-        onTap: _saving || widget.tripToEdit != null
-            ? null
-            : () => _chooseVehicle(vehicles.valueOrNull ?? [], selected),
+        onTap: canChange ? () => _chooseVehicle(eligible, selected) : null,
         child: Row(children: [
           const SizedBox(width: 64, height: 36, child: TripVehicleDrawing()),
           const SizedBox(width: 10),
@@ -363,7 +377,7 @@ class _TripFormState extends ConsumerState<TripForm>
                 TripNote(
                     '${selected.details.registrationNumber} · ${selected.details.passengerCapacity} places'),
               ])),
-          if (widget.tripToEdit == null) ...[
+          if (canChange) ...[
             const SizedBox(width: 8),
             const TripNote('Changer ⇄'),
           ],
@@ -383,12 +397,20 @@ class _TripFormState extends ConsumerState<TripForm>
         ]),
       );
     }
-    if (widget.tripToEdit != null) {
-      return const DriverCard(child: TripNote('Véhicule indisponible'));
+    if (canChange) {
+      return DriverCard(
+        child: TextButton(
+          onPressed: () => _chooseVehicle(eligible, null),
+          child: const Text('Choisir un véhicule approuvé'),
+        ),
+      );
     }
     return DriverCard(
       child: Row(children: [
-        const Expanded(child: Text('Aucun véhicule disponible')),
+        Expanded(
+            child: Text(widget.isPreview
+                ? 'Aucun véhicule disponible'
+                : 'Aucun véhicule approuvé disponible')),
         TextButton(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => VehiclesPage(isDemo: widget.isPreview),
@@ -597,7 +619,8 @@ class _TripFormState extends ConsumerState<TripForm>
   @override
   Widget build(BuildContext context) {
     final vehicles = ref.watch(vehiclesProvider);
-    final selected = _selected(vehicles.valueOrNull ?? const []);
+    final selected =
+        _selected(_eligibleVehicles(vehicles.valueOrNull ?? const []));
     final capacity = _capacity(selected);
     final editing = widget.tripToEdit != null;
     final seats = math.min(_seats, math.max(0, capacity));
