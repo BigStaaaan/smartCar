@@ -307,7 +307,7 @@ class SmartCarSidebar extends ConsumerWidget {
                 icon: isDriver
                     ? const Icon(Icons.person_rounded, size: 18)
                     : const SmartCarLogo(
-                        variant: SmartCarLogoVariant.monochromeWhite,
+                        variant: SmartCarLogoVariant.iconOnly,
                         symbolSize: 20,
                       ),
                 label: Text(
