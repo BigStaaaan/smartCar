@@ -221,6 +221,7 @@ class _TripFormState extends ConsumerState<TripForm>
         updatedTrip = await repository.update(tripToEdit.id, details);
       } else {
         await repository.publish(details);
+        if (mounted) ref.invalidate(myTripsProvider);
         if (mounted) {
           _drift.stop();
           setState(() => _published = true);

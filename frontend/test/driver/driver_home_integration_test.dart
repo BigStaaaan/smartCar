@@ -8,7 +8,6 @@ import 'package:smartcar/core/network/dio_client.dart';
 import 'package:smartcar/features/trips/data/repositories/trip_repository_impl.dart';
 import 'package:smartcar/features/trips/presentation/providers/trip_provider.dart';
 import 'package:smartcar/features/driver/presentation/pages/driver_home_page.dart';
-import 'package:smartcar/features/driver/presentation/pages/driver_reservation_requests_page.dart';
 import 'package:smartcar/features/home/presentation/pages/home_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/my_trips_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/publish_trip_page.dart';
@@ -123,11 +122,9 @@ void main() {
 
     await tester.tap(find.text('Demandes'));
     await tester.pumpAndSettle();
-    final requestsPage = find.byType(DriverReservationRequestsPage);
-    expect(requestsPage, findsOneWidget);
-    expect(find.text('Aucune demande en attente'), findsOneWidget);
-    expect(find.text('Salma E.'), findsNothing);
-    Navigator.of(tester.element(requestsPage)).pop();
+    expect(find.text('Les demandes ne sont pas encore disponibles.'),
+        findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     await switchMode('Switch to Passenger Mode');

@@ -20,6 +20,9 @@ class DriverDashboardPage extends StatefulWidget {
     this.onRequests,
     this.tripOverview,
     this.showLocalData = false,
+    this.vehicleCount,
+    this.vehiclesLoading = false,
+    this.onRetryVehicles,
     this.tripsLoading = false,
     this.onRetryTrips,
     this.driverName = _demoDriverName,
@@ -35,10 +38,14 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onVehicles;
   final VoidCallback? onRequests;
   final bool showLocalData;
+  final int? vehicleCount;
+  final bool vehiclesLoading;
+  final VoidCallback? onRetryVehicles;
   final bool tripsLoading;
   final VoidCallback? onRetryTrips;
   final ({
     Trip? featured,
+    DateTime? nextDeparture,
     int upcoming,
     int inProgress,
     int completed
@@ -232,26 +239,27 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                       builder: (_, now, child) {
                                         if (featured != null &&
                                             !featured.isUpcoming(now)) {
-                                          return Text(
-                                              tripStatusLabel(featured, now),
-                                              style: display.copyWith(
-                                                  fontSize: 40));
+                                          final next = overview?.nextDeparture;
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                  tripStatusLabel(
+                                                      featured, now),
+                                                  style: display.copyWith(
+                                                      fontSize: 40)),
+                                              if (next != null &&
+                                                  next.isAfter(now))
+                                                Text(
+                                                    'Prochain départ dans ${_countdownLabel(next, now)}',
+                                                    style: text.bodyMedium),
+                                            ],
+                                          );
                                         }
-                                        final remaining =
-                                            (details?.departureAt ??
-                                                    _demoCountdownEnd)
-                                                .difference(now);
-                                        final duration = remaining.isNegative
-                                            ? Duration.zero
-                                            : remaining;
-                                        final minutes =
-                                            (duration.inMinutes % 60)
-                                                .toString()
-                                                .padLeft(2, '0');
-                                        final seconds =
-                                            (duration.inSeconds % 60)
-                                                .toString()
-                                                .padLeft(2, '0');
+                                        final departure =
+                                            overview?.nextDeparture ??
+                                                _demoCountdownEnd;
                                         return Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -262,7 +270,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               fit: BoxFit.scaleDown,
                                               alignment: Alignment.centerLeft,
                                               child: Text(
-                                                '${duration.inHours}:$minutes:$seconds',
+                                                _countdownLabel(departure, now),
                                                 style: display.copyWith(
                                                     fontSize: 64),
                                               ),
@@ -406,6 +414,26 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                           ),
                                       ],
                                     )),
+                              if (widget.vehicleCount case final count?) ...[
+                                const SizedBox(height: driverSectionGap),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _Pill(count == 1
+                                      ? '1 véhicule'
+                                      : '$count véhicules'),
+                                ),
+                              ] else if (widget.vehiclesLoading) ...[
+                                const SizedBox(height: driverSectionGap),
+                                const Text('Chargement des véhicules…'),
+                              ] else if (widget.onRetryVehicles != null)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton(
+                                    onPressed: widget.onRetryVehicles,
+                                    child: const Text(
+                                        'Véhicules indisponibles · Réessayer'),
+                                  ),
+                                ),
                               if (overview == null || widget.showLocalData) ...[
                                 const SizedBox(height: 24),
                                 _reveal(
@@ -441,6 +469,14 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
       ),
     );
   }
+}
+
+String _countdownLabel(DateTime departure, DateTime now) {
+  final remaining = departure.difference(now);
+  final duration = remaining.isNegative ? Duration.zero : remaining;
+  final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
+  final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+  return '${duration.inHours}:$minutes:$seconds';
 }
 
 class _Metric extends StatelessWidget {
