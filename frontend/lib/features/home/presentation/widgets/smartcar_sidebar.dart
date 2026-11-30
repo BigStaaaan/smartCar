@@ -125,16 +125,11 @@ class SmartCarSidebar extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppColors.outlineVariant),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -177,7 +172,7 @@ class SmartCarSidebar extends ConsumerWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: AppTypography.bodyLg.copyWith(
-                                          color: AppColors.onSurface,
+                                          color: Colors.white,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -199,7 +194,7 @@ class SmartCarSidebar extends ConsumerWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.bodySm.copyWith(
-                                      color: AppColors.onSurfaceVariant,
+                                      color: AppColors.inversePrimary,
                                     ),
                                   ),
                                 ],
@@ -222,7 +217,7 @@ class SmartCarSidebar extends ConsumerWidget {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
-                    color: AppColors.onSurface,
+                    color: Colors.white,
                     tooltip: 'Close',
                   ),
                 ],
@@ -230,7 +225,7 @@ class SmartCarSidebar extends ConsumerWidget {
             ),
           ),
 
-          const Divider(height: 1, color: AppColors.outlineVariant),
+          const Divider(height: 1, color: Color(0xFF2F2854)),
           const SizedBox(height: 8),
 
           // Navigation Items (exact required order)
@@ -288,7 +283,7 @@ class SmartCarSidebar extends ConsumerWidget {
             child: SizedBox(
               width: double.infinity,
               height: 44,
-              child: FilledButton.icon(
+              child: FilledButton(
                 onPressed: authState.isLoading
                     ? null
                     : () {
@@ -309,13 +304,7 @@ class SmartCarSidebar extends ConsumerWidget {
                   elevation: 0,
                   shape: const StadiumBorder(),
                 ),
-                icon: isDriver
-                    ? const Icon(Icons.person_rounded, size: 18)
-                    : const SmartCarLogo(
-                        variant: SmartCarLogoVariant.iconOnly,
-                        symbolSize: 20,
-                      ),
-                label: Text(
+                child: Text(
                   isDriver
                       ? 'Switch to Passenger Mode'
                       : 'Switch to Driver Mode',
@@ -339,9 +328,9 @@ class SmartCarSidebar extends ConsumerWidget {
                     ? null
                     : () => _confirmDisconnect(context, ref),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
+                  foregroundColor: const Color(0xFFFB7185),
                   side: BorderSide(
-                    color: AppColors.error.withValues(alpha: 0.45),
+                    color: const Color(0xFFFB7185).withValues(alpha: 0.55),
                   ),
                   shape: const StadiumBorder(),
                 ),
@@ -349,7 +338,7 @@ class SmartCarSidebar extends ConsumerWidget {
                 label: Text(
                   'Disconnect',
                   style: AppTypography.bodySm.copyWith(
-                    color: AppColors.error,
+                    color: const Color(0xFFFB7185),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -362,9 +351,20 @@ class SmartCarSidebar extends ConsumerWidget {
 
     final decoratedContent = Container(
       decoration: const BoxDecoration(
-        color: AppColors.background,
+        gradient: LinearGradient(
+          colors: [
+            Color(0xFF120F21),
+            Color(0xFF1A1533),
+            AppColors.onPrimaryContainer,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
       ),
-      child: content,
+      child: CustomPaint(
+        painter: _DrawerRingsPainter(isDark: isDark),
+        child: content,
+      ),
     );
 
     if (isPersistent) {
