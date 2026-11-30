@@ -1,7 +1,7 @@
 const repository = require('../../repositories/vehicles/vehicles.repository');
 
 function vehicleResponse(vehicle, includeRegistration = false) {
-  const { ownerId, photo, registrationPhoto, hasRegistrationPhoto, ...details } = vehicle;
+  const { ownerId, photo, registrationPhoto, hasRegistrationPhoto, rejectionReason, ...details } = vehicle;
   const response = {
     ...details,
     year: details.year ?? null,
@@ -10,6 +10,7 @@ function vehicleResponse(vehicle, includeRegistration = false) {
   };
   if (includeRegistration) {
     response.registrationPhoto = registrationPhoto?.toString('base64') ?? null;
+    response.rejectionReason = details.verificationStatus === 'REJECTED' ? rejectionReason ?? null : null;
   }
   return response;
 }
