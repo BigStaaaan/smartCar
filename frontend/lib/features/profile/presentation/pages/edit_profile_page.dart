@@ -325,8 +325,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     ),
                   ),
 
-                  // 4. Vehicle & Driving Card (when driverProfile exists)
-                  if (driverProfile != null) ...[
+                  // 4. Vehicle & Driving Card (only when user is a Driver with vehicle data from DB)
+                  if ((isDriver || _showDriverView) &&
+                      driverProfile != null) ...[
                     const SizedBox(height: 14),
                     Container(
                       width: double.infinity,
