@@ -406,7 +406,16 @@ class SmartCarSidebar extends ConsumerWidget {
           end: Alignment.bottomRight,
         ),
       ),
-      child: content,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _DrawerRingsPainter(),
+            ),
+          ),
+          content,
+        ],
+      ),
     );
 
     if (isPersistent) {
@@ -509,4 +518,23 @@ class _SidebarItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DrawerRingsPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const center = Offset(64, 108);
+    final radii = [110.0, 165.0, 225.0];
+    final alphas = [0.06, 0.04, 0.025];
+
+    for (var i = 0; i < radii.length; i++) {
+      final paint = Paint()
+        ..color = AppColors.primary.withValues(alpha: alphas[i])
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(center, radii[i], paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
