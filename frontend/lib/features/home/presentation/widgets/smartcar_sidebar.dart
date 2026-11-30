@@ -355,7 +355,7 @@ class SmartCarSidebar extends ConsumerWidget {
           image: const AssetImage('assets/images/welcome_background.jpg'),
           fit: BoxFit.cover,
           colorFilter: ColorFilter.mode(
-            AppColors.background.withValues(alpha: 0.86),
+            AppColors.onPrimaryContainer.withValues(alpha: 0.86),
             BlendMode.srcATop,
           ),
         ),
