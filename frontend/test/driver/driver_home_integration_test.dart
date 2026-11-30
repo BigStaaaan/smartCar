@@ -118,6 +118,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<MyTripsPage>(find.byType(MyTripsPage)).showHistory,
         isTrue);
+    await tester.tap(find.text('Publier un trajet'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PublishTripPage), findsOneWidget);
+    Navigator.of(tester.element(find.byType(PublishTripPage))).pop();
+    await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(MyTripsPage))).pop();
     await tester.pumpAndSettle();
 

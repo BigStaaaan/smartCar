@@ -9,6 +9,7 @@ import '../../../vehicles/presentation/vehicle_theme.dart';
 import '../../domain/entities/trip.dart';
 import '../providers/trip_provider.dart';
 import '../widgets/trip_publish_controls.dart';
+import 'publish_trip_page.dart';
 import 'trip_details_page.dart';
 
 enum _TripFilter { upcoming, past, cancelled }
@@ -53,7 +54,14 @@ class _MyTripsPageState extends ConsumerState<MyTripsPage> {
   }
 
   Future<void> _openPublication(BuildContext context) async {
-    await widget.onPublish?.call(context);
+    final onPublish = widget.onPublish;
+    if (onPublish != null) {
+      await onPublish(context);
+    } else {
+      await Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (_) => PublishTripPage(isPreview: widget.isPreview),
+      ));
+    }
     if (!mounted) return;
     setState(() => _filter = _TripFilter.upcoming);
   }
@@ -244,7 +252,8 @@ class _MyTripsPageState extends ConsumerState<MyTripsPage> {
                                   ),
                                 ),
                               ),
-                              if (widget.onPublish != null)
+                              if (widget.onPublish != null ||
+                                  widget.showHistory)
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(
                                       driverPageMargin,
