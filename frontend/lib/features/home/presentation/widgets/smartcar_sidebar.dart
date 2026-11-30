@@ -337,9 +337,8 @@ class SmartCarSidebar extends ConsumerWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: AppColors.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        elevation: 0,
+                        shape: const StadiumBorder(),
                       ),
                       icon: Icon(
                         isDriver
@@ -375,10 +374,10 @@ class SmartCarSidebar extends ConsumerWidget {
                     : () => _confirmDisconnect(context, ref),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: AppColors.error.withValues(alpha: 0.45),
                   ),
+                  shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.logout_rounded, size: 18),
                 label: Text(
@@ -399,7 +398,7 @@ class SmartCarSidebar extends ConsumerWidget {
       return Container(
         width: 280,
         decoration: const BoxDecoration(
-          color: AppColors.surfaceContainerLow,
+          color: AppColors.background,
           border: Border(
             right: BorderSide(color: AppColors.surfaceStroke),
           ),
@@ -410,7 +409,7 @@ class SmartCarSidebar extends ConsumerWidget {
 
     return Drawer(
       width: 292,
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
       ),
