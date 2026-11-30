@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/smartcar_logo.dart';
-import '../../../authentication/presentation/pages/login_page.dart';
+import '../../../onboarding/presentation/pages/onboarding_page.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
 import '../../../trips/presentation/pages/my_trips_page.dart';
@@ -72,13 +72,13 @@ class SmartCarSidebar extends ConsumerWidget {
     if (shouldDisconnect != true || !context.mounted) return;
     final navigator = Navigator.of(context, rootNavigator: true);
     final authNotifier = ref.read(authProvider.notifier);
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-      (_) => false,
-    );
     try {
       await authNotifier.signOut();
     } catch (_) {}
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const OnboardingPage()),
+      (_) => false,
+    );
   }
 
   @override
@@ -90,7 +90,9 @@ class SmartCarSidebar extends ConsumerWidget {
     final firstName =
         rawName.isNotEmpty ? rawName.split(RegExp(r'\s+')).first : 'Student';
     final email = user?.email ?? '';
-    final photoUrl = user?.photoUrl;
+    final photoUrl = (user?.photoUrl?.isNotEmpty == true)
+        ? user!.photoUrl
+        : user?.studentCardUrl;
     final isVerified = (user?.isUniversityVerified ?? false) ||
         (user?.isVerifiedStudent ?? false);
     final isDriver = user?.activeMode == 'DRIVER';
@@ -98,151 +100,132 @@ class SmartCarSidebar extends ConsumerWidget {
     final content = SafeArea(
       child: Column(
         children: [
-          // 1. SmartCar logo and close button
+          // Header: Logo + User Info
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SmartCarLogo(
-                  variant: SmartCarLogoVariant.horizontal,
-                  symbolSize: 28,
-                  wordmarkFontSize: 18,
-                ),
-                const Spacer(),
-                if (!isPersistent)
-                  Material(
-                    color: AppColors.surfaceContainerLowest,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: () => Navigator.of(context).pop(),
-                      customBorder: const CircleBorder(),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 20,
-                          color: AppColors.onSurface,
-                        ),
-                      ),
+                Row(
+                  children: [
+                    const SmartCarLogo(
+                      variant: SmartCarLogoVariant.horizontal,
+                      symbolSize: 28,
+                      wordmarkFontSize: 18,
                     ),
-                  ),
-              ],
-            ),
-          ),
-
-          // 2. User information card
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => _navigateTo(context, const EditProfilePage()),
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.surfaceStroke),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.06),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
+                    const Spacer(),
+                    if (!isPersistent)
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                        color: AppColors.onSurface,
+                        tooltip: 'Close',
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor:
-                            AppColors.primary.withValues(alpha: 0.12),
-                        backgroundImage:
-                            (photoUrl != null && photoUrl.isNotEmpty)
-                                ? NetworkImage(photoUrl)
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _navigateTo(context, const EditProfilePage()),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.surfaceStroke),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor:
+                                AppColors.primary.withValues(alpha: 0.12),
+                            backgroundImage:
+                                (photoUrl != null && photoUrl.isNotEmpty)
+                                    ? NetworkImage(photoUrl)
+                                    : null,
+                            child: (photoUrl == null || photoUrl.isEmpty)
+                                ? Text(
+                                    firstName.isNotEmpty
+                                        ? firstName[0].toUpperCase()
+                                        : 'S',
+                                    style: AppTypography.bodyLg.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  )
                                 : null,
-                        child: (photoUrl == null || photoUrl.isEmpty)
-                            ? Text(
-                                firstName.isNotEmpty
-                                    ? firstName[0].toUpperCase()
-                                    : 'S',
-                                style: AppTypography.bodyLg.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Flexible(
-                                  child: Text(
-                                    firstName,
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        firstName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.bodyLg.copyWith(
+                                          color: AppColors.onSurface,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    if (isVerified) ...[
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.verified_rounded,
+                                        size: 16,
+                                        color: AppColors.primary,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                if (email.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    email,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.bodyLg.copyWith(
-                                      color: AppColors.onSurface,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15,
+                                    style: AppTypography.bodySm.copyWith(
+                                      color: AppColors.onSurfaceVariant,
                                     ),
-                                  ),
-                                ),
-                                if (isVerified) ...[
-                                  const SizedBox(width: 5),
-                                  const Icon(
-                                    Icons.verified_rounded,
-                                    size: 16,
-                                    color: AppColors.primary,
                                   ),
                                 ],
                               ],
                             ),
-                            if (email.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                email,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.bodySm.copyWith(
-                                  color: AppColors.onSurfaceVariant,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppColors.surfaceStroke),
+          const SizedBox(height: 8),
 
-          // 3. Navigation menu
+          // Navigation Items (exact required order)
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               children: [
                 _SidebarItem(
                   icon: Icons.person_outline_rounded,
-                  label: 'Profile',
-                  selected:
-                      selectedLabel == 'Profile' || selectedLabel == 'profile',
+                  label: 'profile',
+                  selected: selectedLabel == 'profile',
                   onTap: () => _navigateTo(context, const EditProfilePage()),
                 ),
                 _SidebarItem(
@@ -264,13 +247,13 @@ class SmartCarSidebar extends ConsumerWidget {
                   onTap: () => _showPlaceholder(context, 'FAQ'),
                 ),
                 _SidebarItem(
-                  icon: Icons.settings_outlined,
+                  icon: Icons.settings_rounded,
                   label: 'Settings',
                   selected: selectedLabel == 'Settings',
                   onTap: () => _showPlaceholder(context, 'Settings'),
                 ),
                 _SidebarItem(
-                  icon: Icons.school_outlined,
+                  icon: Icons.school_rounded,
                   label: 'Edu',
                   selected: selectedLabel == 'Edu',
                   onTap: () => _navigateTo(
@@ -282,22 +265,15 @@ class SmartCarSidebar extends ConsumerWidget {
             ),
           ),
 
-          // 4. Passenger / Driver mode section at the bottom
+          // Dedicated Passenger / Driver Mode Switch
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.surfaceStroke),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.05),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,10 +281,10 @@ class SmartCarSidebar extends ConsumerWidget {
                   Row(
                     children: [
                       Container(
-                        width: 38,
-                        height: 38,
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.10),
+                          color: AppColors.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
@@ -319,14 +295,13 @@ class SmartCarSidebar extends ConsumerWidget {
                           size: 20,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           isDriver ? 'Driver Mode' : 'Passenger Mode',
                           style: AppTypography.bodyMd.copyWith(
                             color: AppColors.onSurface,
                             fontWeight: FontWeight.w700,
-                            fontSize: 14,
                           ),
                         ),
                       ),
@@ -335,7 +310,7 @@ class SmartCarSidebar extends ConsumerWidget {
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
-                    height: 46,
+                    height: 44,
                     child: FilledButton.icon(
                       onPressed: authState.isLoading
                           ? null
@@ -354,7 +329,6 @@ class SmartCarSidebar extends ConsumerWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: AppColors.onPrimary,
-                        elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -372,7 +346,6 @@ class SmartCarSidebar extends ConsumerWidget {
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.onPrimary,
                           fontWeight: FontWeight.w700,
-                          fontSize: 13,
                         ),
                       ),
                     ),
@@ -382,21 +355,19 @@ class SmartCarSidebar extends ConsumerWidget {
             ),
           ),
 
-          // 5. Disconnect button
+          // Disconnect button under Passenger / Driver Mode
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             child: SizedBox(
               width: double.infinity,
-              height: 46,
+              height: 44,
               child: OutlinedButton.icon(
                 onPressed: authState.isLoading
                     ? null
                     : () => _confirmDisconnect(context, ref),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.error,
-                  side: BorderSide(
-                    color: AppColors.error.withValues(alpha: 0.45),
-                  ),
+                  side: const BorderSide(color: AppColors.error),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -407,7 +378,6 @@ class SmartCarSidebar extends ConsumerWidget {
                   style: AppTypography.bodySm.copyWith(
                     color: AppColors.error,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
                   ),
                 ),
               ),
@@ -419,7 +389,7 @@ class SmartCarSidebar extends ConsumerWidget {
 
     if (isPersistent) {
       return Container(
-        width: 288,
+        width: 280,
         decoration: const BoxDecoration(
           color: AppColors.surfaceContainerLow,
           border: Border(
@@ -431,7 +401,7 @@ class SmartCarSidebar extends ConsumerWidget {
     }
 
     return Drawer(
-      width: 296,
+      width: 292,
       backgroundColor: AppColors.surfaceContainerLow,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
@@ -468,7 +438,7 @@ class _SidebarItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: selected
-                  ? AppColors.primary.withValues(alpha: 0.10)
+                  ? AppColors.primary.withValues(alpha: 0.12)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
             ),
@@ -476,21 +446,21 @@ class _SidebarItem extends StatelessWidget {
               children: [
                 Icon(
                   icon,
-                  size: 21,
+                  size: 22,
                   color: selected
                       ? AppColors.primary
                       : AppColors.onSurfaceVariant,
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
                     style: AppTypography.bodyMd.copyWith(
-                      color:
-                          selected ? AppColors.primary : AppColors.onSurface,
+                      color: selected
+                          ? AppColors.primary
+                          : AppColors.onSurface,
                       fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 14,
                     ),
                   ),
                 ),
