@@ -394,26 +394,43 @@ class SmartCarSidebar extends ConsumerWidget {
       ),
     );
 
+    final decoratedContent = Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.background,
+            AppColors.surfaceContainerLow,
+            AppColors.surfaceContainer,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: content,
+    );
+
     if (isPersistent) {
       return Container(
         width: 280,
         decoration: const BoxDecoration(
-          color: AppColors.background,
           border: Border(
             right: BorderSide(color: AppColors.surfaceStroke),
           ),
         ),
-        child: content,
+        child: decoratedContent,
       );
     }
 
     return Drawer(
       width: 292,
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
       ),
-      child: content,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.horizontal(right: Radius.circular(24)),
+        child: decoratedContent,
+      ),
     );
   }
 }
