@@ -42,10 +42,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     final initial = fullName.isNotEmpty ? fullName[0].toUpperCase() : 'S';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF120F21),
-      extendBodyBehindAppBar: true,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        foregroundColor: Colors.white,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -54,31 +52,13 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               symbolSize: 28,
             ),
             const SizedBox(width: 8),
-            Text(
-              'Profile',
-              style: AppTypography.headlineSm.copyWith(color: Colors.white),
-            ),
+            Text('Profile', style: AppTypography.headlineSm),
           ],
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              const Color(0xFF120F21),
-              const Color(0xFF1A1533),
-              AppColors.primary.withValues(alpha: 0.85),
-            ],
-            stops: const [0.0, 0.55, 1.0],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: SafeArea(
+      body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           child: Center(
@@ -86,16 +66,14 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 children: [
-                  // 1. Top Profile Header
+                  // 1. Top Profile Card
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: AppColors.surfaceContainerLowest,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
+                      border: Border.all(color: AppColors.surfaceStroke),
                     ),
                     child: Column(
                       children: [
@@ -140,7 +118,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                           fullName,
                           textAlign: TextAlign.center,
                           style: AppTypography.headlineMd.copyWith(
-                            color: Colors.white,
+                            color: AppColors.onSurface,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -150,7 +128,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                             email,
                             textAlign: TextAlign.center,
                             style: AppTypography.bodySm.copyWith(
-                              color: AppColors.inversePrimary,
+                              color: AppColors.primary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -218,11 +196,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: AppColors.surfaceContainerLowest,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
+                      border: Border.all(color: AppColors.surfaceStroke),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +215,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                               child: Text(
                                 'Academic Verifications',
                                 style: AppTypography.headlineSm.copyWith(
-                                  color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -320,14 +295,12 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     const SizedBox(height: 14),
                     Container(
                       width: double.infinity,
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12),
-                          ),
-                        ),
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.surfaceStroke),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -414,7 +387,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             ),
           ),
         ),
-      ),
       ),
     );
   }
