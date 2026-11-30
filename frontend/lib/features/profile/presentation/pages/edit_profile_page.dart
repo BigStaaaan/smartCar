@@ -464,7 +464,7 @@ class _ViewTab extends StatelessWidget {
         ),
       ),
       ),
-    );
+    
   }
 }
 
