@@ -16,8 +16,6 @@ class EditProfilePage extends ConsumerStatefulWidget {
 }
 
 class _EditProfilePageState extends ConsumerState<EditProfilePage> {
-  bool _showDriverView = false;
-
   ImageProvider? _avatarImage(String? photoUrl) {
     if (photoUrl == null || photoUrl.trim().isEmpty) return null;
     final trimmed = photoUrl.trim();
@@ -193,40 +191,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
                   const SizedBox(height: 14),
 
-                  // 2. Driver / Passenger View Toggle
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.surfaceStroke),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _ViewTab(
-                            icon: Icons.directions_car_outlined,
-                            label: 'Driver View',
-                            selected: _showDriverView,
-                            onTap: () => setState(() => _showDriverView = true),
-                          ),
-                        ),
-                        Expanded(
-                          child: _ViewTab(
-                            icon: Icons.person_outline_rounded,
-                            label: 'Passenger View',
-                            selected: !_showDriverView,
-                            onTap: () =>
-                                setState(() => _showDriverView = false),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // 3. Academic Verifications Card
+                  // 2. Academic Verifications Card
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(18),
@@ -325,9 +290,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     ),
                   ),
 
-                  // 4. Vehicle & Driving Card (only when user is a Driver with vehicle data from DB)
-                  if ((isDriver || _showDriverView) &&
-                      driverProfile != null) ...[
+                  // 3. Vehicle & Driving Card (only when user is a Driver with vehicle data from DB)
+                  if (isDriver && driverProfile != null) ...[
                     const SizedBox(height: 14),
                     Container(
                       width: double.infinity,
