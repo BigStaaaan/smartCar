@@ -73,7 +73,9 @@ async function list(firebaseUid) {
 async function find(firebaseUid, id, { transaction, includeImages = true } = {}) {
   const vehicle = await findRow(firebaseUid, id, transaction);
   if (!vehicle) return undefined;
-  return includeImages ? serialize(vehicle) : { passengerCapacity: vehicle.passengerCapacity };
+  if (includeImages) return serialize(vehicle);
+  const { passengerCapacity, verificationStatus } = vehicle;
+  return { passengerCapacity, verificationStatus };
 }
 
 async function create(firebaseUid, input) {
