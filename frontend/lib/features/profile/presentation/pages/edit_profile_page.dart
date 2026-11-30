@@ -42,8 +42,10 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     final initial = fullName.isNotEmpty ? fullName[0].toUpperCase() : 'S';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFF090710),
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        foregroundColor: Colors.white,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -52,13 +54,32 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               symbolSize: 28,
             ),
             const SizedBox(width: 8),
-            Text('Profile', style: AppTypography.headlineSm),
+            Text(
+              'Profile',
+              style: AppTypography.headlineSm.copyWith(color: Colors.white),
+            ),
           ],
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: SafeArea(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.onPrimaryContainer.withValues(alpha: 0.90),
+              const Color(0xFF090710),
+              const Color(0xFF090710),
+              AppColors.secondary.withValues(alpha: 0.70),
+            ],
+            stops: const [0.0, 0.28, 0.72, 1.0],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           child: Center(
@@ -71,9 +92,11 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
+                      color: Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AppColors.surfaceStroke),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.12),
+                      ),
                     ),
                     child: Column(
                       children: [
@@ -118,7 +141,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                           fullName,
                           textAlign: TextAlign.center,
                           style: AppTypography.headlineMd.copyWith(
-                            color: AppColors.onSurface,
+                            color: Colors.white,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -128,7 +151,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                             email,
                             textAlign: TextAlign.center,
                             style: AppTypography.bodySm.copyWith(
-                              color: AppColors.primary,
+                              color: AppColors.inversePrimary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -196,9 +219,11 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
+                      color: Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AppColors.surfaceStroke),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.12),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,6 +240,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                               child: Text(
                                 'Academic Verifications',
                                 style: AppTypography.headlineSm.copyWith(
+                                  color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -388,6 +414,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -435,6 +462,7 @@ class _ViewTab extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
