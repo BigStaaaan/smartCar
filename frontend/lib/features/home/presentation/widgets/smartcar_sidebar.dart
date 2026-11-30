@@ -16,12 +16,12 @@ class SmartCarSidebar extends ConsumerWidget {
     super.key,
     required this.selectedLabel,
     this.isPersistent = false,
-    this.onSwitchMode,
+    required this.onSwitchMode,
   });
 
   final String selectedLabel;
   final bool isPersistent;
-  final VoidCallback? onSwitchMode;
+  final VoidCallback onSwitchMode;
 
   void _navigateTo(BuildContext context, Widget page) {
     if (!isPersistent) {
@@ -326,13 +326,7 @@ class SmartCarSidebar extends ConsumerWidget {
                               if (!isPersistent) {
                                 Navigator.of(context).pop();
                               }
-                              if (onSwitchMode != null) {
-                                onSwitchMode!();
-                              } else {
-                                ref.read(authProvider.notifier).switchMode(
-                                      isDriver ? 'PASSENGER' : 'DRIVER',
-                                    );
-                              }
+                              onSwitchMode();
                             },
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,

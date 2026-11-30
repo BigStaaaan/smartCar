@@ -112,19 +112,26 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
+  Future<void> _applyMode(String mode, String successMessage) async {
+    final success = await ref.read(authProvider.notifier).switchMode(mode);
+    if (!mounted) return;
+    final message = success
+        ? successMessage
+        : ref.read(authProvider).errorMessage ?? 'Unable to switch mode.';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? null : AppColors.error,
+      ),
+    );
+  }
+
   Future<void> _switchMode() async {
     final user = ref.read(authProvider).user;
     if (user == null) return;
 
     if (user.activeMode == 'DRIVER') {
-      final success =
-          await ref.read(authProvider.notifier).switchMode('PASSENGER');
-      if (!mounted) return;
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Passenger Mode activated')),
-        );
-      }
+      await _applyMode('PASSENGER', 'Passenger Mode activated');
       return;
     }
 
@@ -155,14 +162,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
 
     if (user.role == 'DRIVER' && user.driverProfile != null) {
-      final success =
-          await ref.read(authProvider.notifier).switchMode('DRIVER');
-      if (!mounted) return;
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Driver Mode activated')),
-        );
-      }
+      await _applyMode('DRIVER', 'Driver Mode activated');
       return;
     }
 
