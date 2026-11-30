@@ -27,6 +27,8 @@ void main() {
       requests.add(options);
       final value = {
         'id': 'v1',
+        'verificationStatus': 'REJECTED',
+        if (options.path != '/vehicles') 'rejectionReason': 'Carte illisible',
         'make': 'Dacia',
         'model': 'Logan',
         'color': 'Grise',
@@ -56,6 +58,9 @@ void main() {
     expect(list.single.details.registrationPhoto, isNull);
     final detail = await repository.getById('v1');
     expect(detail.details.registrationPhoto, png);
+    expect(list.single.verificationStatus, VehicleVerificationStatus.rejected);
+    expect(list.single.rejectionReason, isNull);
+    expect(detail.rejectionReason, 'Carte illisible');
     expect(requests.map((r) => r.uri.path),
         ['/api/v1/vehicles', '/api/v1/vehicles/v1']);
     expect(

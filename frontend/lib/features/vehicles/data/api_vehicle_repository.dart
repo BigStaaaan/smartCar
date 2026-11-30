@@ -82,6 +82,13 @@ class ApiVehicleRepository implements VehicleRepository {
 
   static Vehicle _decode(Map<String, dynamic> value) => Vehicle(
         id: value['id'] as String,
+        verificationStatus: switch (value['verificationStatus']) {
+          'PENDING' => VehicleVerificationStatus.pending,
+          'APPROVED' => VehicleVerificationStatus.approved,
+          'REJECTED' => VehicleVerificationStatus.rejected,
+          _ => null,
+        },
+        rejectionReason: value['rejectionReason'] as String?,
         details: (
           make: value['make'] as String,
           model: value['model'] as String,

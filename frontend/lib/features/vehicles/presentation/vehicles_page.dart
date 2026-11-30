@@ -176,11 +176,62 @@ class _VehicleCard extends StatelessWidget {
           },
           title:
               Text(vehicle.name, style: Theme.of(context).textTheme.titleLarge),
-          subtitle: Text(vehicle.details.registrationNumber),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(vehicle.details.registrationNumber),
+              if (onTap != null && vehicle.verificationStatus != null) ...[
+                const SizedBox(height: 6),
+                _VehicleVerificationBadge(status: vehicle.verificationStatus!),
+              ],
+            ],
+          ),
           trailing:
               onTap == null ? null : const Icon(Icons.chevron_right_rounded),
         ),
       );
+}
+
+class _VehicleVerificationBadge extends StatelessWidget {
+  const _VehicleVerificationBadge({required this.status});
+
+  final VehicleVerificationStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (label, background, foreground) = switch (status) {
+      VehicleVerificationStatus.pending => (
+          'En attente',
+          colors.secondaryContainer,
+          colors.onSecondaryContainer
+        ),
+      VehicleVerificationStatus.approved => (
+          'Approuvé',
+          colors.primaryContainer,
+          colors.onPrimaryContainer
+        ),
+      VehicleVerificationStatus.rejected => (
+          'Refusé',
+          colors.errorContainer,
+          colors.onErrorContainer
+        ),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Text(label,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: foreground)),
+      ),
+    );
+  }
 }
 
 class _ListMessage extends StatelessWidget {
@@ -357,6 +408,37 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
                               const SizedBox(height: 12),
                             ],
                             _VehicleCard(vehicle: _vehicle),
+                            if (_vehicle.verificationStatus
+                                case final status?) ...[
+                              const SizedBox(height: driverSectionGap),
+                              DriverCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Validation du véhicule',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium),
+                                    const SizedBox(height: 8),
+                                    _VehicleVerificationBadge(status: status),
+                                    if (status ==
+                                            VehicleVerificationStatus
+                                                .rejected &&
+                                        _vehicle.rejectionReason
+                                                ?.trim()
+                                                .isNotEmpty ==
+                                            true) ...[
+                                      const SizedBox(height: 8),
+                                      Text('Motif du refus',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelLarge),
+                                      Text(_vehicle.rejectionReason!),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 16),
                             ListTile(
                               leading: const Icon(Icons.palette_outlined),
