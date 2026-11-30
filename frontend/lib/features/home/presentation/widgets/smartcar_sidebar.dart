@@ -125,9 +125,11 @@ class SmartCarSidebar extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E183A),
+                        color: Colors.white.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF322B59)),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -233,8 +235,9 @@ class SmartCarSidebar extends ConsumerWidget {
               children: [
                 _SidebarItem(
                   icon: Icons.person_outline_rounded,
-                  label: 'profile',
-                  selected: selectedLabel == 'profile',
+                  label: 'Profile',
+                  selected:
+                      selectedLabel == 'Profile' || selectedLabel == 'profile',
                   onTap: () => _navigateTo(context, const EditProfilePage()),
                 ),
                 _SidebarItem(
@@ -452,16 +455,6 @@ class _SidebarItem extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (selected)
-                  Container(
-                    width: 3,
-                    height: 18,
-                    margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
                 Icon(
                   icon,
                   size: 22,
@@ -494,7 +487,7 @@ class _DrawerRingsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const center = Offset(64, 108);
+    const center = Offset(64, 68);
     final radii = [120.0, 185.0, 255.0];
     final alphas = isDark ? [0.18, 0.11, 0.06] : [0.14, 0.09, 0.05];
 
