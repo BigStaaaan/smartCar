@@ -209,6 +209,7 @@ class SmartCarSidebar extends ConsumerWidget {
                     ),
                   ),
                 ),
+                ),
                 if (!isPersistent) ...[
                   const SizedBox(width: 6),
                   IconButton(
