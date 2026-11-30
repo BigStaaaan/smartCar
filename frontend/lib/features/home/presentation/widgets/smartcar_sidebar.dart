@@ -296,8 +296,8 @@ class SmartCarSidebar extends ConsumerWidget {
                         }
                       },
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
+                  backgroundColor: AppColors.inversePrimary,
+                  foregroundColor: AppColors.onPrimaryContainer,
                   elevation: 0,
                   shape: const StadiumBorder(),
                 ),
@@ -312,7 +312,7 @@ class SmartCarSidebar extends ConsumerWidget {
                       ? 'Switch to Passenger Mode'
                       : 'Switch to Driver Mode',
                   style: AppTypography.bodySm.copyWith(
-                    color: AppColors.onPrimary,
+                    color: AppColors.onPrimaryContainer,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
