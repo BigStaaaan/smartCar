@@ -98,7 +98,7 @@ class SmartCarSidebar extends ConsumerWidget {
     final isVerified = (user?.isUniversityVerified ?? false) ||
         (user?.isVerifiedStudent ?? false);
     final isDriver = user?.activeMode == 'DRIVER';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const isDark = true;
     final cardColor =
         isDark ? const Color(0xFF1E183A) : AppColors.surfaceContainerLowest;
     final cardBorderColor =
@@ -120,7 +120,7 @@ class SmartCarSidebar extends ConsumerWidget {
                 Row(
                   children: [
                     const SmartCarLogo(
-                      variant: SmartCarLogoVariant.horizontal,
+                      variant: SmartCarLogoVariant.monochromeWhite,
                       symbolSize: 28,
                       wordmarkFontSize: 18,
                     ),
@@ -129,7 +129,7 @@ class SmartCarSidebar extends ConsumerWidget {
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.close_rounded),
-                        color: AppColors.onSurface,
+                        color: Colors.white,
                         tooltip: 'Close',
                       ),
                   ],
