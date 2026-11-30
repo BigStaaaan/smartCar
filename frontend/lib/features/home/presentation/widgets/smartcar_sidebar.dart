@@ -421,15 +421,9 @@ class SmartCarSidebar extends ConsumerWidget {
           end: Alignment.bottomRight,
         ),
       ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _DrawerRingsPainter(isDark: isDark),
-            ),
-          ),
-          content,
-        ],
+      child: CustomPaint(
+        painter: _DrawerRingsPainter(isDark: isDark),
+        child: content,
       ),
     );
 
