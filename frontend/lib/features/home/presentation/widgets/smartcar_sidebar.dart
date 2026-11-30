@@ -507,18 +507,14 @@ class _SidebarItem extends StatelessWidget {
                 Icon(
                   icon,
                   size: 22,
-                  color: selected
-                      ? Colors.white
-                      : AppColors.inversePrimary,
+                  color: Colors.white,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
                     style: AppTypography.bodyMd.copyWith(
-                      color: selected
-                          ? Colors.white
-                          : AppColors.inversePrimary,
+                      color: Colors.white,
                       fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
                     ),
