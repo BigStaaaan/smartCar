@@ -408,6 +408,37 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
                               const SizedBox(height: 12),
                             ],
                             _VehicleCard(vehicle: _vehicle),
+                            if (_vehicle.verificationStatus
+                                case final status?) ...[
+                              const SizedBox(height: driverSectionGap),
+                              DriverCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Validation du véhicule',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium),
+                                    const SizedBox(height: 8),
+                                    _VehicleVerificationBadge(status: status),
+                                    if (status ==
+                                            VehicleVerificationStatus
+                                                .rejected &&
+                                        _vehicle.rejectionReason
+                                                ?.trim()
+                                                .isNotEmpty ==
+                                            true) ...[
+                                      const SizedBox(height: 8),
+                                      Text('Motif du refus',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelLarge),
+                                      Text(_vehicle.rejectionReason!),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 16),
                             ListTile(
                               leading: const Icon(Icons.palette_outlined),
