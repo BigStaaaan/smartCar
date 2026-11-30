@@ -125,11 +125,16 @@ class SmartCarSidebar extends ConsumerWidget {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
-                        ),
+                        color: AppColors.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppColors.outlineVariant),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: Row(
                         children: [
@@ -172,7 +177,7 @@ class SmartCarSidebar extends ConsumerWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: AppTypography.bodyLg.copyWith(
-                                          color: Colors.white,
+                                          color: AppColors.onSurface,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -194,7 +199,7 @@ class SmartCarSidebar extends ConsumerWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.bodySm.copyWith(
-                                      color: AppColors.inversePrimary,
+                                      color: AppColors.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
@@ -217,7 +222,7 @@ class SmartCarSidebar extends ConsumerWidget {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
-                    color: Colors.white,
+                    color: AppColors.onSurface,
                     tooltip: 'Close',
                   ),
                 ],
@@ -225,7 +230,7 @@ class SmartCarSidebar extends ConsumerWidget {
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFF2F2854)),
+          const Divider(height: 1, color: AppColors.outlineVariant),
           const SizedBox(height: 8),
 
           // Navigation Items (exact required order)
@@ -334,9 +339,9 @@ class SmartCarSidebar extends ConsumerWidget {
                     ? null
                     : () => _confirmDisconnect(context, ref),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFB7185),
+                  foregroundColor: AppColors.error,
                   side: BorderSide(
-                    color: const Color(0xFFFB7185).withValues(alpha: 0.55),
+                    color: AppColors.error.withValues(alpha: 0.45),
                   ),
                   shape: const StadiumBorder(),
                 ),
@@ -344,7 +349,7 @@ class SmartCarSidebar extends ConsumerWidget {
                 label: Text(
                   'Disconnect',
                   style: AppTypography.bodySm.copyWith(
-                    color: const Color(0xFFFB7185),
+                    color: AppColors.error,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -357,20 +362,9 @@ class SmartCarSidebar extends ConsumerWidget {
 
     final decoratedContent = Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Color(0xFF120F21),
-            Color(0xFF1A1533),
-            AppColors.onPrimaryContainer,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: AppColors.background,
       ),
-      child: CustomPaint(
-        painter: _DrawerRingsPainter(isDark: isDark),
-        child: content,
-      ),
+      child: content,
     );
 
     if (isPersistent) {
@@ -428,28 +422,27 @@ class _SidebarItem extends StatelessWidget {
               gradient: selected
                   ? LinearGradient(
                       colors: [
-                        AppColors.primary.withValues(alpha: 0.55),
-                        AppColors.secondary.withValues(alpha: 0.28),
+                        Colors.white.withValues(alpha: 0.05),
+                        AppColors.primary.withValues(alpha: 0.22),
+                        AppColors.secondary.withValues(alpha: 0.55),
                       ],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     )
                   : null,
               color: selected ? null : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               border: selected
                   ? Border.all(
-                      color: AppColors.primaryContainer.withValues(alpha: 0.85),
-                      width: 1.5,
+                      color: Colors.white.withValues(alpha: 0.14),
                     )
                   : null,
               boxShadow: selected
                   ? [
                       BoxShadow(
-                        color:
-                            AppColors.primaryContainer.withValues(alpha: 0.40),
-                        blurRadius: 18,
-                        spreadRadius: 1,
+                        color: AppColors.secondary.withValues(alpha: 0.25),
+                        blurRadius: 14,
+                        offset: const Offset(4, 0),
                       ),
                     ]
                   : null,
