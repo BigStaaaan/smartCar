@@ -98,6 +98,15 @@ class SmartCarSidebar extends ConsumerWidget {
     final isVerified = (user?.isUniversityVerified ?? false) ||
         (user?.isVerifiedStudent ?? false);
     final isDriver = user?.activeMode == 'DRIVER';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor =
+        isDark ? const Color(0xFF1E183A) : AppColors.surfaceContainerLowest;
+    final cardBorderColor =
+        isDark ? const Color(0xFF322B59) : AppColors.surfaceStroke;
+    final primaryTextColor =
+        isDark ? Colors.white : AppColors.onSurface;
+    final secondaryTextColor =
+        isDark ? AppColors.inversePrimary : AppColors.onSurfaceVariant;
 
     final content = SafeArea(
       child: Column(
@@ -395,13 +404,19 @@ class SmartCarSidebar extends ConsumerWidget {
     );
 
     final decoratedContent = Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            AppColors.background,
-            AppColors.surfaceContainerLow,
-            AppColors.surfaceContainer,
-          ],
+          colors: isDark
+              ? const [
+                  Color(0xFF141026),
+                  Color(0xFF1C1736),
+                  Color(0xFF241E45),
+                ]
+              : const [
+                  AppColors.background,
+                  AppColors.surfaceContainerLow,
+                  AppColors.surfaceContainer,
+                ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -410,7 +425,7 @@ class SmartCarSidebar extends ConsumerWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: _DrawerRingsPainter(),
+              painter: _DrawerRingsPainter(isDark: isDark),
             ),
           ),
           content,
@@ -521,20 +536,26 @@ class _SidebarItem extends StatelessWidget {
 }
 
 class _DrawerRingsPainter extends CustomPainter {
+  const _DrawerRingsPainter({this.isDark = false});
+
+  final bool isDark;
+
   @override
   void paint(Canvas canvas, Size size) {
     const center = Offset(64, 108);
     final radii = [120.0, 185.0, 255.0];
-    final alphas = [0.14, 0.09, 0.05];
+    final alphas = isDark ? [0.18, 0.11, 0.06] : [0.14, 0.09, 0.05];
 
     for (var i = 0; i < radii.length; i++) {
       final paint = Paint()
-        ..color = AppColors.primary.withValues(alpha: alphas[i])
+        ..color = (isDark ? AppColors.primaryContainer : AppColors.primary)
+            .withValues(alpha: alphas[i])
         ..style = PaintingStyle.fill;
       canvas.drawCircle(center, radii[i], paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DrawerRingsPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
