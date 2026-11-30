@@ -297,20 +297,12 @@ class SmartCarSidebar extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          isDriver
-                              ? Icons.directions_car_rounded
-                              : Icons.person_rounded,
-                          color: AppColors.primary,
-                          size: 20,
-                        ),
+                      Icon(
+                        isDriver
+                            ? Icons.directions_car_rounded
+                            : Icons.person_rounded,
+                        color: AppColors.inversePrimary,
+                        size: 22,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
