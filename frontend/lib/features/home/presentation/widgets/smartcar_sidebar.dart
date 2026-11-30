@@ -444,10 +444,24 @@ class _SidebarItem extends StatelessWidget {
             duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: selected
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
+              gradient: selected
+                  ? const LinearGradient(
+                      colors: [AppColors.primary, AppColors.secondary],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    )
+                  : null,
+              color: selected ? null : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               children: [
@@ -455,7 +469,7 @@ class _SidebarItem extends StatelessWidget {
                   icon,
                   size: 22,
                   color: selected
-                      ? AppColors.primary
+                      ? AppColors.onPrimary
                       : AppColors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 12),
@@ -464,7 +478,7 @@ class _SidebarItem extends StatelessWidget {
                     label,
                     style: AppTypography.bodyMd.copyWith(
                       color: selected
-                          ? AppColors.primary
+                          ? AppColors.onPrimary
                           : AppColors.onSurface,
                       fontWeight:
                           selected ? FontWeight.w700 : FontWeight.w500,
