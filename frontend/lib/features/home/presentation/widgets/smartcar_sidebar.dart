@@ -117,23 +117,16 @@ class SmartCarSidebar extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const SmartCarLogo(
-                      variant: SmartCarLogoVariant.monochromeWhite,
-                      symbolSize: 28,
-                      wordmarkFontSize: 18,
+                if (!isPersistent)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      color: Colors.white,
+                      tooltip: 'Close',
                     ),
-                    const Spacer(),
-                    if (!isPersistent)
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close_rounded),
-                        color: Colors.white,
-                        tooltip: 'Close',
-                      ),
-                  ],
-                ),
+                  ),
                 const SizedBox(height: 18),
                 Material(
                   color: Colors.transparent,
