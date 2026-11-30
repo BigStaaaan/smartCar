@@ -108,22 +108,46 @@ class SmartCarSidebar extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const SmartCarLogo(
-                      variant: SmartCarLogoVariant.horizontal,
-                      symbolSize: 28,
-                      wordmarkFontSize: 18,
-                    ),
-                    const Spacer(),
-                    if (!isPersistent)
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close_rounded),
-                        color: AppColors.onSurface,
-                        tooltip: 'Close',
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    image: DecorationImage(
+                      image: const AssetImage(
+                        'assets/images/welcome_background.jpg',
                       ),
-                  ],
+                      fit: BoxFit.cover,
+                      colorFilter: ColorFilter.mode(
+                        AppColors.onPrimaryContainer.withValues(alpha: 0.72),
+                        BlendMode.srcATop,
+                      ),
+                    ),
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.90),
+                        AppColors.onPrimaryContainer.withValues(alpha: 0.95),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const SmartCarLogo(
+                        variant: SmartCarLogoVariant.monochromeWhite,
+                        symbolSize: 28,
+                        wordmarkFontSize: 18,
+                      ),
+                      const Spacer(),
+                      if (!isPersistent)
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                          color: Colors.white,
+                          tooltip: 'Close',
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 18),
                 Material(
