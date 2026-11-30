@@ -42,7 +42,13 @@ class DemoVehicleRepository implements VehicleRepository {
     do {
       newId = 'demo-${_nextId++}';
     } while (_vehicles.containsKey(newId) && id == null);
-    final vehicle = Vehicle(id: id ?? newId, details: details);
+    final previous = _vehicles[id];
+    final vehicle = Vehicle(
+      id: id ?? newId,
+      details: details,
+      verificationStatus: previous?.verificationStatus,
+      rejectionReason: previous?.rejectionReason,
+    );
     _vehicles[vehicle.id] = vehicle;
     return vehicle;
   }
