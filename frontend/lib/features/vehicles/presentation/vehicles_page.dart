@@ -76,18 +76,23 @@ class VehiclesPage extends ConsumerWidget {
                                       const SizedBox(height: 12),
                                   itemBuilder: (context, index) {
                                     final vehicle = items[index];
+                                    void openDetails([_VehicleAction? action]) {
+                                      Navigator.of(context)
+                                          .push(MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            InheritedTheme.captureAll(
+                                          context,
+                                          _VehicleDetailsPage(
+                                              vehicle: vehicle,
+                                              initialAction: action),
+                                        ),
+                                      ));
+                                    }
+
                                     return _VehicleCard(
                                       vehicle: vehicle,
-                                      onTap: () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              InheritedTheme.captureAll(
-                                            context,
-                                            _VehicleDetailsPage(
-                                                vehicle: vehicle),
-                                          ),
-                                        ),
-                                      ),
+                                      onTap: openDetails,
+                                      onAction: openDetails,
                                     );
                                   },
                                 ),
@@ -138,49 +143,87 @@ Future<Vehicle?> _openForm(BuildContext context,
       ),
     );
 
+enum _VehicleAction { edit, delete }
+
 class _VehicleCard extends StatelessWidget {
-  const _VehicleCard({required this.vehicle, this.onTap});
+  const _VehicleCard({required this.vehicle, this.onTap, this.onAction});
 
   final Vehicle vehicle;
   final VoidCallback? onTap;
+  final ValueChanged<_VehicleAction>? onAction;
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          onTap: onTap,
-          leading: switch (onTap == null ? null : vehicle.details.photo) {
-            final photo? => SizedBox.square(
-                dimension: 56,
-                child: VehicleImagePreview(
-                  bytes: photo,
-                  label: 'Photo du véhicule',
-                  fit: BoxFit.cover,
+  Widget build(BuildContext context) {
+    final details = vehicle.details;
+    final status = vehicle.verificationStatus;
+    return DriverCard(
+      onTap: onTap,
+      padding: 12,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (onTap != null)
+            SizedBox(
+              height: 126,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: details.photo != null
+                        ? VehicleImagePreview(
+                            bytes: details.photo!,
+                            label: 'Photo du véhicule',
+                            fit: BoxFit.cover)
+                        : const ColoredBox(
+                            color: driverSurface,
+                            child: Center(
+                                child: Icon(Icons.directions_car_outlined,
+                                    size: 52, color: driverAccent)),
+                          ),
+                  ),
+                  if (status != null)
+                    Positioned(
+                        top: 6,
+                        right: 6,
+                        child: _VehicleVerificationBadge(status: status)),
+                ],
+              ),
+            ),
+          if (onTap != null) const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(vehicle.name,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                        '${details.registrationNumber} · ${details.passengerCapacity} places',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ],
                 ),
               ),
-            null =>
-              const DriverIconTile(Icons.directions_car_outlined, size: 56),
-          },
-          title: Text(vehicle.name,
-              style: Theme.of(context).textTheme.titleMedium),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(vehicle.details.registrationNumber,
-                  style: Theme.of(context).textTheme.labelLarge),
-              if (onTap != null && vehicle.verificationStatus != null) ...[
-                const SizedBox(height: 6),
-                _VehicleVerificationBadge(status: vehicle.verificationStatus!),
-              ],
+              if (onAction case final handleAction?)
+                PopupMenuButton<_VehicleAction>(
+                  tooltip: 'Actions du véhicule',
+                  onSelected: handleAction,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                        value: _VehicleAction.edit, child: Text('Modifier')),
+                    PopupMenuItem(
+                        value: _VehicleAction.delete,
+                        child: Text('Supprimer',
+                            style: TextStyle(color: driverError))),
+                  ],
+                ),
             ],
           ),
-          trailing:
-              onTap == null ? null : const Icon(Icons.chevron_right_rounded),
-        ),
-      );
+        ],
+      ),
+    );
+  }
 }
 
 class _VehicleVerificationBadge extends StatelessWidget {
@@ -266,7 +309,9 @@ class _ListMessage extends StatelessWidget {
 }
 
 class _VehicleDetailsPage extends ConsumerStatefulWidget {
-  const _VehicleDetailsPage({required this.vehicle});
+  const _VehicleDetailsPage({required this.vehicle, this.initialAction});
+
+  final _VehicleAction? initialAction;
 
   final Vehicle vehicle;
 
@@ -297,6 +342,9 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
         _vehicle = vehicle;
         _loading = false;
       });
+      final action = widget.initialAction;
+      if (action == _VehicleAction.edit) await _edit();
+      if (action == _VehicleAction.delete) await _confirmDelete();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -481,6 +529,12 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
                               subtitle: Text(
                                   seats == 1 ? '1 place' : '$seats places'),
                             ),
+                            if (_vehicle.documentKinds.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text('Justificatifs',
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                            ],
                             for (final kind in _vehicle.documentKinds)
                               ListTile(
                                 leading: const Icon(Icons.description_outlined),
@@ -522,6 +576,9 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
                               label: const Text('Modifier'),
                             ),
                             OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                  foregroundColor: driverError,
+                                  side: const BorderSide(color: driverError)),
                               onPressed: _deleting ? null : _confirmDelete,
                               icon: const Icon(Icons.delete_outline),
                               label: Text(
