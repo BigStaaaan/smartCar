@@ -44,8 +44,9 @@ class ApiVehicleRepository implements VehicleRepository {
   Future<Vehicle> save(VehicleInput details,
       {String? id,
       Map<VehicleDocumentKind, Uint8List> documents = const {}}) async {
-    if (id != null && documents.isNotEmpty)
+    if (id != null && documents.isNotEmpty) {
       throw ArgumentError('Le dossier doit être joint à la création.');
+    }
     final fields = <String, Object?>{
       'make': details.make,
       'model': details.model,

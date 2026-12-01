@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,9 +54,10 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
             : 'Impossible de récupérer cette image. Réessayez.');
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
             () => _error = 'Impossible de récupérer cette image. Réessayez.');
+      }
     } finally {
       if (mounted) setState(() => _picking = null);
     }
@@ -89,9 +88,10 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
         setState(() => _saved = saved);
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error =
             'Envoi impossible. Vos images sont conservées ici. Réessayez.');
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

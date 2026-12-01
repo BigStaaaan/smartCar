@@ -351,10 +351,11 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
         ),
       );
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Impossible de charger ce document.')),
         );
+      }
     } finally {
       if (mounted) setState(() => _readingDocument = null);
     }
