@@ -64,11 +64,16 @@ class ActiveTripPage extends StatelessWidget {
                           onPressed: () => Navigator.maybePop(context),
                           child: const Icon(Icons.chevron_left),
                         ),
-                        const TripPill('En cours'),
+                        const Expanded(
+                            child: Center(
+                                child: DriverSectionHeader('Trajet en cours'))),
+                        const SizedBox(width: 44),
                       ],
                     ),
                     const SizedBox(height: driverSectionGap),
-                    const DriverSectionHeader('Trajet en cours'),
+                    const Align(
+                        alignment: Alignment.center,
+                        child: TripPill('En cours')),
                     const SizedBox(height: driverSectionGap),
                     DriverCard(
                       child: Column(
@@ -79,7 +84,7 @@ class ActiveTripPage extends StatelessWidget {
                             label: 'Départ',
                             value: trip.details.origin,
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
                           _ActiveTripStop(
                             icon: Icons.location_on_outlined,
                             label: 'Destination',
