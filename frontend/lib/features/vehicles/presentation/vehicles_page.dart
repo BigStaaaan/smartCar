@@ -517,17 +517,44 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 16),
-                            ListTile(
-                              leading: const Icon(Icons.palette_outlined),
-                              title: const Text('Couleur'),
-                              subtitle: Text(details.color),
-                            ),
-                            ListTile(
-                              leading: const Icon(Icons.event_seat_outlined),
-                              title: const Text('Capacité passagers'),
-                              subtitle: Text(
-                                  seats == 1 ? '1 place' : '$seats places'),
+                            const SizedBox(height: driverSectionGap),
+                            DriverCard(
+                              padding: 12,
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final color = _VehicleCharacteristic(
+                                    icon: Icons.palette_outlined,
+                                    label: 'Couleur',
+                                    value: details.color,
+                                  );
+                                  final capacity = _VehicleCharacteristic(
+                                    icon: Icons.event_seat_outlined,
+                                    label: 'Capacité passagers',
+                                    value: seats == 1
+                                        ? '1 place'
+                                        : '$seats places',
+                                  );
+                                  if (constraints.maxWidth < 250 ||
+                                      MediaQuery.textScalerOf(context)
+                                              .scale(14) >
+                                          18) {
+                                    return Column(children: [
+                                      color,
+                                      const Divider(height: 16),
+                                      capacity
+                                    ]);
+                                  }
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: color),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: capacity),
+                                    ],
+                                  );
+                                },
+                              ),
                             ),
                             if (_vehicle.documentKinds.isNotEmpty) ...[
                               const SizedBox(height: 12),
@@ -590,6 +617,34 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _VehicleCharacteristic extends StatelessWidget {
+  const _VehicleCharacteristic(
+      {required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        DriverIconTile(icon, size: 32),
+        const SizedBox(width: 8),
+        Expanded(
+            child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: textTheme.bodySmall),
+            Text(value, style: textTheme.labelLarge),
+          ],
+        )),
+      ],
     );
   }
 }
