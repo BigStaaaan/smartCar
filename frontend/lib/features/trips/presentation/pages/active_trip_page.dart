@@ -48,7 +48,8 @@ class ActiveTripPage extends StatelessWidget {
             ),
           ),
           body: SafeArea(
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: ListView(
@@ -85,7 +86,6 @@ class ActiveTripPage extends StatelessWidget {
                             value: trip.details.destination,
                           ),
                           const Divider(height: 28),
-                          const SizedBox(height: 8),
                           const TripNote('Date et heure prévues'),
                           Text(departureLabel),
                           const SizedBox(height: 8),
