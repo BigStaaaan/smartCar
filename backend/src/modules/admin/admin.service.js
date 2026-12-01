@@ -2,6 +2,7 @@ const { Op } = require('sequelize');
 const sequelize = require('../../config/database');
 const { User } = require('../../services/authentication/authentication.service');
 const Vehicle = require('../../models/vehicle');
+const { vehicleDocumentKinds } = require('../../models/vehicle-document-kinds');
 const Trip = require('../../models/trip');
 const Booking = require('../../models/booking');
 const {
@@ -171,22 +172,28 @@ async function listVehicles({ status, search } = {}) {
     limit: 200,
   });
 
-  let rows = vehicles.map((v) => ({
-    id: v.id,
-    make: v.make,
-    model: v.model,
-    color: v.color,
-    year: v.year,
-    registrationNumber: v.registrationNumber,
-    passengerCapacity: v.passengerCapacity,
-    verificationStatus: v.verificationStatus,
-    rejectionReason: v.rejectionReason,
-    reviewedAt: v.reviewedAt,
-    createdAt: v.createdAt,
-    owner: v.owner
-      ? { id: v.owner.id, firebaseUid: v.owner.firebaseUid, fullName: v.owner.fullName, email: v.owner.email }
-      : null,
-  }));
+  let rows = vehicles.map((v) => {
+    const keys = typeof v.documentKeys === 'string' ? JSON.parse(v.documentKeys) : v.documentKeys;
+    const documentKinds = vehicleDocumentKinds.filter((kind) =>
+      Boolean(keys?.[kind] || (kind === 'registrationFront' && v.registrationPhotoKey)));
+    return {
+      id: v.id,
+      make: v.make,
+      model: v.model,
+      color: v.color,
+      year: v.year,
+      registrationNumber: v.registrationNumber,
+      documentKinds,
+      passengerCapacity: v.passengerCapacity,
+      verificationStatus: v.verificationStatus,
+      rejectionReason: v.rejectionReason,
+      reviewedAt: v.reviewedAt,
+      createdAt: v.createdAt,
+      owner: v.owner
+        ? { id: v.owner.id, firebaseUid: v.owner.firebaseUid, fullName: v.owner.fullName, email: v.owner.email }
+        : null,
+    };
+  });
 
   if (search && String(search).trim()) {
     const q = String(search).trim().toLowerCase();
