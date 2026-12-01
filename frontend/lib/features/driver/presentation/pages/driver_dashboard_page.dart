@@ -520,7 +520,7 @@ class _Metric extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return DriverCard(
-      padding: 10,
+      padding: 12,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -537,7 +537,8 @@ class _Metric extends StatelessWidget {
                   ?.copyWith(fontSize: 26, fontWeight: FontWeight.w800),
             ),
           ),
-          Text(label, style: text.bodySmall),
+          const SizedBox(height: 3),
+          Text(label, style: text.labelMedium),
         ],
       ),
     );
