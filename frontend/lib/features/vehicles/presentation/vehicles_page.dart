@@ -269,7 +269,7 @@ class _ListMessage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: driverAccent, size: 42),
+              DriverIconTile(icon, size: 52),
               const SizedBox(height: 12),
               Text(title,
                   textAlign: TextAlign.center,
@@ -278,7 +278,10 @@ class _ListMessage extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(description, textAlign: TextAlign.center),
               ],
-              if (action case final action?) action,
+              if (action case final action?) ...[
+                const SizedBox(height: driverSectionGap),
+                action,
+              ],
             ],
           ),
         ),
