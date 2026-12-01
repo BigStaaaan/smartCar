@@ -369,16 +369,20 @@ void main() {
     expect(find.text('Université'), findsOneWidget);
     expect(find.text('Dacia Logan'), findsOneWidget);
     expect(find.text('Date et heure prévues'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Salma E.'), 120);
     expect(find.text('Salma E.'), findsOneWidget);
     expect(find.text('Omar B.'), findsOneWidget);
     expect(find.text('Schéma du trajet'), findsNothing);
-    await tap(tester, find.byTooltip('Retour au Dashboard'));
+    final backToDashboard = find.byTooltip('Retour au Dashboard');
+    await tester.scrollUntilVisible(backToDashboard, -120);
+    await tap(tester, backToDashboard);
     expect(find.text('En cours'), findsWidgets);
     expect(find.text('1'), findsOneWidget);
 
     await tap(tester, find.text('Voir le trajet'));
     expect(find.text('Trajet en cours'), findsOneWidget);
     expect(find.text('Démarrer le trajet'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Salma E.'), 120);
     expect(find.text('Salma E.'), findsOneWidget);
     await tap(tester, find.text('Terminer le trajet'));
     await tap(tester, find.text('Confirmer la fin du trajet'));
