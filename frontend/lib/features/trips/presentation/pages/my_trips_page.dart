@@ -339,6 +339,8 @@ class _TripsEmpty extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(children: [
+          const DriverIconTile(Icons.event_busy_outlined, size: 48),
+          const SizedBox(height: 12),
           Text('Rien ici',
               style: Theme.of(context)
                   .textTheme
