@@ -698,8 +698,6 @@ class _TripFormState extends ConsumerState<TripForm>
                           const SizedBox(height: 14),
                           _reveal(2, _routeCard()),
                           const SizedBox(height: 6),
-                          _reveal(
-                              2, const TripNote('Distance et durée à estimer')),
                           const SizedBox(height: 12),
                           _reveal(3, _dayControl()),
                           const SizedBox(height: 4),
