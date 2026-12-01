@@ -161,7 +161,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     return Scaffold(
       backgroundColor: driverSurface,
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -221,9 +222,9 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _actionButton(accept: false),
-                        const SizedBox(width: 34),
-                        _actionButton(accept: true),
+                        Expanded(child: _actionButton(accept: false)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _actionButton(accept: true)),
                       ],
                     ),
                   ],
@@ -369,16 +370,26 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     );
   }
 
-  Widget _actionButton({required bool accept}) => IconButton(
-        onPressed: _processing ? null : () => _decide(accept: accept),
-        tooltip: accept ? 'Accepter la demande' : 'Refuser la demande',
-        style: IconButton.styleFrom(
-          fixedSize: const Size.square(58),
-          backgroundColor: accept ? driverAccent : AppColors.errorContainer,
-          foregroundColor: accept ? driverOnAccent : AppColors.onErrorContainer,
-        ),
-        icon: Icon(accept ? Icons.check : Icons.close, size: 23),
-      );
+  Widget _actionButton({required bool accept}) {
+    final onPressed = _processing ? null : () => _decide(accept: accept);
+    return accept
+        ? Tooltip(
+            message: 'Accepter la demande',
+            child: FilledButton.icon(
+              onPressed: onPressed,
+              icon: const Icon(Icons.check, size: 18),
+              label: const Text('Accepter'),
+            ),
+          )
+        : Tooltip(
+            message: 'Refuser la demande',
+            child: OutlinedButton.icon(
+              onPressed: onPressed,
+              icon: const Icon(Icons.close, size: 18),
+              label: const Text('Refuser'),
+            ),
+          );
+  }
 }
 
 class _CardSurface extends StatelessWidget {
@@ -440,7 +451,7 @@ class _RequestCard extends StatelessWidget {
                 if (rating != null)
                   Text('★ ${rating.toStringAsFixed(1).replaceAll('.', ',')}',
                       style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 18),
+                const Divider(height: 32),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -488,7 +499,7 @@ class _RequestCard extends StatelessWidget {
                 child: Transform.rotate(
                   angle: offset > 0 ? -.17 : .17,
                   child: _RequestBadge(
-                    offset > 0 ? 'OUI' : 'NON',
+                    offset > 0 ? 'Accepter' : 'Refuser',
                     color: offset > 0 ? driverAccent : driverError,
                   ),
                 ),
