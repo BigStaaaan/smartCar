@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../authentication/presentation/providers/auth_provider.dart';
 import '../data/demo_vehicle_repository.dart';
 import '../domain/vehicle.dart';
 import '../../../shared/widgets/smartcar_logo.dart';
@@ -119,7 +120,18 @@ class VehiclesPage extends ConsumerWidget {
                         padding: const EdgeInsets.fromLTRB(driverPageMargin, 16,
                             driverPageMargin, driverSectionGap),
                         child: FilledButton.icon(
-                          onPressed: () => _openForm(context),
+                          onPressed: () {
+                            if (showDemoLabel) {
+                              _openForm(context);
+                              return;
+                            }
+                            final accountId = ref.read(authProvider).user?.id;
+                            if (accountId == null) return;
+                            _openForm(context,
+                                documentAccountCheck: () =>
+                                    ref.read(authProvider).user?.id ==
+                                    accountId);
+                          },
                           icon: const Icon(Icons.add_rounded),
                           label: const Text('Ajouter un véhicule'),
                         ),
@@ -135,12 +147,14 @@ class VehiclesPage extends ConsumerWidget {
   }
 }
 
-Future<Vehicle?> _openForm(BuildContext context, {Vehicle? vehicle}) =>
+Future<Vehicle?> _openForm(BuildContext context,
+        {Vehicle? vehicle, bool Function()? documentAccountCheck}) =>
     Navigator.of(context).push<Vehicle>(
       MaterialPageRoute(
         builder: (_) => InheritedTheme.captureAll(
           context,
-          VehicleFormPage(vehicle: vehicle),
+          VehicleFormPage(
+              vehicle: vehicle, documentAccountCheck: documentAccountCheck),
         ),
       ),
     );
