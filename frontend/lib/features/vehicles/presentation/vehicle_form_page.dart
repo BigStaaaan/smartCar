@@ -757,9 +757,12 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                                             dimension: 18,
                                             child: CircularProgressIndicator(
                                                 strokeWidth: 2))
-                                        : Text(widget.vehicle == null
-                                            ? 'Ajouter le véhicule'
-                                            : 'Enregistrer'),
+                                        : Text(
+                                            widget.documentAccountCheck != null
+                                                ? 'Continuer vers les documents'
+                                                : widget.vehicle == null
+                                                    ? 'Ajouter le véhicule'
+                                                    : 'Enregistrer'),
                                   ),
                                 ),
                               ),
