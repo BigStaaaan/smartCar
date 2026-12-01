@@ -298,6 +298,7 @@ class _VehicleDetailsPage extends ConsumerStatefulWidget {
 class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
   late Vehicle _vehicle = widget.vehicle;
   bool _deleting = false;
+  VehicleDocumentKind? _readingDocument;
   bool _loading = true;
   bool _loadFailed = false;
 
@@ -322,6 +323,40 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
         _loading = false;
         _loadFailed = true;
       });
+    }
+  }
+
+  Future<void> _openDocument(VehicleDocumentKind kind) async {
+    if (_readingDocument != null) return;
+    setState(() => _readingDocument = kind);
+    try {
+      final bytes = await ref
+          .read(vehicleRepositoryProvider)
+          .readDocument(_vehicle.id, kind);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(kind.label),
+          content: SizedBox(
+            width: 360,
+            height: 320,
+            child: VehicleImagePreview(bytes: bytes, label: kind.label),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Fermer'))
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible de charger ce document.')),
+        );
+    } finally {
+      if (mounted) setState(() => _readingDocument = null);
     }
   }
 
@@ -465,6 +500,20 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
                               subtitle: Text(
                                   seats == 1 ? '1 place' : '$seats places'),
                             ),
+                            for (final kind in _vehicle.documentKinds)
+                              ListTile(
+                                leading: const Icon(Icons.description_outlined),
+                                title: Text(kind.label),
+                                trailing: _readingDocument == kind
+                                    ? const SizedBox.square(
+                                        dimension: 20,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2))
+                                    : const Icon(Icons.chevron_right),
+                                onTap: _readingDocument == null
+                                    ? () => _openDocument(kind)
+                                    : null,
+                              ),
                             if (details.registrationPhoto
                                 case final registration?) ...[
                               const SizedBox(height: 12),
