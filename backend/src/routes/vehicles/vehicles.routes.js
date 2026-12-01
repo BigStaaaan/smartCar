@@ -69,6 +69,7 @@ router.use((_req, res, next) => {
 });
 router.use(authenticate);
 router.get('/', asyncHandler(controller.list));
+router.get('/:id/documents/:kind', asyncHandler(controller.ownerDocument));
 router.get('/:id', asyncHandler(controller.get));
 router.post('/', readImages, validate(schemas.create), asyncHandler(controller.create));
 router.patch('/:id', readImages, validate(schemas.update), asyncHandler(controller.update));

@@ -55,4 +55,19 @@ async function remove(req, res) {
   return deleted ? res.status(204).end() : notFound(res);
 }
 
-module.exports = { list, get, create, update, remove };
+async function sendDocument(req, res, ownerUid) {
+  const { id, kind } = req.params;
+  if (!vehicleDocumentKinds.includes(kind)) return notFound(res);
+  const document = await repository.readDocument(id, kind, ownerUid);
+  if (!document) return notFound(res);
+  return res.set('Cache-Control', 'no-store')
+    .set('X-Content-Type-Options', 'nosniff')
+    .attachment(kind)
+    .type('application/octet-stream')
+    .send(document);
+}
+
+const ownerDocument = (req, res) => sendDocument(req, res, req.user.uid);
+const adminDocument = (req, res) => sendDocument(req, res);
+
+module.exports = { list, get, create, update, remove, ownerDocument, adminDocument };

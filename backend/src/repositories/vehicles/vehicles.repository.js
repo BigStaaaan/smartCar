@@ -154,4 +154,20 @@ async function remove(firebaseUid, id) {
   return true;
 }
 
-module.exports = { list, find, create, update, remove };
+async function readDocument(id, kind, firebaseUid) {
+  const row = firebaseUid === undefined
+    ? await Vehicle.findByPk(id)
+    : await findRow(firebaseUid, id);
+  if (!row) return null;
+  const key = storedDocuments(row)[kind] ??
+    (kind === 'registrationFront' ? row.registrationPhotoKey : null);
+  if (!key) return null;
+  try {
+    return await readFile(imagePath(key));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+module.exports = { list, find, create, update, remove, readDocument };
