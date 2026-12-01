@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../app/theme/app_typography.dart';
 import '../domain/vehicle.dart';
 import 'vehicle_documents_page.dart';
 import 'vehicle_form_art.dart';
@@ -252,7 +253,9 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                         isExpanded: true,
                         alignment: Alignment.center,
                         iconSize: 14,
-                        hint: const Text('—', textAlign: TextAlign.center),
+                        hint: Text('—',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.labelMd),
                         value: _letter,
                         items: [
                           for (final letter in {
@@ -702,6 +705,15 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                                           const SizedBox(height: 14),
                                           _reveal(
                                               1, DriverSectionHeader(title)),
+                                          if (widget.documentAccountCheck !=
+                                              null) ...[
+                                            const SizedBox(height: 8),
+                                            Text(
+                                                'Étape 1 sur 2 · Informations du véhicule',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .labelLarge),
+                                          ],
                                           const SizedBox(height: 14),
                                           if (widget.documentAccountCheck ==
                                               null) ...[
