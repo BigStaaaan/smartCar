@@ -290,7 +290,16 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                       letterSpacing: -.8),
                             ),
                             const SizedBox(height: 5),
-                            TripNote(tripDateLabel(details.departureAt)),
+                            Row(
+                              children: [
+                                const DriverIconTile(Icons.schedule_outlined,
+                                    size: 36),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                    child: TripNote(
+                                        tripDateLabel(details.departureAt))),
+                              ],
+                            ),
                             const SizedBox(height: driverSectionGap),
                             DriverCard(
                               child: Column(
