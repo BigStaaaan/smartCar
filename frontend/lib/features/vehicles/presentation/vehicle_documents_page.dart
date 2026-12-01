@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../app/theme/app_typography.dart';
 import '../domain/vehicle.dart';
 import 'vehicle_images.dart';
 import 'vehicle_provider.dart';
@@ -113,8 +114,7 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(kind.label,
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(kind.label, style: AppTypography.headlineSm),
                     Text(
                       bytes != null
                           ? 'Document ajouté'
@@ -174,8 +174,6 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
         data: driverTheme(),
         child: Scaffold(
           appBar: AppBar(
-            backgroundColor: driverAccent,
-            foregroundColor: driverOnAccent,
             title: Text(
                 saved == null ? 'Documents du véhicule' : 'Dossier envoyé'),
           ),
@@ -183,21 +181,37 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
             child: ListView(
               padding: const EdgeInsets.all(driverPageMargin),
               children: [
-                if (saved == null)
-                  for (final kind in VehicleDocumentKind.values) ...[
-                    _documentCard(kind),
-                    const SizedBox(height: driverSectionGap),
-                  ]
-                else
-                  const DriverCard(
+                if (saved == null) ...[
+                  DriverCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        DriverIconTile(Icons.mark_email_read_outlined,
-                            size: 48),
+                        Text('Étape 2 sur 2 · Justificatifs',
+                            style: AppTypography.headlineSm),
+                        const SizedBox(height: 6),
+                        const Text(
+                            'Ajoutez des photos lisibles de chaque document.'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: driverSectionGap),
+                  for (final kind in VehicleDocumentKind.values) ...[
+                    _documentCard(kind),
+                    const SizedBox(height: driverSectionGap),
+                  ],
+                ] else
+                  const DriverCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                            child: DriverIconTile(
+                                Icons.mark_email_read_outlined,
+                                size: 56)),
                         SizedBox(height: 16),
                         Text(
-                            'Votre dossier a été transmis pour validation administrative.'),
+                            'Votre dossier a été transmis pour validation administrative.',
+                            textAlign: TextAlign.center),
                       ],
                     ),
                   ),
