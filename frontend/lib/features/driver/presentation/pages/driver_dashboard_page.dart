@@ -85,10 +85,6 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
     vsync: this,
     duration: const Duration(milliseconds: 1180),
   );
-  late final _route = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 5),
-  );
 
   bool? _reduceMotion;
 
@@ -109,10 +105,8 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
     _reduceMotion = reduceMotion;
     if (reduceMotion) {
       _entrance.value = 1;
-      _route.stop();
     } else {
       _entrance.forward();
-      _route.repeat();
     }
   }
 
@@ -122,7 +116,6 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
     _clock.dispose();
     _scrollController.dispose();
     _entrance.dispose();
-    _route.dispose();
     super.dispose();
   }
 
@@ -191,33 +184,37 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                             children: [
                               _reveal(
                                   0,
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Flexible(
-                                          child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                  DriverCard(
+                                      padding: 16,
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text('Salam, ${widget.driverName}',
-                                              overflow: TextOverflow.ellipsis,
-                                              style: text.bodySmall),
-                                          const SizedBox(height: 4),
-                                          const _Pill('Mode Driver',
-                                              live: true),
+                                          Flexible(
+                                              child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                  'Salam, ${widget.driverName}',
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: text.titleLarge),
+                                              const SizedBox(height: 8),
+                                              const _Pill('Mode Driver',
+                                                  live: true),
+                                            ],
+                                          )),
+                                          DriverAvatar(
+                                              widget.driverName.characters
+                                                      .firstOrNull
+                                                      ?.toUpperCase() ??
+                                                  'C',
+                                              photoUrl: widget.driverPhotoUrl,
+                                              background: driverAccent,
+                                              foreground: driverOnAccent),
                                         ],
-                                      )),
-                                      DriverAvatar(
-                                          widget.driverName.characters
-                                                  .firstOrNull
-                                                  ?.toUpperCase() ??
-                                              'C',
-                                          photoUrl: widget.driverPhotoUrl,
-                                          background: driverAccent,
-                                          foreground: driverOnAccent),
-                                    ],
-                                  )),
+                                      ))),
                               const SizedBox(height: 24),
                               if (widget.tripsLoading)
                                 const DriverCard(
@@ -277,7 +274,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               child: Text(
                                                 _countdownLabel(departure, now),
                                                 style: display.copyWith(
-                                                    fontSize: 64),
+                                                    fontSize: 38),
                                               ),
                                             ),
                                           ],
@@ -311,33 +308,29 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                                               FontWeight.w800)),
                                             ],
                                           ),
-                                          SizedBox(
-                                            height: 84,
-                                            child: CustomPaint(
-                                                painter: _RoutePainter(_route)),
-                                          ),
+                                          const SizedBox(height: 14),
                                           Row(
                                             children: [
+                                              const DriverIconTile(
+                                                  Icons.alt_route_rounded),
+                                              const SizedBox(width: 12),
                                               Expanded(
-                                                  child: Text(
-                                                      details?.origin ??
-                                                          _origin,
-                                                      style: text.titleSmall
-                                                          ?.copyWith(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800))),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                  child: Text(
-                                                      details?.destination ??
-                                                          _destination,
-                                                      textAlign: TextAlign.end,
-                                                      style: text.titleSmall
-                                                          ?.copyWith(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800))),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                        details?.origin ??
+                                                            _origin,
+                                                        style:
+                                                            text.titleMedium),
+                                                    Text(
+                                                        details?.destination ??
+                                                            _destination,
+                                                        style: text.bodyMedium),
+                                                  ],
+                                                ),
+                                              ),
                                             ],
                                           ),
                                           const SizedBox(height: 12),
@@ -710,49 +703,4 @@ class _BarItem extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _RoutePainter extends CustomPainter {
-  _RoutePainter(this.progress) : super(repaint: progress);
-
-  final Animation<double> progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.translate(0, size.height / 2 - 42);
-    canvas.scale(size.width / 300, 1);
-    final path = Path()
-      ..moveTo(14, 62)
-      ..cubicTo(70, 80, 100, 8, 160, 36)
-      ..cubicTo(220, 64, 250, 70, 288, 18);
-    final metric = path.computeMetrics().single;
-    final stroke = Paint()
-      ..color = driverAccent
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.5;
-    for (double start = progress.value * 26 - 26;
-        start < metric.length;
-        start += 13) {
-      canvas.drawPath(
-          metric.extractPath(start.clamp(0.0, metric.length),
-              (start + 6).clamp(0.0, metric.length)),
-          stroke);
-    }
-    canvas.drawCircle(const Offset(14, 62), 6, Paint()..color = driverSurface);
-    canvas.drawCircle(const Offset(14, 62), 6, stroke);
-    canvas.drawCircle(
-        const Offset(288, 18), 7, Paint()..color = driverHighlight);
-    canvas.drawCircle(const Offset(288, 18), 7, stroke);
-    final point = metric.getTangentForOffset(metric.length * progress.value);
-    if (point != null) {
-      canvas.drawCircle(point.position, 5, Paint()..color = driverAccent);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_RoutePainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
