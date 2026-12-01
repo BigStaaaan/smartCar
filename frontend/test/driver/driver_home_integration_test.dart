@@ -170,7 +170,7 @@ void main() {
     expect(find.text('Find a campus ride'), findsOneWidget);
     await switchMode('Switch to Driver Mode');
     expect(find.byType(DriverHomePage), findsOneWidget);
-    expect(find.text('Salam, Salma Test'), findsOneWidget);
+    expect(find.textContaining('Salam,'), findsNothing);
     expect(find.text('Gare Marrakech'), findsNothing);
 
     final vehicleCount = find.text('1 véhicule');
