@@ -179,9 +179,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                           alignment: Alignment.centerLeft,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text('Demandes',
-                                style:
-                                    Theme.of(context).textTheme.displayLarge),
+                            child: const DriverSectionHeader('Demandes'),
                           ),
                         ),
                       ),
