@@ -28,6 +28,10 @@ ThemeData driverTheme() {
   final theme = AppTheme.light;
   final text = theme.textTheme;
   return theme.copyWith(
+    appBarTheme: theme.appBarTheme.copyWith(
+      backgroundColor: driverAccent,
+      foregroundColor: driverOnAccent,
+    ),
     textTheme: text.copyWith(
       displaySmall: text.displayLarge,
       titleLarge: text.headlineMedium,
@@ -45,6 +49,29 @@ ThemeData driverTheme() {
       ),
     ),
   );
+}
+
+/// A compact title banner for Driver screens that already have their own navigation.
+class DriverSectionHeader extends StatelessWidget {
+  const DriverSectionHeader(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: driverAccent,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Text(title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(color: driverOnAccent)),
+        ),
+      );
 }
 
 class DriverCard extends StatelessWidget {
