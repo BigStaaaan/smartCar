@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/smartcar_logo.dart';
 import '../../../trips/domain/entities/trip.dart';
 import '../../../trips/presentation/pages/trip_details_page.dart';
 import '../../../vehicles/presentation/vehicle_theme.dart';
@@ -182,10 +183,19 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: SmartCarLogo(
+                                    variant: SmartCarLogoVariant.horizontal,
+                                    symbolSize: 29,
+                                    wordmarkFontSize: 22),
+                              ),
+                              const SizedBox(height: 12),
                               _reveal(
                                   0,
                                   DriverCard(
-                                      padding: 16,
+                                      color: driverHighlight,
+                                      padding: 12,
                                       child: Row(
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
@@ -215,7 +225,47 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               foreground: driverOnAccent),
                                         ],
                                       ))),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 12),
+                              if (!widget.tripsLoading &&
+                                  widget.onRetryTrips == null)
+                                _reveal(
+                                    4,
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final (index, (label, value))
+                                            in metrics.indexed)
+                                          Expanded(
+                                            child: Padding(
+                                              padding: EdgeInsets.only(
+                                                  right: index ==
+                                                          metrics.length - 1
+                                                      ? 0
+                                                      : 8),
+                                              child: _Metric(
+                                                  label: label,
+                                                  value: value,
+                                                  onTap: switch (label) {
+                                                    'À venir' => widget.onTrips,
+                                                    'En cours'
+                                                        when featured?.status ==
+                                                            TripStatus
+                                                                .inProgress =>
+                                                      widget.onTripDetails,
+                                                    'En cours' =>
+                                                      widget.onTrips,
+                                                    'Terminés' =>
+                                                      widget.onHistory,
+                                                    _ => null,
+                                                  },
+                                                  animate: !(_reduceMotion ??
+                                                      false)),
+                                            ),
+                                          ),
+                                      ],
+                                    )),
+                              const SizedBox(height: 12),
                               if (widget.tripsLoading)
                                 const DriverCard(
                                     child: Center(
@@ -386,45 +436,6 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     child: Text(
                                         'Aucun trajet prêt, à venir ou en cours')),
                               const SizedBox(height: driverSectionGap),
-                              if (!widget.tripsLoading &&
-                                  widget.onRetryTrips == null)
-                                _reveal(
-                                    4,
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        for (final (index, (label, value))
-                                            in metrics.indexed)
-                                          Expanded(
-                                            child: Padding(
-                                              padding: EdgeInsets.only(
-                                                  right: index ==
-                                                          metrics.length - 1
-                                                      ? 0
-                                                      : 8),
-                                              child: _Metric(
-                                                  label: label,
-                                                  value: value,
-                                                  onTap: switch (label) {
-                                                    'À venir' => widget.onTrips,
-                                                    'En cours'
-                                                        when featured?.status ==
-                                                            TripStatus
-                                                                .inProgress =>
-                                                      widget.onTripDetails,
-                                                    'En cours' =>
-                                                      widget.onTrips,
-                                                    'Terminés' =>
-                                                      widget.onHistory,
-                                                    _ => null,
-                                                  },
-                                                  animate: !(_reduceMotion ??
-                                                      false)),
-                                            ),
-                                          ),
-                                      ],
-                                    )),
                               if (widget.vehicleCount case final count?) ...[
                                 const SizedBox(height: driverSectionGap),
                                 Align(
@@ -449,6 +460,64 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                         'Véhicules indisponibles · Réessayer'),
                                   ),
                                 ),
+                              if (widget.onVehicles != null ||
+                                  widget.onPublish != null ||
+                                  widget.onTrips != null ||
+                                  widget.onRequests != null) ...[
+                                const SizedBox(height: 14),
+                                Text('Accès rapide', style: text.titleMedium),
+                                const SizedBox(height: 8),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final (label, icon, action) in [
+                                      (
+                                        'Mes véhicules',
+                                        Icons.directions_car_outlined,
+                                        widget.onVehicles
+                                      ),
+                                      (
+                                        'Publier',
+                                        Icons.send_outlined,
+                                        widget.onPublish
+                                      ),
+                                      (
+                                        'Mes trajets',
+                                        Icons.calendar_month_outlined,
+                                        widget.onTrips
+                                      ),
+                                      (
+                                        'Demandes reçues',
+                                        Icons.inbox_outlined,
+                                        widget.onRequests
+                                      ),
+                                    ])
+                                      if (action != null)
+                                        Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 3),
+                                            child: DriverCard(
+                                              padding: 8,
+                                              onTap: action,
+                                              child: Column(
+                                                children: [
+                                                  Icon(icon,
+                                                      color: driverAccent,
+                                                      size: 22),
+                                                  const SizedBox(height: 6),
+                                                  Text(label,
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                      style: text.labelSmall),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                  ],
+                                ),
+                              ],
                               if (overview == null || widget.showLocalData) ...[
                                 const SizedBox(height: 24),
                                 _reveal(
