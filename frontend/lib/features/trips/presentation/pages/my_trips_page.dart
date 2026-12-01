@@ -138,27 +138,32 @@ class _MyTripsPageState extends ConsumerState<MyTripsPage> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Row(children: [
-                                        if (Navigator.canPop(context)) ...[
-                                          TripCircleButton(
-                                            tooltip: 'Retour',
-                                            onPressed: () =>
-                                                Navigator.maybePop(context),
-                                            child:
-                                                const Icon(Icons.chevron_left),
-                                          ),
-                                          const SizedBox(width: 8),
-                                        ],
-                                        Expanded(
-                                          child: DriverSectionHeader(
-                                            widget.showHistory
-                                                ? 'Historique'
-                                                : 'Mes trajets',
-                                          ),
+                                        SizedBox(
+                                          width: 44,
+                                          child: Navigator.canPop(context)
+                                              ? TripCircleButton(
+                                                  tooltip: 'Retour',
+                                                  onPressed: () =>
+                                                      Navigator.maybePop(
+                                                          context),
+                                                  child: const Icon(
+                                                      Icons.chevron_left),
+                                                )
+                                              : null,
                                         ),
-                                        if (!widget.showHistory &&
-                                            count != null)
-                                          TripPill('$count à venir'),
+                                        Expanded(
+                                            child: Center(
+                                                child: DriverSectionHeader(
+                                          widget.showHistory
+                                              ? 'Historique'
+                                              : 'Mes trajets',
+                                        ))),
+                                        const SizedBox(width: 44),
                                       ]),
+                                      if (!widget.showHistory && count != null)
+                                        Align(
+                                            alignment: Alignment.centerRight,
+                                            child: TripPill('$count à venir')),
                                       if (widget.isPreview) ...[
                                         const SizedBox(height: 4),
                                         const TripNote('Aperçu local'),
@@ -421,6 +426,7 @@ class _TripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DriverCard(
         onTap: onTap,
+        padding: 12,
         child: history
             ? Row(
                 children: [
@@ -438,52 +444,40 @@ class _TripCard extends StatelessWidget {
                     ],
                   )),
                   const SizedBox(width: 6),
-                  TripPill(status),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      color: trip.status == TripStatus.cancelled
+                          ? Theme.of(context).colorScheme.errorContainer
+                          : driverHighlight,
+                    ),
+                    child: TripPill(status),
+                  ),
                 ],
               )
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(child: TripPill(date)),
-                      const SizedBox(width: 6),
-                      TripPill(status),
-                    ]),
-                const SizedBox(height: 10),
-                Text(trip.details.origin,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-                const TripNote('↓'),
-                Text(trip.details.destination,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 5),
-                TripNote(vehicle),
-                const SizedBox(height: 10),
-                Row(children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const DriverIconTile(Icons.alt_route_rounded, size: 38),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Expanded(
-                                child: TripNote(
-                                    '${trip.details.seats} places proposées')),
-                            const SizedBox(width: 8),
-                            Text(tripContributionLabel(trip),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800)),
-                          ]),
-                          const SizedBox(height: 6),
-                          Container(
-                            height: 4,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
-                              color: driverOutline.withValues(alpha: .62),
-                            ),
-                          ),
-                        ]),
-                  ),
-                  const SizedBox(width: 7),
-                  const Icon(Icons.chevron_right, size: 18),
+                      child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(trip.details.origin,
+                          style: Theme.of(context).textTheme.labelLarge),
+                      Text(trip.details.destination,
+                          style: Theme.of(context).textTheme.bodyMedium),
+                      TripNote(vehicle),
+                    ],
+                  )),
+                  TripPill(status),
+                ]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 12, runSpacing: 5, children: [
+                  _TripMeta(Icons.event_outlined, date),
+                  _TripMeta(Icons.event_seat_outlined,
+                      '${trip.details.seats} places proposées'),
+                  TripNote(tripContributionLabel(trip)),
                 ]),
                 if (onEdit != null && onCancel != null) ...[
                   const SizedBox(height: 8),
@@ -504,5 +498,21 @@ class _TripCard extends StatelessWidget {
                   ]),
                 ],
               ]),
+      );
+}
+
+class _TripMeta extends StatelessWidget {
+  const _TripMeta(this.icon, this.label);
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: driverAccent),
+          const SizedBox(width: 4),
+          Flexible(child: TripNote(label)),
+        ],
       );
 }
