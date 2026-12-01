@@ -178,7 +178,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                         SingleChildScrollView(
                           controller: _scrollController,
                           padding: const EdgeInsets.fromLTRB(
-                              driverPageMargin, 24, driverPageMargin, 110),
+                              driverPageMargin, 16, driverPageMargin, 90),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -264,7 +264,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                                   tripStatusLabel(
                                                       featured, now),
                                                   style: display.copyWith(
-                                                      fontSize: 40)),
+                                                      fontSize: 30)),
                                               if (next != null &&
                                                   next.isAfter(now))
                                                 Text(
@@ -288,17 +288,18 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               child: Text(
                                                 _countdownLabel(departure, now),
                                                 style: display.copyWith(
-                                                    fontSize: 38),
+                                                    fontSize: 30),
                                               ),
                                             ),
                                           ],
                                         );
                                       },
                                     )),
-                                const SizedBox(height: 18),
+                                const SizedBox(height: 10),
                                 _reveal(
                                     3,
                                     DriverCard(
+                                      padding: 12,
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.stretch,
@@ -322,7 +323,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                                               FontWeight.w800)),
                                             ],
                                           ),
-                                          const SizedBox(height: 14),
+                                          const SizedBox(height: 8),
                                           Row(
                                             children: [
                                               const DriverIconTile(
@@ -347,7 +348,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 12),
+                                          const SizedBox(height: 8),
                                           Wrap(
                                             alignment:
                                                 WrapAlignment.spaceBetween,
@@ -546,11 +547,23 @@ class _Metric extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return DriverCard(
-      padding: 12,
+      padding: 8,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Icon(
+            switch (label) {
+              'À venir' => Icons.calendar_today_outlined,
+              'En cours' => Icons.alt_route_rounded,
+              'Terminés' => Icons.task_alt_rounded,
+              'Note' => Icons.star_outline,
+              _ => Icons.directions_car_outlined,
+            },
+            color: driverAccent,
+            size: 16,
+          ),
+          const SizedBox(height: 2),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: animate ? 0 : value, end: value),
             duration: Duration(milliseconds: animate ? 1300 : 0),
@@ -560,7 +573,7 @@ class _Metric extends StatelessWidget {
                   .toStringAsFixed(label == 'Note' ? 1 : 0)
                   .replaceAll('.', ','),
               style: text.headlineSmall
-                  ?.copyWith(fontSize: 26, fontWeight: FontWeight.w800),
+                  ?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(height: 3),
@@ -572,10 +585,9 @@ class _Metric extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill(this.label, {this.live = false});
+  const _Pill(this.label);
 
   final String label;
-  final bool live;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -587,14 +599,6 @@ class _Pill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (live) ...[
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                    color: driverHighlight, shape: BoxShape.circle),
-                child: SizedBox.square(dimension: 7),
-              ),
-              const SizedBox(width: 6),
-            ],
             Flexible(
                 child: Text(label,
                     style: Theme.of(context)
