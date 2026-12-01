@@ -625,10 +625,6 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
     final title =
         widget.vehicle == null ? 'Ajouter un véhicule' : 'Modifier un véhicule';
     final saved = _saved;
-    final heading = Theme.of(context)
-        .textTheme
-        .titleLarge
-        ?.copyWith(fontSize: 30, height: 1.02, letterSpacing: -1);
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
@@ -643,14 +639,6 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                 child: saved == null
                     ? Stack(
                         children: [
-                          const Positioned(
-                              top: -110,
-                              right: -90,
-                              child: _Halo(color: driverHighlight)),
-                          const Positioned(
-                              bottom: -75,
-                              left: -95,
-                              child: _Halo(color: driverOutline)),
                           Column(
                             children: [
                               Expanded(
@@ -712,7 +700,7 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                                               )),
                                           const SizedBox(height: 14),
                                           _reveal(
-                                              1, Text(title, style: heading)),
+                                              1, DriverSectionHeader(title)),
                                           const SizedBox(height: 14),
                                           if (widget.documentAccountCheck ==
                                               null) ...[
@@ -908,28 +896,6 @@ class _PressScaleState extends State<_PressScale> {
               : const Duration(milliseconds: 150),
           scale: _pressed ? .97 : 1,
           child: widget.child,
-        ),
-      );
-}
-
-class _Halo extends StatelessWidget {
-  const _Halo({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: SizedBox.square(
-          dimension: 250,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [
-                color.withValues(alpha: .52),
-                color.withValues(alpha: 0)
-              ]),
-            ),
-          ),
         ),
       );
 }
