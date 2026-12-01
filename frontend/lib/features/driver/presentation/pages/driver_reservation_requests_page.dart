@@ -223,7 +223,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                     ),
                   ],
                   if (_message case final message?) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
                     Semantics(
                       liveRegion: true,
                       child: Text(message, textAlign: TextAlign.center),
@@ -243,7 +243,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       backgroundColor: AppColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -316,7 +316,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
             if (index == 0)
               ConstrainedBox(
                 key: ValueKey(_pending.first.id),
-                constraints: const BoxConstraints(minHeight: 330),
+                constraints: const BoxConstraints(minHeight: 240),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onHorizontalDragStart: _processing
@@ -435,7 +435,7 @@ class _RequestCard extends StatelessWidget {
         fit: StackFit.passthrough,
         children: [
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -444,7 +444,7 @@ class _RequestCard extends StatelessWidget {
                     DriverAvatar(
                       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
                       photoUrl: request.photoUrl,
-                      size: 48,
+                      size: 42,
                       background: driverHighlight,
                     ),
                     const SizedBox(width: 12),
@@ -461,7 +461,7 @@ class _RequestCard extends StatelessWidget {
                     )),
                   ],
                 ),
-                const Divider(height: 32),
+                const Divider(height: 18),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -492,7 +492,7 @@ class _RequestCard extends StatelessWidget {
                   ],
                 ),
                 if (request.isUniversityVerified) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
                   const _RequestBadge('Compte universitaire vérifié',
                       verified: true),
                 ],
