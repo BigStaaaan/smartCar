@@ -101,6 +101,7 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
   Widget _documentCard(VehicleDocumentKind kind) {
     final bytes = _documents[kind];
     return DriverCard(
+      padding: 12,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -119,7 +120,7 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
                       bytes != null
                           ? 'Document ajouté'
                           : kind.requiredForSubmission
-                              ? 'Obligatoire'
+                              ? 'Obligatoire · manquant'
                               : 'Si applicable',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
