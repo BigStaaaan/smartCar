@@ -388,6 +388,7 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
         ),
         child: _Section(
           key: _information,
+          title: 'Informations du véhicule',
           child: LayoutBuilder(
             builder: (context, constraints) {
               final year = _field('Année', _year, year: true, hint: '2021');
