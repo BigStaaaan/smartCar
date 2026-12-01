@@ -503,7 +503,7 @@ class _TripFormState extends ConsumerState<TripForm>
                       style: Theme.of(context)
                           .textTheme
                           .displaySmall
-                          ?.copyWith(fontSize: 56, height: 1),
+                          ?.copyWith(fontSize: 40, height: 1),
                     ),
                   ),
                 ),
@@ -699,9 +699,20 @@ class _TripFormState extends ConsumerState<TripForm>
                           _reveal(2, _routeCard()),
                           const SizedBox(height: 6),
                           const SizedBox(height: 12),
-                          _reveal(3, _dayControl()),
-                          const SizedBox(height: 4),
-                          _reveal(4, _timeControl()),
+                          _reveal(
+                            3,
+                            DriverCard(
+                              padding: 12,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _dayControl(),
+                                  const SizedBox(height: 4),
+                                  _timeControl(),
+                                ],
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           _reveal(5, _seatControl(capacity, seats)),
                           const SizedBox(height: 18),
