@@ -144,18 +144,9 @@ class _MyTripsPageState extends ConsumerState<MyTripsPage> {
                                           ),
                                           const SizedBox(width: 8),
                                         ],
-                                        Expanded(
-                                            child: Text(
-                                          'Mes trajets',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleLarge
-                                              ?.copyWith(
-                                                fontSize: 30,
-                                                height: 1,
-                                                letterSpacing: -1.2,
-                                              ),
-                                        )),
+                                        const Expanded(
+                                            child: DriverSectionHeader(
+                                                'Mes trajets')),
                                         if (count != null)
                                           TripPill('$count à venir'),
                                       ]),
