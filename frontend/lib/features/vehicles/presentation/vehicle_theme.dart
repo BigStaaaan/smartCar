@@ -74,6 +74,24 @@ class DriverSectionHeader extends StatelessWidget {
       );
 }
 
+class DriverIconTile extends StatelessWidget {
+  const DriverIconTile(this.icon, {super.key, this.size = 40});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppColors.primaryFixed,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: driverAccent, size: 20),
+      );
+}
+
 class DriverCard extends StatelessWidget {
   const DriverCard({
     super.key,
