@@ -6,15 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../domain/vehicle.dart';
+import 'vehicle_documents_page.dart';
 import 'vehicle_form_art.dart';
 import 'vehicle_images.dart';
 import 'vehicle_provider.dart';
 import 'vehicle_theme.dart';
 
 class VehicleFormPage extends ConsumerStatefulWidget {
-  const VehicleFormPage({super.key, this.vehicle});
+  const VehicleFormPage({super.key, this.vehicle, this.documentAccountCheck});
 
   final Vehicle? vehicle;
+  final bool Function()? documentAccountCheck;
 
   @override
   ConsumerState<VehicleFormPage> createState() => _VehicleFormPageState();
@@ -131,19 +133,31 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
     }
     setState(() => _saving = true);
     try {
-      final saved = await ref.read(vehiclesProvider.notifier).save(
-        (
-          make: _make.text.trim(),
-          model: _model.text.trim(),
-          color: _color.text.trim(),
-          year: int.tryParse(_year.text),
-          registrationNumber: '${_serial.text} | $_letter | ${_region.text}',
-          passengerCapacity: int.parse(_capacity.text.trim()),
-          photo: _photo,
-          registrationPhoto: _registrationPhoto,
-        ),
-        id: widget.vehicle?.id,
+      final input = (
+        make: _make.text.trim(),
+        model: _model.text.trim(),
+        color: _color.text.trim(),
+        year: int.tryParse(_year.text),
+        registrationNumber: '${_serial.text} | $_letter | ${_region.text}',
+        passengerCapacity: int.parse(_capacity.text.trim()),
+        photo: _photo,
+        registrationPhoto: _registrationPhoto,
       );
+      final accountCheck = widget.documentAccountCheck;
+      if (accountCheck != null) {
+        final saved =
+            await Navigator.of(context).push<Vehicle>(MaterialPageRoute(
+          builder: (_) => VehicleDocumentsPage(
+              vehicle: input, isCurrentAccount: accountCheck),
+        ));
+        if (!mounted) return;
+        setState(() => _saving = false);
+        if (saved != null && accountCheck()) Navigator.pop(context, saved);
+        return;
+      }
+      final saved = await ref
+          .read(vehiclesProvider.notifier)
+          .save(input, id: widget.vehicle?.id);
       if (mounted) setState(() => _saved = saved);
     } catch (_) {
       if (!mounted) return;
@@ -700,8 +714,11 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                                           _reveal(
                                               1, Text(title, style: heading)),
                                           const SizedBox(height: 14),
-                                          _reveal(2, _registrationCard()),
-                                          const SizedBox(height: 10),
+                                          if (widget.documentAccountCheck ==
+                                              null) ...[
+                                            _reveal(2, _registrationCard()),
+                                            const SizedBox(height: 10),
+                                          ],
                                           _reveal(3, _informationCard()),
                                           const SizedBox(height: 10),
                                           _reveal(4, _vehiclePhotoCard()),
