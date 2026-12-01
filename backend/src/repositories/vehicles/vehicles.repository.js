@@ -37,6 +37,11 @@ async function storeImage(bytes, keys) {
   return key;
 }
 
+function storedDocuments(vehicle) {
+  const value = vehicle.documentKeys;
+  return (typeof value === 'string' ? JSON.parse(value) : value) ?? {};
+}
+
 async function serialize(vehicle, includeRegistration = true) {
   const {
     id, make, model, color, year, registrationNumber, passengerCapacity,
@@ -49,6 +54,7 @@ async function serialize(vehicle, includeRegistration = true) {
   return {
     id, make, model, color, year, registrationNumber, passengerCapacity,
     verificationStatus, rejectionReason,
+    documentKinds: Object.keys(storedDocuments(vehicle)),
     photo, registrationPhoto, hasRegistrationPhoto: Boolean(registrationPhotoKey),
   };
 }
@@ -78,7 +84,7 @@ async function find(firebaseUid, id, { transaction, includeImages = true } = {})
   return { passengerCapacity, verificationStatus };
 }
 
-async function create(firebaseUid, input) {
+async function create(firebaseUid, input, documents = {}) {
   const ownerId = await requireOwnerId(firebaseUid);
   const { photo, registrationPhoto, ...details } = input;
   const newKeys = [];
@@ -86,7 +92,14 @@ async function create(firebaseUid, input) {
   try {
     const photoKey = await storeImage(photo, newKeys);
     const registrationPhotoKey = await storeImage(registrationPhoto, newKeys);
-    vehicle = await Vehicle.create({ ...details, ownerId, photoKey, registrationPhotoKey });
+    const documentKeys = {};
+    for (const [kind, bytes] of Object.entries(documents)) {
+      documentKeys[kind] = await storeImage(bytes, newKeys);
+    }
+    vehicle = await Vehicle.create({
+      ...details, ownerId, photoKey, registrationPhotoKey,
+      documentKeys: Object.keys(documentKeys).length ? documentKeys : null,
+    });
   } catch (error) {
     await removeImages(newKeys);
     throw error;
@@ -137,7 +150,7 @@ async function remove(firebaseUid, id) {
     throw error;
   }
   if (!vehicle) return false;
-  await removeImages([vehicle.photoKey, vehicle.registrationPhotoKey]);
+  await removeImages([vehicle.photoKey, vehicle.registrationPhotoKey, ...Object.values(storedDocuments(vehicle))]);
   return true;
 }
 

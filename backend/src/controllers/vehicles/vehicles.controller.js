@@ -1,4 +1,5 @@
 const repository = require('../../repositories/vehicles/vehicles.repository');
+const { vehicleDocumentKinds } = require('../../models/vehicle-document-kinds');
 
 function vehicleResponse(vehicle, includeRegistration = false) {
   const { ownerId, photo, registrationPhoto, hasRegistrationPhoto, rejectionReason, ...details } = vehicle;
@@ -30,7 +31,13 @@ async function get(req, res) {
 }
 
 async function create(req, res) {
-  const vehicle = await repository.create(req.user.uid, req.body);
+  const details = { ...req.body };
+  const documents = {};
+  for (const kind of vehicleDocumentKinds) {
+    if (details[kind]) documents[kind] = details[kind];
+    delete details[kind];
+  }
+  const vehicle = await repository.create(req.user.uid, details, documents);
   return res.status(201).json(vehicleResponse(vehicle, true));
 }
 

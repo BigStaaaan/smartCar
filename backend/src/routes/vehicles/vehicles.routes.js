@@ -5,10 +5,11 @@ const validate = require('../../middlewares/validate.middleware');
 const asyncHandler = require('../../utils/async-handler');
 const controller = require('../../controllers/vehicles/vehicles.controller');
 const schemas = require('../../validators/vehicles/vehicles.validator');
+const { vehicleDocumentKinds } = require('../../models/vehicle-document-kinds');
 
 const uploadImages = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: schemas.maxImageBytes + 1, files: 2, fields: 8 },
+  limits: { fileSize: schemas.maxImageBytes + 1, files: 7, fields: 8 },
   fileFilter(_req, file, callback) {
     if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
       return callback(null, true);
@@ -18,6 +19,7 @@ const uploadImages = multer({
 }).fields([
   { name: 'photo', maxCount: 1 },
   { name: 'registrationPhoto', maxCount: 1 },
+  ...vehicleDocumentKinds.map((name) => ({ name, maxCount: 1 })),
 ]);
 
 function matchesImageType({ buffer, mimetype }) {
