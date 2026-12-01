@@ -28,7 +28,7 @@ void main() {
     tester.view.physicalSize = const Size(320, 568);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    var publishTapped = false;
+    final actions = <String>[];
 
     await tester.pumpWidget(
       MaterialApp(
@@ -36,13 +36,21 @@ void main() {
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
           child: child!,
         ),
-        home: DriverDashboardPage(onPublish: () => publishTapped = true),
+        home: DriverDashboardPage(
+          onPublish: () => actions.add('publier'),
+          onTrips: () => actions.add('trajets'),
+          onRequests: () => actions.add('demandes'),
+          onVehicles: () => actions.add('véhicules'),
+        ),
       ),
     );
 
     expect(find.text('4,8'), findsOneWidget);
     await tester.tap(find.byTooltip('Publier un trajet'));
-    expect(publishTapped, isTrue);
+    await tester.tap(find.text('Trajets').last);
+    await tester.tap(find.text('Demandes'));
+    await tester.tap(find.text('Véhicules'));
+    expect(actions, ['publier', 'trajets', 'demandes', 'véhicules']);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
