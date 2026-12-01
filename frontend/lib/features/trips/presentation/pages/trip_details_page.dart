@@ -49,6 +49,8 @@ String tripContributionLabel(Trip trip) {
   return amount == null || amount == 0 ? 'Gratuit' : '$amount DH';
 }
 
+enum TripDetailsAction { edit, cancel }
+
 class TripDetailsPage extends ConsumerStatefulWidget {
   const TripDetailsPage({
     super.key,
@@ -57,6 +59,7 @@ class TripDetailsPage extends ConsumerStatefulWidget {
     this.backTooltip = 'Retour aux trajets',
     this.originCoordinates,
     this.destinationCoordinates,
+    this.initialAction,
   });
 
   final Trip trip;
@@ -64,6 +67,7 @@ class TripDetailsPage extends ConsumerStatefulWidget {
   final String backTooltip;
   final String? originCoordinates;
   final String? destinationCoordinates;
+  final TripDetailsAction? initialAction;
 
   @override
   ConsumerState<TripDetailsPage> createState() => _TripDetailsPageState();
@@ -75,12 +79,14 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
   bool _loading = false;
   String? _loadError;
   Timer? _departureTimer;
+  bool _initialActionHandled = false;
 
   @override
   void initState() {
     super.initState();
     if (widget.isPreview) {
       _watchDeparture();
+      _scheduleInitialAction();
     } else {
       _loadTrip();
     }
@@ -96,6 +102,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
       if (!mounted) return;
       setState(() => trip = latest);
       _watchDeparture();
+      _scheduleInitialAction();
     } catch (error) {
       if (mounted) {
         setState(() => _loadError =
@@ -110,6 +117,33 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
   void dispose() {
     _departureTimer?.cancel();
     super.dispose();
+  }
+
+  void _scheduleInitialAction() {
+    final action = widget.initialAction;
+    if (action == null || _initialActionHandled) return;
+    _initialActionHandled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !trip.isUpcoming(DateTime.now())) return;
+      switch (action) {
+        case TripDetailsAction.edit:
+          unawaited(_editTrip());
+        case TripDetailsAction.cancel:
+          unawaited(_cancelTrip(context));
+      }
+    });
+  }
+
+  Future<void> _cancelTrip(BuildContext context) {
+    if (!trip.isUpcoming(DateTime.now())) return Future.value();
+    return _confirmStatusChange(
+      context,
+      action: 'Annuler le trajet',
+      confirmation: 'Confirmer l’annulation',
+      dismissLabel: 'Conserver le trajet',
+      description: 'Le trajet restera visible dans les trajets annulés.',
+      changeStatus: ref.read(tripRepositoryProvider).cancel,
+    );
   }
 
   void _watchDeparture() {
@@ -258,18 +292,22 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  TripCircleButton(
-                                    tooltip: widget.backTooltip,
-                                    onPressed: () =>
-                                        Navigator.maybePop(context),
-                                    child: const Icon(Icons.chevron_left),
-                                  ),
-                                  TripPill(tripStatusLabel(trip, now)),
-                                ]),
+                            Row(children: [
+                              TripCircleButton(
+                                tooltip: widget.backTooltip,
+                                onPressed: () => Navigator.maybePop(context),
+                                child: const Icon(Icons.chevron_left),
+                              ),
+                              const Expanded(
+                                  child: Center(
+                                      child: DriverSectionHeader(
+                                          'Détail du trajet'))),
+                              const SizedBox(width: 44),
+                            ]),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TripPill(tripStatusLabel(trip, now)),
+                            ),
                             const SizedBox(height: driverSectionGap),
                             Text.rich(
                               TextSpan(children: [
@@ -307,25 +345,24 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    const TripNote('Schéma du trajet'),
-                                    const SizedBox(height: 4),
-                                    SizedBox(
-                                      height: 97,
-                                      child: TweenAnimationBuilder<double>(
-                                        tween: Tween(begin: 0, end: 1),
-                                        duration:
-                                            MediaQuery.disableAnimationsOf(
-                                                    context)
-                                                ? Duration.zero
-                                                : const Duration(
-                                                    milliseconds: 1700),
-                                        curve: Curves.easeOutCubic,
-                                        builder: (_, progress, child) =>
-                                            CustomPaint(
-                                          painter: _TripRoutePainter(progress),
-                                        ),
-                                      ),
-                                    ),
+                                    const TripNote('Itinéraire'),
+                                    const SizedBox(height: 8),
+                                    Row(children: [
+                                      const DriverIconTile(
+                                          Icons.radio_button_checked,
+                                          size: 34),
+                                      const SizedBox(width: 10),
+                                      Expanded(child: Text(details.origin)),
+                                    ]),
+                                    const SizedBox(height: 8),
+                                    Row(children: [
+                                      const DriverIconTile(
+                                          Icons.location_on_outlined,
+                                          size: 34),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                          child: Text(details.destination)),
+                                    ]),
                                     if (originCoordinates
                                         case final coordinates?)
                                       TripNote('Départ · $coordinates'),
@@ -334,6 +371,20 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                       TripNote('Destination · $coordinates'),
                                   ]),
                             ),
+                            const SizedBox(height: driverSectionGap),
+                            Align(
+                                alignment: Alignment.centerLeft,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                      color: driverAccent,
+                                      borderRadius: BorderRadius.circular(20)),
+                                  child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
+                                      child: Text(tripContributionLabel(trip),
+                                          style: const TextStyle(
+                                              color: driverOnAccent))),
+                                )),
                             const SizedBox(height: driverSectionGap),
                             DriverCard(
                               child: Row(children: [
@@ -377,49 +428,31 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                               fontWeight: FontWeight.w800)),
                                     ]),
                                     const SizedBox(height: 9),
-                                    const Divider(
-                                        height: 1, color: driverOutline),
-                                    const SizedBox(height: 9),
-                                    Row(children: [
-                                      const Expanded(
-                                          child: TripNote(
-                                              'Contribution / passager')),
-                                      Text(tripContributionLabel(trip),
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w800)),
-                                    ]),
                                   ]),
                             ),
                             if (trip.isUpcoming(now)) ...[
                               const SizedBox(height: driverSectionGap),
-                              Row(children: [
-                                Expanded(
-                                    child: OutlinedButton(
+                              Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    OutlinedButton.icon(
                                         onPressed:
                                             _changingStatus ? null : _editTrip,
-                                        child: const Text('Modifier'))),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                    child: OutlinedButton(
+                                        icon: const Icon(Icons.edit_outlined),
+                                        label: const Text('Modifier')),
+                                    const SizedBox(height: 8),
+                                    OutlinedButton.icon(
+                                        style: OutlinedButton.styleFrom(
+                                            foregroundColor: driverError,
+                                            side: const BorderSide(
+                                                color: driverError)),
                                         onPressed: _changingStatus
                                             ? null
-                                            : () => _confirmStatusChange(
-                                                  context,
-                                                  action: 'Annuler le trajet',
-                                                  confirmation:
-                                                      'Confirmer l’annulation',
-                                                  dismissLabel:
-                                                      'Conserver le trajet',
-                                                  description:
-                                                      'Le trajet restera visible dans les trajets annulés.',
-                                                  changeStatus: ref
-                                                      .read(
-                                                          tripRepositoryProvider)
-                                                      .cancel,
-                                                ),
-                                        child:
-                                            const Text('Annuler le trajet'))),
-                              ]),
+                                            : () => _cancelTrip(context),
+                                        icon: const Icon(Icons.cancel_outlined),
+                                        label: const Text('Annuler le trajet')),
+                                  ]),
                             ],
                             if (trip.canStart(now)) ...[
                               const SizedBox(height: driverSectionGap),
@@ -450,40 +483,4 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
               )),
     );
   }
-}
-
-class _TripRoutePainter extends CustomPainter {
-  const _TripRoutePainter(this.progress);
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centerX = size.width / 2;
-    final start = Offset(centerX, 12);
-    final end = Offset(centerX, size.height - 12);
-    final pen = Paint()
-      ..color = driverAccent
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2;
-    final visibleEnd = start.dy + (end.dy - start.dy) * progress;
-    for (double y = start.dy + 9; y < visibleEnd - 6; y += 8) {
-      final dashEnd = (y + 4).clamp(y, visibleEnd - 6).toDouble();
-      canvas.drawLine(Offset(centerX, y), Offset(centerX, dashEnd), pen);
-    }
-    canvas.drawCircle(start, 5, Paint()..color = driverAccent);
-    if (progress >= 1) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: end, width: 14, height: 9),
-          const Radius.circular(4.5),
-        ),
-        Paint()..color = driverAccent,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TripRoutePainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
