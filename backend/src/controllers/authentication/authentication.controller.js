@@ -7,6 +7,7 @@ function publicUser(user) {
     firebaseUid: user.firebaseUid,
     fullName: user.fullName,
     email: user.email,
+    universityEmail: user.universityEmail || null,
     accountType: user.accountType,
     universityVerified: user.universityVerified === true,
     role: user.role || 'PASSENGER',
