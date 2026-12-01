@@ -16,6 +16,7 @@ import 'package:smartcar/features/trips/presentation/pages/active_trip_page.dart
 import 'package:smartcar/features/trips/presentation/pages/my_trips_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/publish_trip_page.dart';
 import 'package:smartcar/features/vehicles/data/api_vehicle_repository.dart';
+import 'package:smartcar/features/vehicles/domain/vehicle.dart';
 import 'package:smartcar/features/vehicles/presentation/vehicle_provider.dart';
 import 'package:smartcar/features/vehicles/presentation/vehicle_form_page.dart';
 import 'package:smartcar/features/vehicles/presentation/vehicle_images.dart';
@@ -90,6 +91,7 @@ void main() {
       },
     };
     var hasVehicle = true;
+    var submissionFails = true;
     var vehicleRequestFails = false;
     final vehicle = {
       'id': 'vehicle',
@@ -115,6 +117,10 @@ void main() {
               'licenseBack',
               'insurance'
             ]));
+        if (submissionFails) {
+          handler.reject(DioException(requestOptions: options));
+          return;
+        }
         hasVehicle = true;
         handler.resolve(Response(requestOptions: options, data: vehicle));
         return;
@@ -303,28 +309,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ajoutez tous les documents obligatoires avant l’envoi.'),
         findsOneWidget);
-    for (final label in [
-      'Carte grise recto',
-      'Carte grise verso',
-      'Permis de conduire recto',
-      'Permis de conduire verso',
-      'Attestation d’assurance'
-    ]) {
-      final type = find.text(label);
-      await tester.scrollUntilVisible(type, 150);
-      final card = find.ancestor(of: type, matching: find.byType(Card)).first;
-      final import = find.descendant(of: card, matching: find.text('Importer'));
+    for (final kind in VehicleDocumentKind.values
+        .where((kind) => kind.requiredForSubmission)) {
+      final panel = find.byKey(ValueKey(kind));
+      await tester.scrollUntilVisible(panel, 120);
+      final import = find.byTooltip('Importer · ${kind.label}');
       await tester.ensureVisible(import);
       await tester.tap(import);
       await tester.pumpAndSettle();
-      expect(find.descendant(of: card, matching: find.text('Document ajouté')),
+      expect(find.descendant(of: panel, matching: find.text('Document ajouté')),
           findsOneWidget);
     }
     await tester.tap(find.text('Envoyer pour validation'));
     await tester.pumpAndSettle();
-    expect(find.text('Dossier envoyé'), findsOneWidget);
-    await tester.tap(find.text('Continuer'));
+    expect(
+        find.text(
+            'Envoi impossible. Vos images sont conservées ici. Réessayez.'),
+        findsOneWidget);
+    expect(auth.activation, isNull);
+
+    submissionFails = false;
+    await tester.tap(find.text('Envoyer pour validation'));
     await tester.pumpAndSettle();
+    expect(find.text('Documents du véhicule'), findsNothing);
+    expect(find.text('Dossier envoyé pour validation.'), findsOneWidget);
     expect(auth.activation?['vehicleId'], 'vehicle');
     expect(find.byType(DriverHomePage), findsOneWidget);
     expect(tester.takeException(), isNull);
