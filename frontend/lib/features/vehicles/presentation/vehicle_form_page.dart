@@ -389,43 +389,22 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
               math.sin(_shake.value * math.pi * 4) * 6 * (1 - _shake.value), 0),
           child: child,
         ),
-        child: _Section(
+        child: Column(
           key: _information,
-          title: 'Informations du véhicule',
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final year = _field('Année', _year, year: true, hint: '2021');
-              final plate = _plate();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: _field('Marque *', _make, hint: 'Choisir')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _field('Modèle *', _model, hint: 'Clio 4')),
-                  ]),
-                  const SizedBox(height: 10),
-                  if (constraints.maxWidth >= 320)
-                    Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: year),
-                          const SizedBox(width: 10),
-                          Expanded(child: plate),
-                        ])
-                  else ...[
-                    year,
-                    const SizedBox(height: 10),
-                    plate,
-                  ],
-                  const SizedBox(height: 10),
-                  _field('Couleur *', _color),
-                  const SizedBox(height: 12),
-                  _places(),
-                ],
-              );
-            },
-          ),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _field('Marque *', _make, hint: 'Choisir'),
+            const SizedBox(height: 8),
+            _field('Modèle *', _model, hint: 'Clio 4'),
+            const SizedBox(height: 8),
+            _field('Année', _year, year: true, hint: '2021'),
+            const SizedBox(height: 8),
+            _plate(),
+            const SizedBox(height: 8),
+            _field('Couleur *', _color),
+            const SizedBox(height: 10),
+            _places(),
+          ],
         ),
       );
 
@@ -658,53 +637,24 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                                         crossAxisAlignment:
                                             CrossAxisAlignment.stretch,
                                         children: [
-                                          _reveal(
-                                              0,
-                                              Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
-                                                children: [
-                                                  _RoundButton(
-                                                    tooltip: 'Retour',
-                                                    icon: Icons.chevron_left,
-                                                    action: _busy
-                                                        ? null
-                                                        : () => Navigator.pop(
-                                                            context),
-                                                  ),
-                                                  Flexible(
-                                                      child: DecoratedBox(
-                                                    decoration: BoxDecoration(
-                                                      border: Border.all(
-                                                          color:
-                                                              driverHighlight),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              999),
-                                                    ),
-                                                    child: Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 10,
-                                                          vertical: 4),
-                                                      child: Text(
-                                                        widget.vehicle == null
-                                                            ? 'Nouveau'
-                                                            : 'Modification',
-                                                        style: const TextStyle(
-                                                            fontSize: 11,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .w600),
-                                                      ),
-                                                    ),
-                                                  )),
-                                                ],
-                                              )),
-                                          const SizedBox(height: 14),
-                                          _reveal(
-                                              1, DriverSectionHeader(title)),
+                                          Row(
+                                            children: [
+                                              _RoundButton(
+                                                tooltip: 'Retour',
+                                                icon: Icons.chevron_left,
+                                                action: _busy
+                                                    ? null
+                                                    : () =>
+                                                        Navigator.pop(context),
+                                              ),
+                                              Expanded(
+                                                  child: Center(
+                                                      child:
+                                                          DriverSectionHeader(
+                                                              title))),
+                                              const SizedBox(width: 44),
+                                            ],
+                                          ),
                                           if (widget.documentAccountCheck !=
                                               null) ...[
                                             const SizedBox(height: 8),
@@ -803,7 +753,7 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
 }
 
 class _Section extends StatelessWidget {
-  const _Section({super.key, required this.child, this.title});
+  const _Section({required this.child, this.title});
 
   final Widget child;
   final String? title;
