@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../authentication/presentation/providers/auth_provider.dart';
 import '../data/demo_vehicle_repository.dart';
 import '../domain/vehicle.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../shared/widgets/smartcar_logo.dart';
 import 'vehicle_form_page.dart';
 import 'vehicle_images.dart';
@@ -164,7 +165,7 @@ class _VehicleCard extends StatelessWidget {
         children: [
           if (onTap != null)
             SizedBox(
-              height: 126,
+              height: details.photo == null ? 82 : 112,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -174,7 +175,7 @@ class _VehicleCard extends StatelessWidget {
                         ? VehicleImagePreview(
                             bytes: details.photo!,
                             label: 'Photo du véhicule',
-                            fit: BoxFit.cover)
+                            fit: BoxFit.contain)
                         : const ColoredBox(
                             color: driverSurface,
                             child: Center(
@@ -242,8 +243,9 @@ class _VehicleVerificationBadge extends StatelessWidget {
         ),
       VehicleVerificationStatus.approved => (
           'Approuvé',
-          colors.primaryContainer,
-          colors.onPrimaryContainer
+          Color.alphaBlend(
+              AppColors.success.withValues(alpha: .18), Colors.white),
+          driverText
         ),
       VehicleVerificationStatus.rejected => (
           'Refusé',
@@ -476,7 +478,7 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
                           children: [
                             if (details.photo case final photo?) ...[
                               SizedBox(
-                                height: 180,
+                                height: 156,
                                 child: VehicleImagePreview(
                                   bytes: photo,
                                   label: 'Photo du véhicule',
