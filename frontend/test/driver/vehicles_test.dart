@@ -48,6 +48,7 @@ void main() {
     expect(find.text('En attente'), findsOneWidget);
     expect(find.text('Approuvé'), findsOneWidget);
     expect(find.text('Carte grise illisible'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Refusé'), 150);
     await tap(tester, find.text('Refusé'));
     expect(find.text('Validation du véhicule'), findsOneWidget);
     expect(find.text('Refusé'), findsOneWidget);
