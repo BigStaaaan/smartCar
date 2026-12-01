@@ -92,6 +92,9 @@ void main() {
     await tap(tester, find.text('Terminer'));
     await tap(tester, find.text('Renault Clio'));
     expect(find.text('4 places'), findsOneWidget);
+    expect(find.text('Capacité passagers'), findsOneWidget);
+    expect(find.text('Bleue'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tap(tester, find.text('Modifier'));
     await tester.enterText(find.byType(TextFormField).at(1), 'Captur');
     FocusManager.instance.primaryFocus?.unfocus();
