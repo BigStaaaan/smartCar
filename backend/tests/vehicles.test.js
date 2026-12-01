@@ -66,6 +66,26 @@ async function request(method, path = '', { token = driver, body } = {}) {
   };
 }
 
+test('exposes admin verification to the owner without accepting client decisions', async () => {
+  const repository = require('./support/memory-vehicles');
+  const { data: { id } } = await request('POST', '', { body: vehicleInput });
+  const path = '/' + id;
+  for (const status of ['PENDING', 'APPROVED', 'REJECTED']) {
+    repository.update(driver, id, { verificationStatus: status, rejectionReason: 'Photo illisible' });
+    const list = await request('GET');
+    expect(list.data[0].verificationStatus).toBe(status);
+    expect(list.data[0]).not.toHaveProperty('rejectionReason');
+    const detail = await request('GET', path);
+    expect(detail.data).toMatchObject({
+      verificationStatus: status,
+      rejectionReason: status === 'REJECTED' ? 'Photo illisible' : null,
+    });
+  }
+  expect((await request('GET', path, { token: other })).status).toBe(404);
+  expect((await request('PATCH', path, { body: { verificationStatus: 'APPROVED' } })).status).toBe(400);
+  expect((await request('PATCH', path, { body: { rejectionReason: 'Altéré' } })).status).toBe(400);
+});
+
 test('requires a valid Firebase bearer token', async () => {
   expect((await request('GET', '', { token: null })).status).toBe(401);
   expect((await request('POST', '', { token: 'bad', body: vehicleInput })).status)
@@ -161,7 +181,9 @@ test('keeps registration images out of lists and limits access to the owner', as
 
   const replacement = new FormData();
   replacement.set('registrationPhoto', new Blob([png], { type: 'image/png' }), 'replacement.png');
-  expect((await request('PATCH', path, { body: replacement })).status).toBe(200);
+  replacement.set('year', '');
+  expect(await request('PATCH', path, { body: replacement }))
+    .toMatchObject({ status: 200, data: { year: null, hasRegistrationPhoto: true } });
   expect(await request('PATCH', path, { body: { removeRegistrationPhoto: true } }))
     .toMatchObject({ status: 200, data: { registrationPhoto: null, hasRegistrationPhoto: false } });
 });

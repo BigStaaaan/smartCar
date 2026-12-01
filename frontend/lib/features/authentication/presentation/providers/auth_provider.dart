@@ -65,11 +65,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return AuthUser(
       id: (profile['firebaseUid'] ?? profile['id'] ?? '').toString(),
       email: (profile['email'] ?? fallbackEmail).toString(),
-      displayName: profile['fullName']?.toString(),
+      displayName:
+          profile['fullName']?.toString() ?? _firebaseAuth.currentUser?.displayName,
       photoUrl: (profile['profilePhotoUrl'] ??
-              profile['photoUrl'] ??
-              profile['profile_photo_url'])
-          ?.toString(),
+                  profile['photoUrl'] ??
+                  profile['profile_photo_url'])
+              ?.toString() ??
+          _firebaseAuth.currentUser?.photoURL,
       isVerifiedStudent: profile['universityVerified'] == true,
       isUniversityVerified: profile['universityVerified'] == true,
       role: (profile['role'] ?? 'PASSENGER').toString().toUpperCase(),
@@ -174,6 +176,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         id: user.uid,
         email: user.email ?? email,
         displayName: user.displayName,
+        photoUrl: user.photoURL,
         isVerifiedStudent: true,
       );
 
@@ -234,6 +237,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         id: user.uid,
         email: user.email ?? '',
         displayName: user.displayName,
+        photoUrl: user.photoURL,
         isVerifiedStudent: true,
       );
 

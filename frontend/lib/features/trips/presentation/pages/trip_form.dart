@@ -10,6 +10,7 @@ import '../../../vehicles/presentation/vehicles_page.dart';
 import '../../domain/entities/publish_trip.dart';
 import '../../domain/entities/trip.dart';
 import '../providers/trip_provider.dart';
+import '../trip_api_error.dart';
 import '../widgets/trip_publish_confirmation.dart';
 import '../widgets/trip_publish_controls.dart';
 
@@ -220,16 +221,19 @@ class _TripFormState extends ConsumerState<TripForm>
         updatedTrip = await repository.update(tripToEdit.id, details);
       } else {
         await repository.publish(details);
+        if (mounted) ref.invalidate(myTripsProvider);
         if (mounted) {
           _drift.stop();
           setState(() => _published = true);
         }
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
-        setState(() => _error = tripToEdit == null
-            ? 'Publication impossible. Réessayez.'
-            : 'Modification impossible. Réessayez.');
+        setState(() => _error = tripApiErrorMessage(
+            error,
+            tripToEdit == null
+                ? 'Publication impossible. Réessayez.'
+                : 'Modification impossible. Réessayez.'));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -385,13 +389,12 @@ class _TripFormState extends ConsumerState<TripForm>
     return DriverCard(
       child: Row(children: [
         const Expanded(child: Text('Aucun véhicule disponible')),
-        if (widget.isPreview)
-          TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const VehiclesPage(isDemo: true),
-            )),
-            child: const Text('Ajouter'),
-          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => VehiclesPage(isDemo: widget.isPreview),
+          )),
+          child: const Text('Ajouter'),
+        ),
       ]),
     );
   }

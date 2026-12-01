@@ -40,7 +40,7 @@ async function storeImage(bytes, keys) {
 async function serialize(vehicle, includeRegistration = true) {
   const {
     id, make, model, color, year, registrationNumber, passengerCapacity,
-    photoKey, registrationPhotoKey,
+    photoKey, registrationPhotoKey, verificationStatus, rejectionReason,
   } = vehicle;
   const [photo, registrationPhoto] = await Promise.all([
     photoKey ? readFile(imagePath(photoKey)) : null,
@@ -48,6 +48,7 @@ async function serialize(vehicle, includeRegistration = true) {
   ]);
   return {
     id, make, model, color, year, registrationNumber, passengerCapacity,
+    verificationStatus, rejectionReason,
     photo, registrationPhoto, hasRegistrationPhoto: Boolean(registrationPhotoKey),
   };
 }
