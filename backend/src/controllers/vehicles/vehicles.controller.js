@@ -67,7 +67,9 @@ async function sendDocument(req, res, ownerUid) {
     .send(document);
 }
 
-const ownerDocument = (req, res) => sendDocument(req, res, req.user.uid);
+const ownerDocument = (req, res) => req.user?.uid
+  ? sendDocument(req, res, req.user.uid)
+  : notFound(res);
 const adminDocument = (req, res) => sendDocument(req, res);
 
 module.exports = { list, get, create, update, remove, ownerDocument, adminDocument };
