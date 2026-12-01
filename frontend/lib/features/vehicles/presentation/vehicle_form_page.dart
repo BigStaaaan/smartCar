@@ -153,7 +153,13 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
         ));
         if (!mounted) return;
         setState(() => _saving = false);
-        if (saved != null && accountCheck()) Navigator.pop(context, saved);
+        if (saved != null && accountCheck()) {
+          final messenger = ScaffoldMessenger.of(context);
+          Navigator.pop(context, saved);
+          messenger.showSnackBar(const SnackBar(
+            content: Text('Dossier envoyé pour validation.'),
+          ));
+        }
         return;
       }
       final saved = await ref
