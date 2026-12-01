@@ -158,8 +158,14 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
                 tooltip: 'Caméra · ${kind.label}',
                 visualDensity: VisualDensity.compact,
                 onPressed: _busy ? null : () => _pick(kind, ImageSource.camera),
-                icon: const Icon(Icons.photo_camera_outlined,
-                    color: driverAccent, size: 20),
+                icon: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.photo_camera_outlined,
+                        color: driverAccent, size: 18),
+                    Text('Caméra', style: TextStyle(fontSize: 10))
+                  ],
+                ),
               ),
               IconButton(
                 tooltip: bytes == null
@@ -168,8 +174,15 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
                 visualDensity: VisualDensity.compact,
                 onPressed:
                     _busy ? null : () => _pick(kind, ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined,
-                    color: driverAccent, size: 20),
+                icon: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.photo_library_outlined,
+                        color: driverAccent, size: 18),
+                    Text(bytes == null ? 'Importer' : 'Remplacer',
+                        style: const TextStyle(fontSize: 10))
+                  ],
+                ),
               ),
               if (bytes != null)
                 IconButton(
