@@ -103,12 +103,31 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(kind.label, style: Theme.of(context).textTheme.titleMedium),
-          Text(bytes != null
-              ? 'Document ajouté'
-              : kind.requiredForSubmission
-                  ? 'Obligatoire'
-                  : 'Si applicable'),
+          Row(
+            children: [
+              DriverIconTile(bytes == null
+                  ? Icons.description_outlined
+                  : Icons.task_alt_rounded),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(kind.label,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      bytes != null
+                          ? 'Document ajouté'
+                          : kind.requiredForSubmission
+                              ? 'Obligatoire'
+                              : 'Si applicable',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           if (_picking == kind) const LinearProgressIndicator(),
           if (bytes != null) ...[
             const SizedBox(height: 8),
@@ -171,8 +190,16 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
                   ]
                 else
                   const DriverCard(
-                    child: Text(
-                        'Votre dossier a été transmis pour validation administrative.'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DriverIconTile(Icons.mark_email_read_outlined,
+                            size: 48),
+                        SizedBox(height: 16),
+                        Text(
+                            'Votre dossier a été transmis pour validation administrative.'),
+                      ],
+                    ),
                   ),
               ],
             ),
