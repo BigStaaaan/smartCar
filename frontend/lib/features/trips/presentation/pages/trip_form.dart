@@ -639,117 +639,105 @@ class _TripFormState extends ConsumerState<TripForm>
         child: _published
             ? TripPublishConfirmation(
                 isPreview: widget.isPreview, onDone: _finish)
-            : Stack(fit: StackFit.expand, children: [
-                Positioned(
-                    top: -70, right: -60, child: _halo(driverHighlight, 0)),
-                Positioned(
-                    bottom: 60, left: -80, child: _halo(driverOutline, .22)),
-                Form(
-                  key: _form,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                        driverPageMargin, 24, driverPageMargin, 32),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _reveal(
-                              0,
-                              Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                        child: Row(children: [
-                                      if (Navigator.canPop(context)) ...[
-                                        TripCircleButton(
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                    child: Stack(fit: StackFit.expand, children: [
+                  Positioned(
+                      top: -70, right: -60, child: _halo(driverHighlight, 0)),
+                  Positioned(
+                      bottom: 60, left: -80, child: _halo(driverOutline, .22)),
+                  Form(
+                    key: _form,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                          driverPageMargin, 24, driverPageMargin, 32),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                SizedBox(
+                                  width: 44,
+                                  child: Navigator.canPop(context)
+                                      ? TripCircleButton(
                                           tooltip: 'Retour',
                                           onPressed: _saving
                                               ? null
                                               : () =>
                                                   Navigator.maybePop(context),
                                           child: const Icon(Icons.chevron_left),
-                                        ),
-                                        const SizedBox(width: 8),
-                                      ],
-                                      Flexible(
-                                          child: TripNote(widget.isPreview
-                                              ? 'Aperçu local'
-                                              : 'Publication')),
-                                    ])),
-                                    const SizedBox(width: 8),
-                                    TripPill(
-                                        editing ? 'Modification' : 'Brouillon'),
-                                  ])),
-                          const SizedBox(height: 12),
-                          _reveal(
-                              1,
-                              Text(
+                                        )
+                                      : null,
+                                ),
+                                Expanded(
+                                    child: Center(
+                                        child: DriverSectionHeader(
                                   editing
                                       ? 'Modifier le trajet'
-                                      : 'Où tu vas ?',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge
-                                      ?.copyWith(
-                                        fontSize: 30,
-                                        height: 1,
-                                        letterSpacing: -1.2,
-                                      ))),
-                          const SizedBox(height: 14),
-                          _reveal(2, _routeCard()),
-                          const SizedBox(height: 6),
-                          const SizedBox(height: 12),
-                          _reveal(
-                            3,
-                            DriverCard(
-                              padding: 12,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _dayControl(),
-                                  const SizedBox(height: 4),
-                                  _timeControl(),
-                                ],
+                                      : 'Publier un trajet',
+                                ))),
+                                const SizedBox(width: 44),
+                              ],
+                            ),
+                            if (widget.isPreview)
+                              const Center(child: TripNote('Aperçu local')),
+                            const SizedBox(height: 12),
+                            _reveal(2, _routeCard()),
+                            const SizedBox(height: 6),
+                            const SizedBox(height: 12),
+                            _reveal(
+                              3,
+                              DriverCard(
+                                padding: 12,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _dayControl(),
+                                    const SizedBox(height: 4),
+                                    _timeControl(),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          _reveal(5, _seatControl(capacity, seats)),
-                          const SizedBox(height: 18),
-                          _reveal(6, _contributionControl(seats)),
-                          const SizedBox(height: 12),
-                          _reveal(6, _vehicleCard(vehicles, selected)),
-                          if (_error case final error?) ...[
-                            const SizedBox(height: 10),
-                            Text(error,
-                                style: const TextStyle(color: driverError)),
-                          ],
-                          const SizedBox(height: 12),
-                          _reveal(
-                              7,
-                              TripPress(
-                                child: FilledButton(
-                                  onPressed: _saving ? null : _saveTrip,
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(
-                                        driverActionHeight),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 14, horizontal: 16),
-                                  ),
-                                  child: Text(
-                                      editing
-                                          ? (_saving
-                                              ? 'Enregistrement…'
-                                              : 'Enregistrer les modifications')
-                                          : (_saving
-                                              ? 'Publication…'
-                                              : 'Publier le trajet'),
-                                      style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700)),
-                                ),
-                              )),
-                        ]),
+                            const SizedBox(height: 12),
+                            _reveal(5, _seatControl(capacity, seats)),
+                            const SizedBox(height: 18),
+                            _reveal(6, _contributionControl(seats)),
+                            const SizedBox(height: 12),
+                            _reveal(6, _vehicleCard(vehicles, selected)),
+                            if (_error case final error?) ...[
+                              const SizedBox(height: 10),
+                              Text(error,
+                                  style: const TextStyle(color: driverError)),
+                            ],
+                            const SizedBox(height: 12),
+                          ]),
+                    ),
+                  ),
+                ])),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      driverPageMargin, 6, driverPageMargin, 10),
+                  child: TripPress(
+                    child: FilledButton(
+                      onPressed: _saving ? null : _saveTrip,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(driverActionHeight),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 14, horizontal: 16),
+                      ),
+                      child: Text(
+                          editing
+                              ? (_saving
+                                  ? 'Enregistrement…'
+                                  : 'Enregistrer les modifications')
+                              : (_saving
+                                  ? 'Publication…'
+                                  : 'Publier le trajet'),
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
+                    ),
                   ),
                 ),
               ]),
