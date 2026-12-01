@@ -173,31 +173,34 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                 children: [
                   Row(
                     children: [
-                      if (Navigator.canPop(context))
-                        BackButton(color: driverText),
+                      SizedBox(
+                          width: 42,
+                          child: Navigator.canPop(context)
+                              ? const BackButton(color: driverText)
+                              : null),
                       Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: const DriverSectionHeader('Demandes'),
-                          ),
-                        ),
-                      ),
-                      if (widget.repository != null &&
-                          !_loading &&
-                          !_loadFailed)
-                        _RequestBadge(_pending.isEmpty
-                            ? 'Tout est traité'
-                            : '${_pending.length} à traiter'),
+                          child: Center(
+                              child: DriverSectionHeader(
+                        widget.repository != null &&
+                                !_loading &&
+                                !_loadFailed &&
+                                _pending.isNotEmpty
+                            ? 'Demandes (${_pending.length})'
+                            : 'Demandes',
+                      ))),
+                      const SizedBox(width: 42),
                     ],
                   ),
                   if (widget.isPreview)
                     const Text('Aperçu local · données de démonstration'),
                   const SizedBox(height: 6),
                   if (_pending.isNotEmpty)
-                    Text('Glisse à droite pour accepter, à gauche pour refuser',
-                        style: Theme.of(context).textTheme.bodySmall),
+                    const DriverCard(
+                      color: driverHighlight,
+                      padding: 12,
+                      child: Text(
+                          'Glisse à droite pour accepter, à gauche pour refuser'),
+                    ),
                   const SizedBox(height: 18),
                   if (widget.repository == null)
                     const DriverCard(
@@ -217,15 +220,6 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                         onPressed: _processing ? null : _showDetails,
                         child: const Text('Voir les détails'),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Expanded(child: _actionButton(accept: false)),
-                        const SizedBox(width: 12),
-                        Expanded(child: _actionButton(accept: true)),
-                      ],
                     ),
                   ],
                   if (_message case final message?) ...[
@@ -345,7 +339,14 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                       duration: reduced ? Duration.zero : _exitDuration,
                       opacity: _leaving ? 0 : 1,
                       child: _RequestCard(
-                          request: _pending.first, offset: _offset),
+                        request: _pending.first,
+                        offset: _offset,
+                        actions: Row(children: [
+                          Expanded(child: _actionButton(accept: false)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _actionButton(accept: true)),
+                        ]),
+                      ),
                     ),
                   ),
                 ),
@@ -409,7 +410,10 @@ class _RequestCard extends StatelessWidget {
   const _RequestCard(
       {required this.request,
       required this.offset,
-      this.showFullDetails = false});
+      this.showFullDetails = false,
+      this.actions});
+
+  final Widget? actions;
 
   final DriverReservationRequest request;
   final double offset;
@@ -435,22 +439,28 @@ class _RequestCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DriverAvatar(
-                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                  photoUrl: request.photoUrl,
-                  size: 64,
-                  fontSize: 24,
-                  background: AppColors.primaryFixed,
+                Row(
+                  children: [
+                    DriverAvatar(
+                      name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                      photoUrl: request.photoUrl,
+                      size: 48,
+                      background: driverHighlight,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name,
+                            style: Theme.of(context).textTheme.titleMedium),
+                        if (rating != null)
+                          Text(rating.toStringAsFixed(1).replaceAll('.', ','),
+                              style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    )),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                Text(name,
-                    maxLines: showFullDetails ? null : 2,
-                    overflow: showFullDetails ? null : TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge),
-                if (rating != null)
-                  Text('★ ${rating.toStringAsFixed(1).replaceAll('.', ',')}',
-                      style: Theme.of(context).textTheme.bodySmall),
                 const Divider(height: 32),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,6 +495,10 @@ class _RequestCard extends StatelessWidget {
                   const SizedBox(height: 16),
                   const _RequestBadge('Compte universitaire vérifié',
                       verified: true),
+                ],
+                if (actions case final buttons?) ...[
+                  const SizedBox(height: 12),
+                  buttons,
                 ],
               ],
             ),
