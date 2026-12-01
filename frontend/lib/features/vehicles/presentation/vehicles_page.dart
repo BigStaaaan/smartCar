@@ -24,21 +24,7 @@ class VehiclesPage extends ConsumerWidget {
       data: driverTheme(),
       child: Builder(
         builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SmartCarLogo(
-                  variant: SmartCarLogoVariant.iconOnly,
-                  symbolSize: 28,
-                ),
-                SizedBox(width: 8),
-                Flexible(
-                    child: Text('Mode Driver',
-                        maxLines: 1, overflow: TextOverflow.ellipsis)),
-              ],
-            ),
-          ),
+          appBar: AppBar(title: const Text('Mes véhicules')),
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -46,19 +32,12 @@ class VehiclesPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(driverPageMargin, 16,
-                          driverPageMargin, driverSectionGap),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Mes véhicules',
-                              style: Theme.of(context).textTheme.displaySmall),
-                          if (showDemoLabel)
-                            const Text('Démonstration · données temporaires'),
-                        ],
+                    if (showDemoLabel)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(
+                            driverPageMargin, 0, driverPageMargin, 12),
+                        child: Text('Démonstration · données temporaires'),
                       ),
-                    ),
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: MediaQuery.disableAnimationsOf(context)
@@ -91,7 +70,7 @@ class VehiclesPage extends ConsumerWidget {
                               : ListView.separated(
                                   key: const ValueKey('vehicles'),
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 20),
+                                      horizontal: driverPageMargin),
                                   itemCount: items.length,
                                   separatorBuilder: (context, index) =>
                                       const SizedBox(height: 12),
@@ -171,29 +150,27 @@ class _VehicleCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           onTap: onTap,
           leading: switch (onTap == null ? null : vehicle.details.photo) {
             final photo? => SizedBox.square(
-                dimension: 48,
+                dimension: 56,
                 child: VehicleImagePreview(
                   bytes: photo,
                   label: 'Photo du véhicule',
                   fit: BoxFit.cover,
                 ),
               ),
-            null => const CircleAvatar(
-                backgroundColor: driverHighlight,
-                foregroundColor: driverText,
-                child: Icon(Icons.directions_car_outlined),
-              ),
+            null =>
+              const DriverIconTile(Icons.directions_car_outlined, size: 56),
           },
-          title:
-              Text(vehicle.name, style: Theme.of(context).textTheme.titleLarge),
+          title: Text(vehicle.name,
+              style: Theme.of(context).textTheme.titleMedium),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(vehicle.details.registrationNumber),
+              Text(vehicle.details.registrationNumber,
+                  style: Theme.of(context).textTheme.labelLarge),
               if (onTap != null && vehicle.verificationStatus != null) ...[
                 const SizedBox(height: 6),
                 _VehicleVerificationBadge(status: vehicle.verificationStatus!),
