@@ -48,8 +48,7 @@ class ActiveTripPage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: driverSectionGap),
-                    Text('Trajet en cours',
-                        style: Theme.of(context).textTheme.titleLarge),
+                    const DriverSectionHeader('Trajet en cours'),
                     const SizedBox(height: driverSectionGap),
                     DriverCard(
                       child: Column(
