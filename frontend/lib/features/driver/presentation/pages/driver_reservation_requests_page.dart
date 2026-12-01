@@ -282,6 +282,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const DriverIconTile(Icons.cloud_off_outlined, size: 48),
+          const SizedBox(height: 12),
           const Text('Demandes indisponibles'),
           TextButton(onPressed: _load, child: const Text('Réessayer')),
         ],
@@ -290,6 +292,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        const DriverIconTile(Icons.inbox_outlined, size: 48),
+        const SizedBox(height: 12),
         Text('Tout est traité',
             style: Theme.of(context).textTheme.headlineLarge),
         const SizedBox(height: 12),
@@ -370,10 +374,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
         tooltip: accept ? 'Accepter la demande' : 'Refuser la demande',
         style: IconButton.styleFrom(
           fixedSize: const Size.square(58),
-          backgroundColor:
-              accept ? AppColors.secondary : AppColors.surfaceContainerLowest,
-          foregroundColor: accept ? driverOnAccent : driverText,
-          side: BorderSide(color: accept ? AppColors.secondary : driverOutline),
+          backgroundColor: accept ? driverAccent : AppColors.errorContainer,
+          foregroundColor: accept ? driverOnAccent : AppColors.onErrorContainer,
         ),
         icon: Icon(accept ? Icons.check : Icons.close, size: 23),
       );
