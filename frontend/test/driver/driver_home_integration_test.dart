@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +17,8 @@ import 'package:smartcar/features/trips/presentation/pages/my_trips_page.dart';
 import 'package:smartcar/features/trips/presentation/pages/publish_trip_page.dart';
 import 'package:smartcar/features/vehicles/data/api_vehicle_repository.dart';
 import 'package:smartcar/features/vehicles/presentation/vehicle_provider.dart';
+import 'package:smartcar/features/vehicles/presentation/vehicle_form_page.dart';
+import 'package:smartcar/features/vehicles/presentation/vehicle_images.dart';
 import 'package:smartcar/features/vehicles/presentation/vehicles_page.dart';
 
 class TestAuthNotifier extends AuthNotifier {
@@ -85,9 +89,38 @@ void main() {
         'seats': 2,
       },
     };
+    var hasVehicle = true;
+    var vehicleRequestFails = false;
+    final vehicle = {
+      'id': 'vehicle',
+      'make': 'Renault',
+      'model': 'Clio',
+      'color': 'Blanche',
+      'registrationNumber': '12345 | A | 1',
+      'passengerCapacity': 4,
+      'verificationStatus': 'APPROVED',
+    };
     dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      if (options.path == '/vehicles' && vehicleRequestFails) {
+        handler.reject(DioException(requestOptions: options));
+        return;
+      }
+      if (options.path == '/vehicles' && options.method == 'POST') {
+        expect(
+            (options.data as FormData).files.map((entry) => entry.key),
+            unorderedEquals([
+              'registrationFront',
+              'registrationBack',
+              'licenseFront',
+              'licenseBack',
+              'insurance'
+            ]));
+        hasVehicle = true;
+        handler.resolve(Response(requestOptions: options, data: vehicle));
+        return;
+      }
       final data = switch (options.path) {
-        '/vehicles' => <dynamic>[],
+        '/vehicles' => hasVehicle ? [vehicle] : <dynamic>[],
         '/trips' => [activeTrip],
         '/trips/active-trip' => activeTrip,
         '/trips/active-trip/complete' => activeTrip..['status'] = 'completed',
@@ -98,6 +131,9 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         authProvider.overrideWith((ref) => auth),
+        vehicleImagePickerProvider.overrideWithValue(
+            (source, {required maxDimension}) async => base64Decode(
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jFFcAAAAASUVORK5CYII=')),
         driverApiDioProvider.overrideWithValue(dio),
         tripRepositoryProvider.overrideWithValue(
           ApiTripRepository(dio, () async => 'test-token'),
@@ -131,13 +167,13 @@ void main() {
     expect(find.text('Salam, Salma Test'), findsOneWidget);
     expect(find.text('Gare Marrakech'), findsNothing);
 
-    final vehicleCount = find.text('0 véhicules');
+    final vehicleCount = find.text('1 véhicule');
     await tester.ensureVisible(vehicleCount);
     await tester.tap(vehicleCount);
     await tester.pumpAndSettle();
     expect(find.byType(VehiclesPage), findsOneWidget);
     expect(find.text('Dacia Logan'), findsNothing);
-    expect(find.text('Aucun véhicule'), findsOneWidget);
+    expect(find.text('Renault Clio'), findsOneWidget);
     expect(find.text('Démonstration · données temporaires'), findsNothing);
     Navigator.of(tester.element(find.byType(VehiclesPage))).pop();
     await tester.pumpAndSettle();
@@ -227,19 +263,68 @@ void main() {
     expect(find.text('Find a campus ride'), findsOneWidget);
     expect(find.byType(DriverHomePage), findsNothing);
     auth.requireActivation();
+    vehicleRequestFails = true;
     await tester.pumpAndSettle();
     await switchMode('Switch to Driver Mode');
-    expect(find.text('Activate Driver Mode'), findsOneWidget);
-    final fields = find.byType(TextFormField);
-    for (final (index, value)
-        in ['PERMIS-TEST', 'Dacia', 'Logan', '12345 A 1', '4'].indexed) {
-      final field = fields.at(index);
+    expect(find.byType(VehicleFormPage), findsNothing);
+    expect(auth.activation, isNull);
+
+    vehicleRequestFails = false;
+    await switchMode('Switch to Driver Mode');
+    expect(auth.activation?['vehicleId'], 'vehicle');
+    expect(find.byType(DriverHomePage), findsOneWidget);
+
+    await switchMode('Switch to Passenger Mode');
+    auth.requireActivation();
+    auth.activation = null;
+    hasVehicle = false;
+    await tester.pumpAndSettle();
+    await switchMode('Switch to Driver Mode');
+    expect(find.byType(VehicleFormPage), findsOneWidget);
+    expect(auth.activation, isNull);
+    for (final (index, value) in ['Renault', 'Clio', '2021', 'Bleue'].indexed) {
+      final field = find.byType(TextFormField).at(index);
       await tester.ensureVisible(field);
       await tester.enterText(field, value);
     }
-    await tester.tap(find.text('Activate'));
+    await tester.enterText(find.byKey(const ValueKey('Numéro')), '12345');
+    await tester.tap(find.byKey(const ValueKey('plate-letter')));
     await tester.pumpAndSettle();
-    expect(auth.activation?['availableSeats'], 4);
+    await tester.tap(find.text('ب').last);
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.enterText(find.byKey(const ValueKey('Code province')), '33');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer vers les documents'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Envoyer pour validation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajoutez tous les documents obligatoires avant l’envoi.'),
+        findsOneWidget);
+    for (final label in [
+      'Carte grise recto',
+      'Carte grise verso',
+      'Permis de conduire recto',
+      'Permis de conduire verso',
+      'Attestation d’assurance'
+    ]) {
+      final type = find.text(label);
+      await tester.scrollUntilVisible(type, 150);
+      final card = find.ancestor(of: type, matching: find.byType(Card)).first;
+      final import = find.descendant(of: card, matching: find.text('Importer'));
+      await tester.ensureVisible(import);
+      await tester.tap(import);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: card, matching: find.text('Document ajouté')),
+          findsOneWidget);
+    }
+    await tester.tap(find.text('Envoyer pour validation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dossier envoyé'), findsOneWidget);
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    expect(auth.activation?['vehicleId'], 'vehicle');
     expect(find.byType(DriverHomePage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
