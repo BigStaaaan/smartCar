@@ -1,6 +1,7 @@
 class AuthUser {
   final String id;
   final String email;
+  final String? universityEmail;
   final String? displayName;
   final String? photoUrl;
   final bool isVerifiedStudent;
@@ -14,6 +15,7 @@ class AuthUser {
   const AuthUser({
     required this.id,
     required this.email,
+    this.universityEmail,
     this.displayName,
     this.photoUrl,
     this.isVerifiedStudent = false,

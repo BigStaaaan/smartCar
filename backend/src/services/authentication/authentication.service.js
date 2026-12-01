@@ -249,8 +249,29 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   return user;
 }
 
-function getProfile(decodedToken) {
-  return User.findOne({ where: { firebaseUid: decodedToken.uid } });
+async function getProfile(decodedToken) {
+  const user = await User.findOne({ where: { firebaseUid: decodedToken.uid } });
+  if (!user) return null;
+  try {
+    const rows = await sequelize.query(
+      'SELECT profile_photo_storage_path FROM university_verification_requests WHERE user_id = :userId AND profile_photo_storage_path IS NOT NULL ORDER BY created_at DESC LIMIT 1',
+      {
+        replacements: { userId: user.id },
+        type: sequelize.QueryTypes.SELECT,
+      },
+    );
+    if (rows.length > 0 && rows[0].profile_photo_storage_path) {
+      const filePath = rows[0].profile_photo_storage_path;
+      if (fs.existsSync(filePath)) {
+        const ext = path.extname(filePath).toLowerCase() === '.png'
+            ? 'image/png'
+            : 'image/jpeg';
+        const base64 = fs.readFileSync(filePath).toString('base64');
+        user.profilePhotoUrl = `data:${ext};base64,${base64}`;
+      }
+    }
+  } catch (_) {}
+  return user;
 }
 
 async function verifyUniversity(decodedToken) {

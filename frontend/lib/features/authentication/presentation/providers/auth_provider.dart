@@ -65,8 +65,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return AuthUser(
       id: (profile['firebaseUid'] ?? profile['id'] ?? '').toString(),
       email: (profile['email'] ?? fallbackEmail).toString(),
-      displayName: profile['fullName']?.toString() ?? _firebaseAuth.currentUser?.displayName,
-      photoUrl: _firebaseAuth.currentUser?.photoURL,
+      universityEmail: profile['universityEmail']?.toString(),
+      displayName:
+          profile['fullName']?.toString() ?? _firebaseAuth.currentUser?.displayName,
+      photoUrl: (profile['profilePhotoUrl'] ??
+                  profile['photoUrl'] ??
+                  profile['profile_photo_url'])
+              ?.toString() ??
+          _firebaseAuth.currentUser?.photoURL,
       isVerifiedStudent: profile['universityVerified'] == true,
       isUniversityVerified: profile['universityVerified'] == true,
       role: (profile['role'] ?? 'PASSENGER').toString().toUpperCase(),
