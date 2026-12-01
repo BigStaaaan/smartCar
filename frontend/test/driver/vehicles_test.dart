@@ -99,8 +99,11 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'Captur');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
+    await tap(tester, find.byType(DropdownButton<int>));
+    await tap(tester, find.text('5 places').last);
     await tap(tester, find.text('Enregistrer'));
     await tap(tester, find.text('Terminer'));
+    expect((await repository.list()).single.details.passengerCapacity, 5);
     expect(find.text('Renault Captur'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
