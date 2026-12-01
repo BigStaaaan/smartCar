@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -659,65 +658,63 @@ class _BottomBar extends StatelessWidget {
   final VoidCallback? onRequests;
 
   @override
-  Widget build(BuildContext context) => Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Container(
-                height: 62,
-                decoration: BoxDecoration(
-                  color: driverFrostedSurface.withValues(alpha: .85),
-                  border:
-                      Border.all(color: driverOutline.withValues(alpha: .80)),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  children: [
-                    _BarItem(
-                        icon: Icons.home_outlined,
-                        label: 'Accueil',
-                        onTap: onHome,
-                        selected: true),
-                    _BarItem(
-                        icon: Icons.alt_route_outlined,
-                        label: 'Trajets',
-                        onTap: onTrips),
-                    const Spacer(),
-                    if (onRequests != null)
-                      _BarItem(
-                          icon: Icons.inbox_outlined,
-                          label: 'Demandes',
-                          onTap: onRequests),
-                    _BarItem(
-                        icon: onVehicles == null
-                            ? Icons.person_outline
-                            : Icons.directions_car_outlined,
-                        label: onVehicles == null ? 'Profil' : 'Véhicules',
-                        onTap: onVehicles ?? onProfile),
-                  ],
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 3,
+        shadowColor: driverAccent.withValues(alpha: .16),
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: driverOutline),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            children: [
+              _BarItem(
+                  icon: Icons.home_rounded,
+                  label: 'Accueil',
+                  onTap: onHome,
+                  selected: true),
+              _BarItem(
+                  icon: Icons.alt_route_outlined,
+                  label: 'Trajets',
+                  onTap: onTrips),
+              Expanded(
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: onPublish == null ? null : driverActionGradient,
+                      color: onPublish == null ? driverHighlight : null,
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      onPressed: onPublish,
+                      tooltip: 'Publier un trajet',
+                      color: driverOnAccent,
+                      disabledColor: driverText.withValues(alpha: .55),
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 34),
-            child: IconButton(
-              onPressed: onPublish,
-              tooltip: 'Publier un trajet',
-              style: IconButton.styleFrom(
-                fixedSize: const Size.square(46),
-                backgroundColor: driverAccent,
-                disabledBackgroundColor: driverAccent,
-                foregroundColor: driverOnAccent,
-                disabledForegroundColor: driverSurface.withValues(alpha: .72),
+              if (onRequests != null)
+                _BarItem(
+                    icon: Icons.inbox_outlined,
+                    label: 'Demandes',
+                    onTap: onRequests)
+              else
+                const Spacer(),
+              _BarItem(
+                icon: onVehicles == null
+                    ? Icons.person_outline
+                    : Icons.directions_car_outlined,
+                label: onVehicles == null ? 'Profil' : 'Véhicules',
+                onTap: onVehicles ?? onProfile,
               ),
-              icon: const Icon(Icons.add),
-            ),
+            ],
           ),
-        ],
+        ),
       );
 }
 
@@ -739,35 +736,33 @@ class _BarItem extends StatelessWidget {
           selected: selected,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(30),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon,
-                    size: 20,
-                    color: selected
-                        ? driverText
-                        : driverText.withValues(alpha: .55)),
-                const SizedBox(height: 2),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label,
-                        maxLines: 1,
-                        style: Theme.of(context).textTheme.labelSmall),
+            borderRadius: BorderRadius.circular(14),
+            child: Ink(
+              height: 52,
+              decoration: BoxDecoration(
+                color: selected ? driverHighlight : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon,
+                      size: 21, color: selected ? driverAccent : driverText),
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label,
+                          maxLines: 1,
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: selected ? driverAccent : driverText,
+                                  )),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 450),
-                  width: selected ? 16 : 0,
-                  height: 3,
-                  decoration: BoxDecoration(
-                      color: driverHighlight,
-                      borderRadius: BorderRadius.circular(3)),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
