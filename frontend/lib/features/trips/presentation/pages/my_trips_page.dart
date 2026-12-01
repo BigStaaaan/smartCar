@@ -17,11 +17,13 @@ class MyTripsPage extends ConsumerStatefulWidget {
   const MyTripsPage({
     super.key,
     this.isPreview = false,
+    this.showHistory = false,
     this.onPublish,
     this.coordinateLabels,
   });
 
   final bool isPreview;
+  final bool showHistory;
   final Future<void> Function(BuildContext context)? onPublish;
   final ({String? origin, String? destination}) Function(Trip trip)?
       coordinateLabels;
@@ -31,7 +33,8 @@ class MyTripsPage extends ConsumerStatefulWidget {
 }
 
 class _MyTripsPageState extends ConsumerState<MyTripsPage> {
-  _TripFilter _filter = _TripFilter.upcoming;
+  late _TripFilter _filter =
+      widget.showHistory ? _TripFilter.past : _TripFilter.upcoming;
 
   List<Trip> _visibleTrips(List<Trip> trips, DateTime now) {
     final matching = trips
@@ -53,7 +56,6 @@ class _MyTripsPageState extends ConsumerState<MyTripsPage> {
     await widget.onPublish?.call(context);
     if (!mounted) return;
     setState(() => _filter = _TripFilter.upcoming);
-    ref.invalidate(myTripsProvider);
   }
 
   void _openDetails(BuildContext context, Trip trip) {

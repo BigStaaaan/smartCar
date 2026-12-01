@@ -19,6 +19,13 @@ class DriverDashboardPage extends StatefulWidget {
     this.onVehicles,
     this.onRequests,
     this.tripOverview,
+    this.showLocalData = false,
+    this.vehicleCount,
+    this.vehiclesLoading = false,
+    this.onRetryVehicles,
+    this.tripsLoading = false,
+    this.onRetryTrips,
+    this.driverName = _demoDriverName,
     this.driverPhotoUrl,
     this.firstRiderPhotoUrl,
     this.secondRiderPhotoUrl,
@@ -30,12 +37,22 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onTrips;
   final VoidCallback? onVehicles;
   final VoidCallback? onRequests;
+  final bool showLocalData;
+  final int? vehicleCount;
+  final bool vehiclesLoading;
+  final VoidCallback? onRetryVehicles;
+  final bool tripsLoading;
+  final VoidCallback? onRetryTrips;
   final ({
     Trip? featured,
+    DateTime? nextDeparture,
     int upcoming,
     int inProgress,
     int completed
   })? tripOverview;
+  static const _demoDriverName = 'Yassine';
+
+  final String driverName;
   final String? driverPhotoUrl;
   final String? firstRiderPhotoUrl;
   final String? secondRiderPhotoUrl;
@@ -47,7 +64,6 @@ class DriverDashboardPage extends StatefulWidget {
 class _DriverDashboardPageState extends State<DriverDashboardPage>
     with TickerProviderStateMixin {
   // Prototype fixtures. Replace these with the Driver API response.
-  static const _driver = 'Yassine';
   static const _origin = 'Gare Marrakech';
   static const _destination = 'Campus';
   static const _fare = 15;
@@ -174,25 +190,48 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Column(
+                                      Flexible(
+                                          child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text('Salam, $_driver',
+                                          Text('Salam, ${widget.driverName}',
+                                              overflow: TextOverflow.ellipsis,
                                               style: text.bodySmall),
                                           const SizedBox(height: 4),
                                           const _Pill('Mode Driver',
                                               live: true),
                                         ],
-                                      ),
-                                      DriverAvatar('Y',
+                                      )),
+                                      DriverAvatar(
+                                          widget.driverName.characters
+                                                  .firstOrNull
+                                                  ?.toUpperCase() ??
+                                              'C',
                                           photoUrl: widget.driverPhotoUrl,
                                           background: driverAccent,
                                           foreground: driverOnAccent),
                                     ],
                                   )),
                               const SizedBox(height: 24),
-                              if (overview == null || featured != null) ...[
+                              if (widget.tripsLoading)
+                                const DriverCard(
+                                    child: Center(
+                                        child: CircularProgressIndicator(
+                                  semanticsLabel: 'Chargement des trajets',
+                                )))
+                              else if (widget.onRetryTrips != null)
+                                DriverCard(
+                                  child: Column(children: [
+                                    const Text(
+                                        'Impossible de charger vos trajets.'),
+                                    TextButton(
+                                        onPressed: widget.onRetryTrips,
+                                        child: const Text('Réessayer')),
+                                  ]),
+                                )
+                              else if (overview == null ||
+                                  featured != null) ...[
                                 _reveal(
                                     2,
                                     ValueListenableBuilder<DateTime>(
@@ -200,26 +239,27 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                       builder: (_, now, child) {
                                         if (featured != null &&
                                             !featured.isUpcoming(now)) {
-                                          return Text(
-                                              tripStatusLabel(featured, now),
-                                              style: display.copyWith(
-                                                  fontSize: 40));
+                                          final next = overview?.nextDeparture;
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                  tripStatusLabel(
+                                                      featured, now),
+                                                  style: display.copyWith(
+                                                      fontSize: 40)),
+                                              if (next != null &&
+                                                  next.isAfter(now))
+                                                Text(
+                                                    'Prochain départ dans ${_countdownLabel(next, now)}',
+                                                    style: text.bodyMedium),
+                                            ],
+                                          );
                                         }
-                                        final remaining =
-                                            (details?.departureAt ??
-                                                    _demoCountdownEnd)
-                                                .difference(now);
-                                        final duration = remaining.isNegative
-                                            ? Duration.zero
-                                            : remaining;
-                                        final minutes =
-                                            (duration.inMinutes % 60)
-                                                .toString()
-                                                .padLeft(2, '0');
-                                        final seconds =
-                                            (duration.inSeconds % 60)
-                                                .toString()
-                                                .padLeft(2, '0');
+                                        final departure =
+                                            overview?.nextDeparture ??
+                                                _demoCountdownEnd;
                                         return Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -230,7 +270,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                               fit: BoxFit.scaleDown,
                                               alignment: Alignment.centerLeft,
                                               child: Text(
-                                                '${duration.inHours}:$minutes:$seconds',
+                                                _countdownLabel(departure, now),
                                                 style: display.copyWith(
                                                     fontSize: 64),
                                               ),
@@ -348,35 +388,62 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     child: Text(
                                         'Aucun trajet prêt, à venir ou en cours')),
                               const SizedBox(height: driverSectionGap),
-                              _reveal(
-                                  4,
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      for (final (index, (label, value))
-                                          in metrics.indexed)
-                                        Expanded(
-                                          child: Padding(
-                                            padding: EdgeInsets.only(
-                                                right:
-                                                    index == metrics.length - 1
-                                                        ? 0
-                                                        : 8),
-                                            child: _Metric(
-                                                label: label,
-                                                value: value,
-                                                animate:
-                                                    !(_reduceMotion ?? false)),
+                              if (!widget.tripsLoading &&
+                                  widget.onRetryTrips == null)
+                                _reveal(
+                                    4,
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final (index, (label, value))
+                                            in metrics.indexed)
+                                          Expanded(
+                                            child: Padding(
+                                              padding: EdgeInsets.only(
+                                                  right: index ==
+                                                          metrics.length - 1
+                                                      ? 0
+                                                      : 8),
+                                              child: _Metric(
+                                                  label: label,
+                                                  value: value,
+                                                  animate: !(_reduceMotion ??
+                                                      false)),
+                                            ),
                                           ),
-                                        ),
-                                    ],
-                                  )),
-                              const SizedBox(height: 24),
-                              _reveal(
-                                  5,
-                                  Text('Données de démonstration',
-                                      style: text.bodySmall)),
+                                      ],
+                                    )),
+                              if (widget.vehicleCount case final count?) ...[
+                                const SizedBox(height: driverSectionGap),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _Pill(count == 1
+                                      ? '1 véhicule'
+                                      : '$count véhicules'),
+                                ),
+                              ] else if (widget.vehiclesLoading) ...[
+                                const SizedBox(height: driverSectionGap),
+                                const Text('Chargement des véhicules…'),
+                              ] else if (widget.onRetryVehicles != null)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton(
+                                    onPressed: widget.onRetryVehicles,
+                                    child: const Text(
+                                        'Véhicules indisponibles · Réessayer'),
+                                  ),
+                                ),
+                              if (overview == null || widget.showLocalData) ...[
+                                const SizedBox(height: 24),
+                                _reveal(
+                                    5,
+                                    Text(
+                                        overview == null
+                                            ? 'Données de démonstration'
+                                            : 'Données locales · cette session uniquement',
+                                        style: text.bodySmall)),
+                              ],
                             ],
                           ),
                         ),
@@ -402,6 +469,14 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
       ),
     );
   }
+}
+
+String _countdownLabel(DateTime departure, DateTime now) {
+  final remaining = departure.difference(now);
+  final duration = remaining.isNegative ? Duration.zero : remaining;
+  final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
+  final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+  return '${duration.inHours}:$minutes:$seconds';
 }
 
 class _Metric extends StatelessWidget {

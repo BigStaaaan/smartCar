@@ -1,9 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/dio_client.dart';
+import '../../../core/services/firebase_auth_service.dart';
+import '../data/api_vehicle_repository.dart';
 import '../domain/vehicle.dart';
 
 final vehicleRepositoryProvider = Provider<VehicleRepository>((ref) {
-  throw StateError('A vehicle repository must be supplied by the host.');
+  return ApiVehicleRepository(
+    ref.watch(driverApiDioProvider),
+    FirebaseAuthService().getIdToken,
+  );
 });
 
 final vehiclesProvider = AsyncNotifierProvider<VehiclesNotifier, List<Vehicle>>(

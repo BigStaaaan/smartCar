@@ -25,6 +25,35 @@ void main() {
         child: const MaterialApp(home: VehiclesPage(isDemo: true)),
       ));
 
+  testWidgets('shows verification badges and the rejection reason in detail',
+      (tester) async {
+    final details = DemoVehicleRepository.samples.single.details;
+    final repository = DemoVehicleRepository(initialVehicles: [
+      Vehicle(
+          id: 'pending',
+          details: details,
+          verificationStatus: VehicleVerificationStatus.pending),
+      Vehicle(
+          id: 'approved',
+          details: details,
+          verificationStatus: VehicleVerificationStatus.approved),
+      Vehicle(
+          id: 'rejected',
+          details: details,
+          verificationStatus: VehicleVerificationStatus.rejected,
+          rejectionReason: 'Carte grise illisible'),
+    ]);
+    await open(tester, repository);
+    await tester.pumpAndSettle();
+    expect(find.text('En attente'), findsOneWidget);
+    expect(find.text('Approuvé'), findsOneWidget);
+    expect(find.text('Carte grise illisible'), findsNothing);
+    await tap(tester, find.text('Refusé'));
+    expect(find.text('Validation du véhicule'), findsOneWidget);
+    expect(find.text('Refusé'), findsOneWidget);
+    expect(find.text('Carte grise illisible'), findsOneWidget);
+  });
+
   testWidgets('validates the Moroccan plate and saves and edits manual data',
       (tester) async {
     tester.view.devicePixelRatio = 1;

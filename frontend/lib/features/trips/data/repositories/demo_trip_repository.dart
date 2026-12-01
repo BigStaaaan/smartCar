@@ -14,6 +14,10 @@ class DemoTripRepository implements TripRepository {
   @override
   Future<List<Trip>> listMine() async => publishedTrips;
 
+  @override
+  Future<Trip> getById(String id) async =>
+      _trips.where((trip) => trip.id == id).first;
+
   int _editableTripIndex(String id, DateTime now) {
     final index = _trips.indexWhere((trip) => trip.id == id);
     if (index < 0 || !_trips[index].isUpcoming(now)) {
