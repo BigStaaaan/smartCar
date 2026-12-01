@@ -3,7 +3,7 @@ const { User } = require('../src/services/authentication/authentication.service'
 const Vehicle = require('../src/models/vehicle');
 const Trip = require('../src/models/trip');
 const { VerificationAudit } = require('../src/modules/university-verification/verification.service');
-const { decideVehicle } = require('../src/modules/admin/admin.service');
+const { decideVehicle, listVehicles } = require('../src/modules/admin/admin.service');
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -41,3 +41,18 @@ test.each(['APPROVED', 'REJECTED'])(
     }
   },
 );
+
+test('lists only recognized document categories, including legacy registration', async () => {
+  jest.spyOn(Vehicle, 'findAll').mockResolvedValue([
+    { id: 'new', documentKeys: '{"licenseFront":"private","unknown":"hidden"}', registrationPhotoKey: 'legacy' },
+    { id: 'empty' },
+  ]);
+
+  const results = await listVehicles();
+  expect(results.map(({ documentKinds }) => documentKinds))
+    .toEqual([['registrationFront', 'licenseFront'], []]);
+  for (const vehicle of results) {
+    expect(vehicle).not.toHaveProperty('documentKeys');
+    expect(vehicle).not.toHaveProperty('registrationPhotoKey');
+  }
+});
