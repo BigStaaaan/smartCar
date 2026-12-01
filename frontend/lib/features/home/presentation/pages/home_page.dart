@@ -44,7 +44,10 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Future<void> _checkVerificationGate() async {
     final user = ref.read(authProvider).user;
-    if (!mounted || user == null || user.isUniversityVerified || _gateDialogOpen) {
+    if (!mounted ||
+        user == null ||
+        user.isUniversityVerified ||
+        _gateDialogOpen) {
       return;
     }
     _gateDialogOpen = true;
@@ -99,7 +102,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                   _gateDialogOpen = false;
                   if (mounted) _checkVerificationGate();
                 },
-                child: Text(isRejected ? 'Corriger mes informations' : 'Vérifier mon compte'),
+                child: Text(isRejected
+                    ? 'Corriger mes informations'
+                    : 'Vérifier mon compte'),
               ),
           ],
         ),
@@ -165,13 +170,15 @@ class _HomePageState extends ConsumerState<HomePage> {
       return;
     }
 
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     bool sameAccount() => mounted && ref.read(authProvider).user?.id == user.id;
     setState(() => _openingDriver = true);
     try {
       final vehicles = await ref.read(vehicleRepositoryProvider).list();
       if (!sameAccount()) return;
       final vehicle = vehicles.firstOrNull ??
-          await Navigator.of(context).push<Vehicle>(MaterialPageRoute(
+          await navigator.push<Vehicle>(MaterialPageRoute(
             builder: (_) => VehicleFormPage(documentAccountCheck: sameAccount),
           ));
       if (!sameAccount() || vehicle == null) return;
@@ -183,13 +190,14 @@ class _HomePageState extends ConsumerState<HomePage> {
         'vehicleId': vehicle.id,
       });
       if (sameAccount() && !success) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(ref.read(authProvider).errorMessage ?? 'Activation impossible. Réessayez.'),
+        messenger.showSnackBar(SnackBar(
+          content: Text(ref.read(authProvider).errorMessage ??
+              'Activation impossible. Réessayez.'),
         ));
       }
     } catch (_) {
       if (sameAccount()) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        messenger.showSnackBar(const SnackBar(
           content: Text('Impossible de vérifier vos véhicules. Réessayez.'),
         ));
       }
@@ -217,7 +225,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.lock_outline_rounded, size: 48, color: AppColors.primary),
+                        const Icon(Icons.lock_outline_rounded,
+                            size: 48, color: AppColors.primary),
                         const SizedBox(height: 16),
                         Text(
                           user?.verificationStatus == 'PENDING'
@@ -271,10 +280,12 @@ class _HomePageState extends ConsumerState<HomePage> {
               onSwitchMode: _switchMode,
             ),
       appBar: AppBar(
-        bottom: _openingDriver ? const PreferredSize(
-          preferredSize: Size.fromHeight(4),
-          child: LinearProgressIndicator(),
-        ) : null,
+        bottom: _openingDriver
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(),
+              )
+            : null,
         automaticallyImplyLeading: !isWideScreen,
         title: Row(
           mainAxisSize: MainAxisSize.min,
