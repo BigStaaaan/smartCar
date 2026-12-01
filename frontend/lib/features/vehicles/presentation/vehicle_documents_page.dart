@@ -28,7 +28,6 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
   final _documents = <VehicleDocumentKind, Uint8List>{};
   VehicleDocumentKind? _picking;
   bool _sending = false;
-  Vehicle? _saved;
   String? _error;
 
   bool get _busy => _sending || _picking != null;
@@ -86,7 +85,9 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
             documents: Map.unmodifiable(_documents),
           );
       if (mounted && widget.isCurrentAccount()) {
-        setState(() => _saved = saved);
+        Navigator.pop(context, saved);
+      } else if (mounted) {
+        setState(() => _error = 'Le compte a changé. Revenez à l’accueil.');
       }
     } catch (_) {
       if (mounted) {
@@ -189,64 +190,40 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final saved = _saved;
     return PopScope(
       canPop: !_busy,
       child: Theme(
         data: driverTheme(),
         child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-                saved == null ? 'Documents du véhicule' : 'Dossier envoyé'),
-          ),
+          appBar: AppBar(title: const Text('Documents du véhicule')),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(driverPageMargin),
               children: [
-                if (saved == null) ...[
-                  DriverCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Étape 2 sur 2 · Justificatifs',
-                            style: AppTypography.headlineSm),
-                        const SizedBox(height: 6),
-                        const Text(
-                            'Ajoutez des photos lisibles de chaque document.'),
-                      ],
-                    ),
-                  ),
+                Text('Étape 2 sur 2 · Justificatifs',
+                    style: AppTypography.headlineSm),
+                const SizedBox(height: 4),
+                Text(
+                    'Photographiez ou importez une image lisible pour chaque document.',
+                    style: AppTypography.bodySm),
+                const SizedBox(height: driverSectionGap),
+                _documentPair(
+                    'Carte grise',
+                    VehicleDocumentKind.registrationFront,
+                    VehicleDocumentKind.registrationBack),
+                const SizedBox(height: driverSectionGap),
+                _documentPair(
+                    'Permis de conduire',
+                    VehicleDocumentKind.licenseFront,
+                    VehicleDocumentKind.licenseBack),
+                const SizedBox(height: driverSectionGap),
+                for (final kind in [
+                  VehicleDocumentKind.insurance,
+                  VehicleDocumentKind.technicalInspection
+                ]) ...[
+                  _compactDocument(kind, kind.label),
                   const SizedBox(height: driverSectionGap),
-                  _documentPair(
-                      'Carte grise',
-                      VehicleDocumentKind.registrationFront,
-                      VehicleDocumentKind.registrationBack),
-                  const SizedBox(height: driverSectionGap),
-                  _documentPair(
-                      'Permis de conduire',
-                      VehicleDocumentKind.licenseFront,
-                      VehicleDocumentKind.licenseBack),
-                  const SizedBox(height: driverSectionGap),
-                  for (final kind in VehicleDocumentKind.values.skip(4)) ...[
-                    _compactDocument(kind, kind.label),
-                    const SizedBox(height: driverSectionGap),
-                  ],
-                ] else
-                  const DriverCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Center(
-                            child: DriverIconTile(
-                                Icons.mark_email_read_outlined,
-                                size: 56)),
-                        SizedBox(height: 16),
-                        Text(
-                            'Votre dossier a été transmis pour validation administrative.',
-                            textAlign: TextAlign.center),
-                      ],
-                    ),
-                  ),
+                ],
               ],
             ),
           ),
@@ -257,16 +234,17 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_error case final message?)
-                  Text(message, style: const TextStyle(color: driverError)),
-                if (_sending) const LinearProgressIndicator(),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(message,
+                        style: const TextStyle(color: driverError)),
+                  ),
+                if (_sending)
+                  const LinearProgressIndicator(
+                      semanticsLabel: 'Envoi du dossier'),
                 FilledButton(
-                  onPressed: _busy
-                      ? null
-                      : saved == null
-                          ? _send
-                          : () => Navigator.pop(context, saved),
-                  child: Text(
-                      saved == null ? 'Envoyer pour validation' : 'Continuer'),
+                  onPressed: _busy ? null : _send,
+                  child: const Text('Envoyer pour validation'),
                 ),
               ],
             ),
