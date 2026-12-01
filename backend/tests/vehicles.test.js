@@ -1,6 +1,7 @@
 jest.mock('../src/config/firebase', () => ({
   auth: () => ({
     async verifyIdToken(token) {
+      if (token === 'admin-driver-test') return { uid: token, role: 'ADMIN' };
       if (!/^(driver|other)-\d+$/.test(token)) throw new Error('Invalid token');
       return { uid: token };
     },
@@ -200,4 +201,32 @@ test('rejects unsupported documents and uploads over the per-file limit', async 
   form.set('registrationPhoto',
     new Blob([Buffer.alloc(2 * 1024 * 1024 + 1)], { type: 'image/png' }), 'big.png');
   expect((await request('PATCH', '/' + id, { body: form })).status).toBe(413);
+});
+
+test('submits a complete dossier and keeps documents private', async () => {
+  const { requiredVehicleDocuments } = require('../src/models/vehicle-document-kinds');
+  function form(kinds) {
+    const data = new FormData();
+    for (const [key, value] of Object.entries(vehicleInput)) data.set(key, String(value));
+    for (const kind of kinds) data.set(kind, new Blob([png], { type: 'image/png' }), kind + '.png');
+    return data;
+  }
+  expect((await request('POST', '', { body: form(['registrationFront']) })).status).toBe(400);
+  const created = await request('POST', '', { body: form(requiredVehicleDocuments) });
+  expect(created.status).toBe(201);
+  expect(created.data.documentKinds).toEqual(requiredVehicleDocuments);
+  expect(created.data).not.toHaveProperty('documentKeys');
+  const path = '/' + created.data.id + '/documents/licenseFront';
+  const owner = await fetch(baseUrl + path, { headers: { Authorization: 'Bearer ' + driver } });
+  expect(owner.status).toBe(200);
+  expect(owner.headers.get('cache-control')).toBe('no-store');
+  expect(Buffer.from(await owner.arrayBuffer())).toEqual(png);
+  expect((await request('GET', path, { token: other })).status).toBe(404);
+  expect((await request('GET', path, { token: null })).status).toBe(401);
+  const adminUrl = baseUrl.replace('/vehicles', '/admin/vehicles') + path;
+  const admin = await fetch(adminUrl, { headers: { Authorization: 'Bearer admin-driver-test' } });
+  expect(admin.status).toBe(200);
+  expect(Buffer.from(await admin.arrayBuffer())).toEqual(png);
+  const denied = await fetch(adminUrl, { headers: { Authorization: 'Bearer ' + other } });
+  expect(denied.status).toBe(403);
 });
