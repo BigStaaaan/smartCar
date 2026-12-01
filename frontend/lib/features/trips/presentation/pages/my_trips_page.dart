@@ -144,10 +144,15 @@ class _MyTripsPageState extends ConsumerState<MyTripsPage> {
                                           ),
                                           const SizedBox(width: 8),
                                         ],
-                                        const Expanded(
-                                            child: DriverSectionHeader(
-                                                'Mes trajets')),
-                                        if (count != null)
+                                        Expanded(
+                                          child: DriverSectionHeader(
+                                            widget.showHistory
+                                                ? 'Historique'
+                                                : 'Mes trajets',
+                                          ),
+                                        ),
+                                        if (!widget.showHistory &&
+                                            count != null)
                                           TripPill('$count à venir'),
                                       ]),
                                       if (widget.isPreview) ...[
