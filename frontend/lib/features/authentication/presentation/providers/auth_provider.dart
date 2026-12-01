@@ -415,15 +415,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> activateDriver(Map<String, dynamic> driverProfile) async {
+    final accountId = state.user?.id;
+    if (accountId == null) return false;
+    bool sameAccount() => mounted && state.user?.id == accountId;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
+      if (!sameAccount()) return false;
       if (idToken == null) throw Exception('Authentication token unavailable');
       final response = await _dio.post(
         '/auth/driver/activate',
         data: driverProfile,
         options: Options(headers: {'Authorization': 'Bearer $idToken'}),
       );
+      if (!sameAccount()) return false;
       final data = Map<String, dynamic>.from(response.data as Map);
       final authUser = _authUserFromResponse(
         data,
@@ -432,9 +437,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: false, errorMessage: null, user: authUser);
 
       final prefs = await SharedPreferences.getInstance();
+      if (!sameAccount()) return false;
       await prefs.setString('smartcar_active_mode', 'DRIVER');
       return true;
     } catch (e) {
+      if (!sameAccount()) return false;
       state = state.copyWith(
         isLoading: false,
         errorMessage: _dioErrorMessage(
