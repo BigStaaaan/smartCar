@@ -178,7 +178,7 @@ void main() {
     Navigator.of(tester.element(find.byType(VehiclesPage))).pop();
     await tester.pumpAndSettle();
 
-    final activeMetric = find.text('En cours').last;
+    final activeMetric = find.text('En cours').first;
     await tester.ensureVisible(activeMetric);
     await tester.tap(activeMetric);
     await tester.pumpAndSettle();
@@ -240,11 +240,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<MyTripsPage>(find.byType(MyTripsPage)).showHistory,
         isTrue);
-    await tester.tap(find.text('Publier un trajet'));
-    await tester.pumpAndSettle();
-    expect(find.byType(PublishTripPage), findsOneWidget);
-    Navigator.of(tester.element(find.byType(PublishTripPage))).pop();
-    await tester.pumpAndSettle();
+    expect(find.text('Publier un trajet'), findsNothing);
+    expect(find.text('Tous'), findsOneWidget);
     Navigator.of(tester.element(find.byType(MyTripsPage))).pop();
     await tester.pumpAndSettle();
 
@@ -288,7 +285,11 @@ void main() {
       await tester.enterText(field, value);
     }
     await tester.enterText(find.byKey(const ValueKey('Numéro')), '12345');
-    await tester.tap(find.byKey(const ValueKey('plate-letter')));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final plateLetter = find.byKey(const ValueKey('plate-letter'));
+    await tester.ensureVisible(plateLetter);
+    await tester.tap(plateLetter);
     await tester.pumpAndSettle();
     await tester.tap(find.text('ب').last);
     await tester.pumpAndSettle();
