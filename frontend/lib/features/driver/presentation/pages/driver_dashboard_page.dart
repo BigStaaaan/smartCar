@@ -190,41 +190,6 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     wordmarkFontSize: 22),
                               ),
                               const SizedBox(height: 12),
-                              _reveal(
-                                  0,
-                                  DriverCard(
-                                      color: driverHighlight,
-                                      padding: 12,
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Flexible(
-                                              child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                  'Salam, ${widget.driverName}',
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: text.titleLarge),
-                                              const SizedBox(height: 8),
-                                              const _Pill('Mode Driver',
-                                                  live: true),
-                                            ],
-                                          )),
-                                          DriverAvatar(
-                                              widget.driverName.characters
-                                                      .firstOrNull
-                                                      ?.toUpperCase() ??
-                                                  'C',
-                                              photoUrl: widget.driverPhotoUrl,
-                                              background: driverAccent,
-                                              foreground: driverOnAccent),
-                                        ],
-                                      ))),
-                              const SizedBox(height: 12),
                               if (!widget.tripsLoading &&
                                   widget.onRetryTrips == null)
                                 _reveal(
