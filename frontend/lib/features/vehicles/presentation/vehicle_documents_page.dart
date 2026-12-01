@@ -290,7 +290,12 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
                       VehicleDocumentKind.registrationFront,
                       VehicleDocumentKind.registrationBack),
                   const SizedBox(height: driverSectionGap),
-                  for (final kind in VehicleDocumentKind.values.skip(2)) ...[
+                  _documentPair(
+                      'Permis de conduire',
+                      VehicleDocumentKind.licenseFront,
+                      VehicleDocumentKind.licenseBack),
+                  const SizedBox(height: driverSectionGap),
+                  for (final kind in VehicleDocumentKind.values.skip(4)) ...[
                     _documentCard(kind),
                     const SizedBox(height: driverSectionGap),
                   ],
