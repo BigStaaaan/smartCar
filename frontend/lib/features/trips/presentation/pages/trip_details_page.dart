@@ -248,7 +248,8 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
           builder: (context) => Scaffold(
                 backgroundColor: driverSurface,
                 body: SafeArea(
-                  child: Center(
+                  child: Align(
+                    alignment: Alignment.topCenter,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 480),
                       child: SingleChildScrollView(
