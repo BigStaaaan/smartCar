@@ -387,48 +387,49 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                 )),
                             const SizedBox(height: driverSectionGap),
                             DriverCard(
-                              child: Row(children: [
-                                const SizedBox(
-                                    width: 64,
-                                    height: 36,
-                                    child: TripVehicleDrawing()),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const TripNote('Véhicule utilisé'),
-                                        Text(
-                                            vehicle?.name ??
-                                                'Véhicule indisponible',
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.w800)),
-                                        if (vehicle != null)
-                                          TripNote(vehicle
-                                              .details.registrationNumber),
-                                      ]),
-                                ),
-                              ]),
-                            ),
-                            const SizedBox(height: driverSectionGap),
-                            DriverCard(
+                              padding: 12,
                               child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Row(children: [
-                                      const Expanded(
-                                          child: Text('Places proposées',
-                                              style: TextStyle(
-                                                  fontWeight:
-                                                      FontWeight.w800))),
-                                      Text('${details.seats}',
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w800)),
-                                    ]),
-                                    const SizedBox(height: 9),
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(children: [
+                                    const SizedBox(
+                                        width: 64,
+                                        height: 36,
+                                        child: TripVehicleDrawing()),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const TripNote('Véhicule utilisé'),
+                                            Text(
+                                                vehicle?.name ??
+                                                    'Véhicule indisponible',
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.w800)),
+                                            if (vehicle != null)
+                                              TripNote(vehicle
+                                                  .details.registrationNumber),
+                                          ]),
+                                    ),
                                   ]),
+                                  const Divider(height: 16),
+                                  Row(children: [
+                                    const Icon(Icons.event_seat_outlined,
+                                        color: driverAccent, size: 18),
+                                    const SizedBox(width: 8),
+                                    const Expanded(
+                                        child: Text('Places proposées',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.w800))),
+                                    Text('${details.seats}',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w800)),
+                                  ]),
+                                ],
+                              ),
                             ),
                             if (trip.isUpcoming(now)) ...[
                               const SizedBox(height: driverSectionGap),
