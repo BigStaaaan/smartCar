@@ -98,74 +98,6 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
     }
   }
 
-  Widget _documentCard(VehicleDocumentKind kind) {
-    final bytes = _documents[kind];
-    return DriverCard(
-      padding: 12,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              DriverIconTile(bytes == null
-                  ? Icons.description_outlined
-                  : Icons.task_alt_rounded),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(kind.label, style: AppTypography.headlineSm),
-                    Text(
-                      bytes != null
-                          ? 'Document ajouté'
-                          : kind.requiredForSubmission
-                              ? 'Obligatoire · manquant'
-                              : 'Si applicable',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (_picking == kind) const LinearProgressIndicator(),
-          if (bytes != null) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-                height: 132,
-                child: VehicleImagePreview(
-                    bytes: bytes, label: kind.label, expandable: true)),
-          ],
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _pick(kind, ImageSource.camera),
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Caméra'),
-              ),
-              OutlinedButton.icon(
-                onPressed:
-                    _busy ? null : () => _pick(kind, ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined),
-                label: Text(bytes == null ? 'Importer' : 'Remplacer'),
-              ),
-              if (bytes != null)
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _documents.remove(kind)),
-                  child: const Text('Supprimer'),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _documentPair(
       String title, VehicleDocumentKind front, VehicleDocumentKind back) {
     return DriverCard(
@@ -296,7 +228,7 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
                       VehicleDocumentKind.licenseBack),
                   const SizedBox(height: driverSectionGap),
                   for (final kind in VehicleDocumentKind.values.skip(4)) ...[
-                    _documentCard(kind),
+                    _compactDocument(kind, kind.label),
                     const SizedBox(height: driverSectionGap),
                   ],
                 ] else
