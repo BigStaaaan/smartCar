@@ -66,6 +66,32 @@ async function run() {
     const readStatus = async (trip) => (await Trip.findByPk(trip.id)).status;
     const approvalConflict = { statusCode: 409, message: 'Vehicle must be approved' };
 
+    const migration = require('../../migrations/20261201000001-add-vehicle-document-keys');
+    const queryInterface = sequelize.getQueryInterface();
+    const vehicleWithoutDocuments = await makeVehicle();
+    await migration.down(queryInterface);
+    await migration.up(queryInterface);
+    assert.equal((await Vehicle.findByPk(vehicleWithoutDocuments.id)).documentKeys, null);
+
+    const vehicles = require('../../src/repositories/vehicles/vehicles.repository');
+    const bytes = Buffer.from('vehicle document integration');
+    const saved = await vehicles.create(owner.firebaseUid, {
+      make: 'Dacia', model: 'Logan', color: 'Gris', year: 2020,
+      registrationNumber: '12345 | A | 1', passengerCapacity: 4,
+    }, { registrationFront: bytes });
+    try {
+      const vehicle = await Vehicle.findByPk(saved.id);
+      const keys = typeof vehicle.documentKeys === 'string'
+        ? JSON.parse(vehicle.documentKeys) : vehicle.documentKeys;
+      assert.match(keys.registrationFront, /^[a-f0-9-]{36}$/);
+      assert.deepEqual(saved.documentKinds, ['registrationFront']);
+      assert.deepEqual(await vehicles.readDocument(saved.id, 'registrationFront', owner.firebaseUid), bytes);
+      assert.deepEqual(await vehicles.readDocument(saved.id, 'registrationFront', admin.firebaseUid), null);
+      assert.deepEqual(await vehicles.readDocument(saved.id, 'registrationFront'), bytes);
+    } finally {
+      await vehicles.remove(owner.firebaseUid, saved.id);
+    }
+    console.log('OK migration des dossiers et accès privé aux documents');
     const approved = await makeVehicle();
     const published = await publish(approved);
     assert.equal(published.status, 'published');
