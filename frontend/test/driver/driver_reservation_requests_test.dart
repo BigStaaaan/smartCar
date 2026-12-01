@@ -48,7 +48,7 @@ void main() {
     final repository =
         DemoDriverReservationRepository([request('Salma'), request('Omar')]);
     await openRequests(tester, repository);
-    expect(find.text('2 à traiter'), findsOneWidget);
+    expect(find.text('Demandes (2)'), findsOneWidget);
 
     await tester.drag(find.text('Salma'), const Offset(55, 0));
     await tester.pumpAndSettle();
@@ -57,7 +57,7 @@ void main() {
     await tester.drag(find.text('Salma'), const Offset(145, 0));
     await tester.pumpAndSettle();
     expect(repository.requests.first.status, DriverReservationStatus.accepted);
-    expect(find.text('1 à traiter'), findsOneWidget);
+    expect(find.text('Demandes (1)'), findsOneWidget);
 
     await tester.drag(find.text('Omar'), const Offset(-145, 0));
     await tester.pumpAndSettle();
