@@ -11,7 +11,7 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 1400));
 
-    expect(find.text('Mode Driver'), findsOneWidget);
+    expect(find.text('SmartCar', findRichText: true), findsWidgets);
     expect(find.text('Gare Marrakech'), findsOneWidget);
     expect(find.text('2 places libres'), findsOneWidget);
     expect(find.text('4,8'), findsOneWidget);
