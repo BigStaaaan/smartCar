@@ -5,14 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../shared/widgets/smartcar_logo.dart';
-import '../../../onboarding/presentation/pages/onboarding_page.dart';
+import '../../../authentication/presentation/pages/login_page.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../../profile/presentation/pages/edit_profile_page.dart';
 import '../../../trips/presentation/pages/my_trips_page.dart';
 import '../../../university_verification/presentation/pages/university_verification_page.dart';
 
-class SmartCarSidebar extends ConsumerWidget {
+class SmartCarSidebar extends ConsumerStatefulWidget {
   const SmartCarSidebar({
     super.key,
     required this.selectedLabel,
@@ -23,6 +22,17 @@ class SmartCarSidebar extends ConsumerWidget {
   final String selectedLabel;
   final bool isPersistent;
   final VoidCallback? onSwitchMode;
+
+  @override
+  ConsumerState<SmartCarSidebar> createState() => _SmartCarSidebarState();
+}
+
+class _SmartCarSidebarState extends ConsumerState<SmartCarSidebar> {
+  String? _hoveredLabel;
+
+  bool get isPersistent => widget.isPersistent;
+  String get selectedLabel => _hoveredLabel ?? widget.selectedLabel;
+  VoidCallback? get onSwitchMode => widget.onSwitchMode;
 
   void _navigateTo(BuildContext context, Widget page) {
     if (!isPersistent) {
@@ -74,143 +84,118 @@ class SmartCarSidebar extends ConsumerWidget {
     if (shouldDisconnect != true || !context.mounted) return;
     final navigator = Navigator.of(context, rootNavigator: true);
     final authNotifier = ref.read(authProvider.notifier);
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
     try {
       await authNotifier.signOut();
     } catch (_) {}
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const OnboardingPage()),
-      (_) => false,
-    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final user = authState.user;
 
     final rawName = user?.displayName?.trim() ?? '';
     final firstName =
         rawName.isNotEmpty ? rawName.split(RegExp(r'\s+')).first : 'Student';
-    final email = user?.email ?? '';
     final photoUrl = (user?.photoUrl?.trim().isNotEmpty == true)
         ? user!.photoUrl!.trim()
         : null;
     final isVerified = (user?.isUniversityVerified ?? false) ||
         (user?.isVerifiedStudent ?? false);
     final isDriver = user?.activeMode == 'DRIVER';
-    const isDark = true;
-    final cardColor =
-        isDark ? const Color(0xFF1E183A) : AppColors.surfaceContainerLowest;
-    final cardBorderColor =
-        isDark ? const Color(0xFF322B59) : AppColors.surfaceStroke;
-    final primaryTextColor =
-        isDark ? Colors.white : AppColors.onSurface;
-    final secondaryTextColor =
-        isDark ? AppColors.inversePrimary : AppColors.onSurfaceVariant;
 
     final content = SafeArea(
       child: Column(
         children: [
-          // Header: Logo + User Info
+          // Header: User Info Card + Close Button
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
+            padding: const EdgeInsets.fromLTRB(16, 18, 12, 14),
             child: Row(
               children: [
                 Expanded(
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      onTap: () => _navigateTo(context, const EditProfilePage()),
+                      onTap: () =>
+                          _navigateTo(context, const EditProfilePage()),
                       borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor:
-                                AppColors.primary.withValues(alpha: 0.12),
-                            backgroundImage:
-                                (photoUrl != null && photoUrl.isNotEmpty)
-                                    ? (photoUrl.startsWith('data:')
-                                        ? MemoryImage(
-                                            base64Decode(
-                                              photoUrl.split(',').last,
-                                            ),
-                                          ) as ImageProvider
-                                        : NetworkImage(photoUrl))
-                                    : null,
-                            child: (photoUrl == null || photoUrl.isEmpty)
-                                ? Text(
-                                    firstName.isNotEmpty
-                                        ? firstName[0].toUpperCase()
-                                        : 'S',
-                                    style: AppTypography.bodyLg.copyWith(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  )
-                                : null,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        firstName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.bodyLg.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor:
+                                  AppColors.primary.withValues(alpha: 0.12),
+                              backgroundImage: (photoUrl != null &&
+                                      photoUrl.isNotEmpty)
+                                  ? (photoUrl.startsWith('data:')
+                                      ? MemoryImage(
+                                          base64Decode(
+                                            photoUrl.split(',').last,
+                                          ),
+                                        ) as ImageProvider
+                                      : NetworkImage(photoUrl))
+                                  : null,
+                              child: (photoUrl == null || photoUrl.isEmpty)
+                                  ? Text(
+                                      firstName.isNotEmpty
+                                          ? firstName[0].toUpperCase()
+                                          : 'S',
+                                      style: AppTypography.bodyLg.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w700,
                                       ),
-                                    ),
-                                    if (isVerified) ...[
-                                      const SizedBox(width: 4),
-                                      const Icon(
-                                        Icons.verified_rounded,
-                                        size: 16,
-                                        color: AppColors.onSurface,
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      firstName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.bodyLg.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
                                       ),
-                                    ],
-                                  ],
-                                ),
-                                if (email.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    email,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.bodySm.copyWith(
-                                      color: AppColors.inversePrimary,
                                     ),
                                   ),
+                                  if (isVerified) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.verified_rounded,
+                                      size: 16,
+                                      color: Color(0xFF10B981),
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            size: 18,
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ],
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
                 ),
                 if (!isPersistent) ...[
                   const SizedBox(width: 6),
@@ -238,36 +223,48 @@ class SmartCarSidebar extends ConsumerWidget {
                   label: 'Profile',
                   selected:
                       selectedLabel == 'Profile' || selectedLabel == 'profile',
+                  onHoverChanged: (h) =>
+                      setState(() => _hoveredLabel = h ? 'Profile' : null),
                   onTap: () => _navigateTo(context, const EditProfilePage()),
                 ),
                 _SidebarItem(
                   icon: Icons.history_rounded,
                   label: 'History',
                   selected: selectedLabel == 'History',
+                  onHoverChanged: (h) =>
+                      setState(() => _hoveredLabel = h ? 'History' : null),
                   onTap: () => _navigateTo(context, const MyTripsPage()),
                 ),
                 _SidebarItem(
                   icon: Icons.support_agent_rounded,
                   label: 'Support',
                   selected: selectedLabel == 'Support',
+                  onHoverChanged: (h) =>
+                      setState(() => _hoveredLabel = h ? 'Support' : null),
                   onTap: () => _showPlaceholder(context, 'Support'),
                 ),
                 _SidebarItem(
                   icon: Icons.help_outline_rounded,
                   label: 'FAQ',
                   selected: selectedLabel == 'FAQ',
+                  onHoverChanged: (h) =>
+                      setState(() => _hoveredLabel = h ? 'FAQ' : null),
                   onTap: () => _showPlaceholder(context, 'FAQ'),
                 ),
                 _SidebarItem(
                   icon: Icons.settings_rounded,
                   label: 'Settings',
                   selected: selectedLabel == 'Settings',
+                  onHoverChanged: (h) =>
+                      setState(() => _hoveredLabel = h ? 'Settings' : null),
                   onTap: () => _showPlaceholder(context, 'Settings'),
                 ),
                 _SidebarItem(
                   icon: Icons.school_rounded,
                   label: 'Edu',
                   selected: selectedLabel == 'Edu',
+                  onHoverChanged: (h) =>
+                      setState(() => _hoveredLabel = h ? 'Edu' : null),
                   onTap: () => _navigateTo(
                     context,
                     const UniversityVerificationPage(),
@@ -360,9 +357,9 @@ class SmartCarSidebar extends ConsumerWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              const Color(0xFF120F21).withValues(alpha: 0.90),
-              AppColors.primary.withValues(alpha: 0.65),
-              const Color(0xFF120F21).withValues(alpha: 0.94),
+              const Color(0xFF241142).withValues(alpha: 0.94),
+              const Color(0xFF090710).withValues(alpha: 0.88),
+              const Color(0xFF241142).withValues(alpha: 0.96),
             ],
             stops: const [0.0, 0.48, 1.0],
             begin: Alignment.topCenter,
@@ -375,7 +372,7 @@ class SmartCarSidebar extends ConsumerWidget {
 
     if (isPersistent) {
       return Container(
-        width: 280,
+        width: 300,
         decoration: const BoxDecoration(
           border: Border(
             right: BorderSide(color: AppColors.surfaceStroke),
@@ -404,103 +401,84 @@ class _SidebarItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.selected,
+    required this.onHoverChanged,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
+  final ValueChanged<bool> onHoverChanged;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              gradient: selected
-                  ? LinearGradient(
-                      colors: [
-                        Colors.white.withValues(alpha: 0.05),
-                        AppColors.primary.withValues(alpha: 0.22),
-                        AppColors.secondary.withValues(alpha: 0.55),
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    )
-                  : null,
-              color: selected ? null : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              border: selected
-                  ? Border.all(
-                      color: Colors.white.withValues(alpha: 0.14),
-                    )
-                  : null,
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.secondary.withValues(alpha: 0.25),
-                        blurRadius: 14,
-                        offset: const Offset(4, 0),
+      child: MouseRegion(
+        onEnter: (_) => onHoverChanged(true),
+        onExit: (_) => onHoverChanged(false),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: selected
+                    ? LinearGradient(
+                        colors: [
+                          Colors.white.withValues(alpha: 0.05),
+                          AppColors.primary.withValues(alpha: 0.22),
+                          AppColors.secondary.withValues(alpha: 0.55),
+                        ],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      )
+                    : null,
+                color: selected ? null : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                border: selected
+                    ? Border.all(
+                        color: Colors.white.withValues(alpha: 0.14),
+                      )
+                    : null,
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: AppColors.secondary.withValues(alpha: 0.25),
+                          blurRadius: 14,
+                          offset: const Offset(4, 0),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: 22,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppTypography.bodyMd.copyWith(
+                        color: Colors.white,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
                       ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 22,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: Colors.white,
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _DrawerRingsPainter extends CustomPainter {
-  const _DrawerRingsPainter({this.isDark = false});
-
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const center = Offset(64, 68);
-    final radii = [120.0, 185.0, 255.0];
-    final alphas = isDark ? [0.18, 0.11, 0.06] : [0.14, 0.09, 0.05];
-
-    for (var i = 0; i < radii.length; i++) {
-      final paint = Paint()
-        ..color = (isDark ? AppColors.primaryContainer : AppColors.primary)
-            .withValues(alpha: alphas[i])
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(center, radii[i], paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DrawerRingsPainter oldDelegate) =>
-      oldDelegate.isDark != isDark;
 }
