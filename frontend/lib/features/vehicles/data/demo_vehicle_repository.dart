@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../domain/vehicle.dart';
 
 /// In-memory fixtures for the standalone preview. Restarting resets changes.
@@ -25,6 +27,7 @@ class DemoVehicleRepository implements VehicleRepository {
 
   final Map<String, Vehicle> _vehicles;
   int _nextId = 0;
+  final _documents = <String, Map<VehicleDocumentKind, Uint8List>>{};
 
   @override
   Future<List<Vehicle>> list() async => List.unmodifiable(_vehicles.values);
@@ -34,7 +37,9 @@ class DemoVehicleRepository implements VehicleRepository {
       _vehicles[id] ?? (throw StateError('Véhicule introuvable.'));
 
   @override
-  Future<Vehicle> save(VehicleInput details, {String? id}) async {
+  Future<Vehicle> save(VehicleInput details,
+      {String? id,
+      Map<VehicleDocumentKind, Uint8List> documents = const {}}) async {
     if (id != null && !_vehicles.containsKey(id)) {
       throw StateError('Véhicule introuvable.');
     }
@@ -43,18 +48,29 @@ class DemoVehicleRepository implements VehicleRepository {
       newId = 'demo-${_nextId++}';
     } while (_vehicles.containsKey(newId) && id == null);
     final previous = _vehicles[id];
+    if (documents.isNotEmpty) _documents[id ?? newId] = Map.of(documents);
     final vehicle = Vehicle(
       id: id ?? newId,
       details: details,
       verificationStatus: previous?.verificationStatus,
       rejectionReason: previous?.rejectionReason,
+      documentKinds: List.unmodifiable(
+          _documents[id ?? newId]?.keys ?? const <VehicleDocumentKind>[]),
     );
     _vehicles[vehicle.id] = vehicle;
     return vehicle;
   }
 
   @override
+  Future<Uint8List> readDocument(String id, VehicleDocumentKind kind) async {
+    final bytes = _documents[id]?[kind];
+    if (bytes == null) throw StateError('Document indisponible.');
+    return bytes;
+  }
+
+  @override
   Future<void> delete(String id) async {
     if (_vehicles.remove(id) == null) throw StateError('Véhicule introuvable.');
+    _documents.remove(id);
   }
 }
