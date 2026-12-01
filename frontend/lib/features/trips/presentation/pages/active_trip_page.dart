@@ -28,6 +28,25 @@ class ActiveTripPage extends StatelessWidget {
       child: Builder(
         builder: (context) => Scaffold(
           backgroundColor: driverSurface,
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(
+                driverPageMargin, 8, driverPageMargin, 16),
+            child: Align(
+              alignment: Alignment.center,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 432),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed:
+                        onComplete == null ? null : () => onComplete!(context),
+                    child: const Text('Terminer le trajet'),
+                  ),
+                ),
+              ),
+            ),
+          ),
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -54,11 +73,18 @@ class ActiveTripPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const TripNote('Départ'),
-                          Text(trip.details.origin),
-                          const SizedBox(height: 8),
-                          const TripNote('Destination'),
-                          Text(trip.details.destination),
+                          _ActiveTripStop(
+                            icon: Icons.radio_button_checked,
+                            label: 'Départ',
+                            value: trip.details.origin,
+                          ),
+                          const SizedBox(height: 14),
+                          _ActiveTripStop(
+                            icon: Icons.location_on_outlined,
+                            label: 'Destination',
+                            value: trip.details.destination,
+                          ),
+                          const Divider(height: 28),
                           const SizedBox(height: 8),
                           const TripNote('Date et heure prévues'),
                           Text(departureLabel),
@@ -90,13 +116,6 @@ class ActiveTripPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: driverSectionGap),
-                    FilledButton(
-                      onPressed: onComplete == null
-                          ? null
-                          : () => onComplete!(context),
-                      child: const Text('Terminer le trajet'),
-                    ),
                   ],
                 ),
               ),
@@ -106,4 +125,31 @@ class ActiveTripPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ActiveTripStop extends StatelessWidget {
+  const _ActiveTripStop(
+      {required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DriverIconTile(icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TripNote(label),
+                Text(value, style: Theme.of(context).textTheme.titleMedium),
+              ],
+            ),
+          ),
+        ],
+      );
 }
