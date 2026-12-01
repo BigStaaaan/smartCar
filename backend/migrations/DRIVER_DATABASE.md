@@ -99,7 +99,7 @@ Dans Sequelize, `Vehicle` expose la relation `owner` vers `User`. `Trip` expose 
 
 ## Photos et cartes grises
 
-Le [repository Véhicules](../src/repositories/vehicles/vehicles.repository.js) écrit les images sous `backend/uploads/driver-vehicles/` avec des noms aléatoires. La base conserve les clés `photo_key` et `registration_photo_key` pour les données historiques. Les nouveaux dossiers utilisent `document_keys`, avec les catégories `registrationFront`, `registrationBack`, `licenseFront`, `licenseBack`, `insurance` et `inspection` (facultatif). Il n’existe aucune table `vehicle_documents`. Les routes acceptent JPEG, PNG et WebP jusqu’à 2 Mio par image.
+Le [repository Véhicules](../src/repositories/vehicles/vehicles.repository.js) écrit les images sous `backend/uploads/driver-vehicles/` avec des noms aléatoires. La base conserve les clés `photo_key` et `registration_photo_key` pour les données historiques. Les nouveaux dossiers utilisent `document_keys`, avec les catégories `registrationFront`, `registrationBack`, `licenseFront`, `licenseBack`, `insurance` et `technicalInspection` (facultatif). Il n’existe aucune table `vehicle_documents`. Les routes acceptent JPEG, PNG et WebP jusqu’à 2 Mio par image.
 
 Les réponses restent réservées au propriétaire et utilisent `Cache-Control: no-store`. Le détail peut contenir `registrationPhoto` en Base64. La liste renvoie seulement `hasRegistrationPhoto` pour la carte grise. Les clés de stockage ne font pas partie de la réponse API.
 
