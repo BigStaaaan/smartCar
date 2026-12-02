@@ -777,24 +777,24 @@ class _MediaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = FilledButton.styleFrom(
-      minimumSize: const Size(0, driverActionHeight),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      shape: const StadiumBorder(),
-      backgroundColor: filled ? driverAccent : Colors.transparent,
-      foregroundColor: filled ? driverOnAccent : driverText,
-      side: filled ? null : const BorderSide(color: driverOutline),
-    );
+    final content = Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 18),
+      const SizedBox(height: 3),
+      Text(label, textAlign: TextAlign.center),
+    ]);
+    const padding = EdgeInsets.symmetric(horizontal: 6, vertical: 8);
     return _PressScale(
-      child: FilledButton(
-        onPressed: action,
-        style: style,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 20),
-          const SizedBox(height: 5),
-          Text(label, textAlign: TextAlign.center),
-        ]),
-      ),
+      child: filled
+          ? FilledButton(
+              onPressed: action,
+              style: FilledButton.styleFrom(padding: padding),
+              child: content,
+            )
+          : OutlinedButton(
+              onPressed: action,
+              style: OutlinedButton.styleFrom(padding: padding),
+              child: content,
+            ),
     );
   }
 }
