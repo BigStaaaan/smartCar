@@ -304,87 +304,65 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                           'Détail du trajet'))),
                               const SizedBox(width: 44),
                             ]),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TripPill(tripStatusLabel(trip, now)),
-                            ),
-                            const SizedBox(height: driverSectionGap),
-                            Text.rich(
-                              TextSpan(children: [
-                                TextSpan(text: details.origin),
-                                TextSpan(
-                                    text: ' → ',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .displaySmall
-                                        ?.copyWith(fontSize: 26)),
-                                TextSpan(text: details.destination),
-                              ]),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                      fontSize: 26,
-                                      height: 1.08,
-                                      letterSpacing: -.8),
-                            ),
-                            const SizedBox(height: 5),
-                            Row(
-                              children: [
-                                const DriverIconTile(Icons.schedule_outlined,
-                                    size: 36),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                    child: TripNote(
-                                        tripDateLabel(details.departureAt))),
-                              ],
-                            ),
-                            const SizedBox(height: driverSectionGap),
                             DriverCard(
+                              padding: 14,
                               child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    const TripNote('Itinéraire'),
-                                    const SizedBox(height: 8),
-                                    Row(children: [
-                                      const DriverIconTile(
-                                          Icons.radio_button_checked,
-                                          size: 34),
-                                      const SizedBox(width: 10),
-                                      Expanded(child: Text(details.origin)),
-                                    ]),
-                                    const SizedBox(height: 8),
-                                    Row(children: [
-                                      const DriverIconTile(
-                                          Icons.location_on_outlined,
-                                          size: 34),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                          child: Text(details.destination)),
-                                    ]),
-                                    if (originCoordinates
-                                        case final coordinates?)
-                                      TripNote('Départ · $coordinates'),
-                                    if (destinationCoordinates
-                                        case final coordinates?)
-                                      TripNote('Destination · $coordinates'),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(spacing: 8, runSpacing: 6, children: [
+                                    TripPill(tripStatusLabel(trip, now)),
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: driverAccent,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 4),
+                                        child: Text(tripContributionLabel(trip),
+                                            style: const TextStyle(
+                                                color: driverOnAccent)),
+                                      ),
+                                    ),
                                   ]),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const DriverIconTile(
+                                            Icons.alt_route_rounded,
+                                            size: 34),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                            child: Text.rich(
+                                          TextSpan(children: [
+                                            TextSpan(text: details.origin),
+                                            const TextSpan(text: ' → '),
+                                            TextSpan(text: details.destination),
+                                          ]),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleLarge,
+                                        )),
+                                      ]),
+                                  const SizedBox(height: 8),
+                                  Row(children: [
+                                    const Icon(Icons.schedule_outlined,
+                                        color: driverAccent, size: 17),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                        child: TripNote(tripDateLabel(
+                                            details.departureAt))),
+                                  ]),
+                                  if (originCoordinates case final coordinates?)
+                                    TripNote('Départ · $coordinates'),
+                                  if (destinationCoordinates
+                                      case final coordinates?)
+                                    TripNote('Destination · $coordinates'),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: driverSectionGap),
-                            Align(
-                                alignment: Alignment.centerLeft,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                      color: driverAccent,
-                                      borderRadius: BorderRadius.circular(20)),
-                                  child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 6),
-                                      child: Text(tripContributionLabel(trip),
-                                          style: const TextStyle(
-                                              color: driverOnAccent))),
-                                )),
                             const SizedBox(height: driverSectionGap),
                             DriverCard(
                               padding: 12,
