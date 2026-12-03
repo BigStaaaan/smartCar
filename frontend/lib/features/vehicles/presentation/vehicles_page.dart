@@ -165,17 +165,25 @@ class _VehicleCard extends StatelessWidget {
         children: [
           if (onTap != null)
             SizedBox(
-              height: details.photo == null ? 82 : 112,
+              height: details.photo == null ? 72 : 106,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: details.photo != null
-                        ? VehicleImagePreview(
-                            bytes: details.photo!,
-                            label: 'Photo du véhicule',
-                            fit: BoxFit.contain)
+                        ? Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: .70,
+                              heightFactor: 1,
+                              child: VehicleImagePreview(
+                                bytes: details.photo!,
+                                label: 'Photo du véhicule',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          )
                         : const ColoredBox(
                             color: driverSurface,
                             child: Center(
@@ -185,8 +193,8 @@ class _VehicleCard extends StatelessWidget {
                   ),
                   if (status != null)
                     Positioned(
-                        top: 6,
-                        right: 6,
+                        top: 0,
+                        right: 0,
                         child: _VehicleVerificationBadge(status: status)),
                 ],
               ),
@@ -209,6 +217,7 @@ class _VehicleCard extends StatelessWidget {
               if (onAction case final handleAction?)
                 PopupMenuButton<_VehicleAction>(
                   tooltip: 'Actions du véhicule',
+                  icon: const Icon(Icons.more_horiz_rounded),
                   onSelected: handleAction,
                   itemBuilder: (_) => const [
                     PopupMenuItem(
