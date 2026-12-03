@@ -375,11 +375,11 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _field('Marque *', _make, hint: 'Choisir'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             _field('Modèle *', _model, hint: 'Clio 4'),
             const SizedBox(height: 8),
             _field('Année', _year, year: true, hint: '2021'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             _plate(),
             const SizedBox(height: 8),
             _field('Couleur *', _color),
@@ -515,7 +515,7 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: photo == null ? 106 : 146,
+            height: photo == null ? 80 : 126,
             child: AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
