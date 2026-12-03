@@ -107,7 +107,7 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: AppTypography.headlineSm),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -135,6 +135,7 @@ class _VehicleDocumentsPageState extends ConsumerState<VehicleDocumentsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: AppTypography.labelMd),
+          const SizedBox(height: 2),
           Text(
               bytes != null
                   ? 'Document ajouté'
