@@ -249,54 +249,6 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                               else if (overview == null ||
                                   featured != null) ...[
                                 _reveal(
-                                    2,
-                                    ValueListenableBuilder<DateTime>(
-                                      valueListenable: _clock,
-                                      builder: (_, now, child) {
-                                        if (featured != null &&
-                                            !featured.isUpcoming(now)) {
-                                          final next = overview?.nextDeparture;
-                                          return Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                  tripStatusLabel(
-                                                      featured, now),
-                                                  style: display.copyWith(
-                                                      fontSize: 30)),
-                                              if (next != null &&
-                                                  next.isAfter(now))
-                                                Text(
-                                                    'Prochain départ dans ${_countdownLabel(next, now)}',
-                                                    style: text.bodyMedium),
-                                            ],
-                                          );
-                                        }
-                                        final departure =
-                                            overview?.nextDeparture ??
-                                                _demoCountdownEnd;
-                                        return Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text('Ton prochain départ dans',
-                                                style: text.bodyMedium),
-                                            FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              alignment: Alignment.centerLeft,
-                                              child: Text(
-                                                _countdownLabel(departure, now),
-                                                style: display.copyWith(
-                                                    fontSize: 30),
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      },
-                                    )),
-                                const SizedBox(height: 10),
-                                _reveal(
                                     3,
                                     DriverCard(
                                       padding: 12,
@@ -304,6 +256,66 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                         crossAxisAlignment:
                                             CrossAxisAlignment.stretch,
                                         children: [
+                                          _reveal(
+                                              2,
+                                              ValueListenableBuilder<DateTime>(
+                                                valueListenable: _clock,
+                                                builder: (_, now, child) {
+                                                  if (featured != null &&
+                                                      !featured
+                                                          .isUpcoming(now)) {
+                                                    final next =
+                                                        overview?.nextDeparture;
+                                                    return Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                            tripStatusLabel(
+                                                                featured, now),
+                                                            style: display
+                                                                .copyWith(
+                                                                    fontSize:
+                                                                        22)),
+                                                        if (next != null &&
+                                                            next.isAfter(now))
+                                                          Text(
+                                                              'Prochain départ dans ${_countdownLabel(next, now)}',
+                                                              style: text
+                                                                  .bodyMedium),
+                                                      ],
+                                                    );
+                                                  }
+                                                  final departure =
+                                                      overview?.nextDeparture ??
+                                                          _demoCountdownEnd;
+                                                  return Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                          'Ton prochain départ dans',
+                                                          style:
+                                                              text.bodyMedium),
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        alignment: Alignment
+                                                            .centerLeft,
+                                                        child: Text(
+                                                          _countdownLabel(
+                                                              departure, now),
+                                                          style:
+                                                              display.copyWith(
+                                                                  fontSize: 22),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  );
+                                                },
+                                              )),
+                                          const Divider(height: 14),
                                           Wrap(
                                             alignment:
                                                 WrapAlignment.spaceBetween,
@@ -463,7 +475,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                             padding: const EdgeInsets.symmetric(
                                                 horizontal: 3),
                                             child: DriverCard(
-                                              padding: 8,
+                                              padding: 6,
                                               onTap: action,
                                               child: Column(
                                                 children: [
