@@ -98,6 +98,8 @@ void main() {
 
     await tap(tester, find.text('Gare'));
     expect(find.text('Gare → Campus', findRichText: true), findsOneWidget);
+    expect(find.text('Gare'), findsNothing);
+    expect(find.text('Campus'), findsNothing);
     expect(find.text('Places proposées'), findsOneWidget);
     expect(find.text('Modifier'), findsOneWidget);
     expect(find.text('Annuler le trajet'), findsOneWidget);
