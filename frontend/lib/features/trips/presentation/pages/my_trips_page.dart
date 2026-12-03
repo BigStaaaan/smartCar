@@ -430,8 +430,8 @@ class _TripCard extends StatelessWidget {
         child: history
             ? Row(
                 children: [
-                  const DriverIconTile(Icons.event_outlined),
-                  const SizedBox(width: 10),
+                  const DriverIconTile(Icons.event_outlined, size: 34),
+                  const SizedBox(width: 8),
                   Expanded(
                       child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,7 +457,7 @@ class _TripCard extends StatelessWidget {
               )
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const DriverIconTile(Icons.alt_route_rounded, size: 38),
+                  const DriverIconTile(Icons.alt_route_rounded, size: 34),
                   const SizedBox(width: 10),
                   Expanded(
                       child: Column(
@@ -472,9 +472,11 @@ class _TripCard extends StatelessWidget {
                   )),
                   TripPill(status),
                 ]),
-                const SizedBox(height: 8),
-                Wrap(spacing: 12, runSpacing: 5, children: [
-                  _TripMeta(Icons.event_outlined, date),
+                const SizedBox(height: 6),
+                Wrap(spacing: 10, runSpacing: 4, children: [
+                  _TripMeta(Icons.event_outlined, date.split(' · ').first),
+                  if (date.contains(' · '))
+                    _TripMeta(Icons.schedule_outlined, date.split(' · ').last),
                   _TripMeta(Icons.event_seat_outlined,
                       '${trip.details.seats} places proposées'),
                   TripNote(tripContributionLabel(trip)),
