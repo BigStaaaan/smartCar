@@ -76,6 +76,7 @@ class ActiveTripPage extends StatelessWidget {
                         child: TripPill('En cours')),
                     const SizedBox(height: driverSectionGap),
                     DriverCard(
+                      padding: 12,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -90,7 +91,7 @@ class ActiveTripPage extends StatelessWidget {
                             label: 'Destination',
                             value: trip.details.destination,
                           ),
-                          const Divider(height: 28),
+                          const Divider(height: 16),
                           const TripNote('Date et heure prévues'),
                           Text(departureLabel),
                           const SizedBox(height: 8),
@@ -144,7 +145,7 @@ class _ActiveTripStop extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DriverIconTile(icon),
+          DriverIconTile(icon, size: 34),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
