@@ -65,7 +65,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return AuthUser(
       id: (profile['firebaseUid'] ?? profile['id'] ?? '').toString(),
       email: (profile['email'] ?? fallbackEmail).toString(),
-      displayName: profile['fullName']?.toString(),
+      universityEmail: profile['universityEmail']?.toString(),
+      displayName:
+          profile['fullName']?.toString() ?? _firebaseAuth.currentUser?.displayName,
+      photoUrl: (profile['profilePhotoUrl'] ??
+                  profile['photoUrl'] ??
+                  profile['profile_photo_url'])
+              ?.toString() ??
+          _firebaseAuth.currentUser?.photoURL,
       isVerifiedStudent: profile['universityVerified'] == true,
       isUniversityVerified: profile['universityVerified'] == true,
       role: (profile['role'] ?? 'PASSENGER').toString().toUpperCase(),
@@ -170,6 +177,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         id: user.uid,
         email: user.email ?? email,
         displayName: user.displayName,
+        photoUrl: user.photoURL,
         isVerifiedStudent: true,
       );
 
@@ -208,15 +216,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final credential = await _firebaseAuth.signInWithGoogle();
       final user = credential.user;
       if (user == null) throw Exception('Firebase user unavailable');
-      if (!EmailValidator.isUniversityEmail(user.email)) {
-        await _firebaseAuth.signOut();
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage:
-              'Only university emails are allowed. Use edu.uiz.ac.ma for students or uiz.ac.ma for staff.',
-        );
-        return false;
-      }
       final googleEmailVerified = user.emailVerified ||
           credential.additionalUserInfo?.providerId == 'google.com';
       if (!googleEmailVerified) {
@@ -239,6 +238,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         id: user.uid,
         email: user.email ?? '',
         displayName: user.displayName,
+        photoUrl: user.photoURL,
         isVerifiedStudent: true,
       );
 
@@ -421,15 +421,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> activateDriver(Map<String, dynamic> driverProfile) async {
+    final accountId = state.user?.id;
+    if (accountId == null) return false;
+    bool sameAccount() => mounted && state.user?.id == accountId;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final idToken = await _firebaseAuth.getIdToken(forceRefresh: true);
+      if (!sameAccount()) return false;
       if (idToken == null) throw Exception('Authentication token unavailable');
       final response = await _dio.post(
         '/auth/driver/activate',
         data: driverProfile,
         options: Options(headers: {'Authorization': 'Bearer $idToken'}),
       );
+      if (!sameAccount()) return false;
       final data = Map<String, dynamic>.from(response.data as Map);
       final authUser = _authUserFromResponse(
         data,
@@ -438,9 +443,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: false, errorMessage: null, user: authUser);
 
       final prefs = await SharedPreferences.getInstance();
+      if (!sameAccount()) return false;
       await prefs.setString('smartcar_active_mode', 'DRIVER');
       return true;
     } catch (e) {
+      if (!sameAccount()) return false;
       state = state.copyWith(
         isLoading: false,
         errorMessage: _dioErrorMessage(

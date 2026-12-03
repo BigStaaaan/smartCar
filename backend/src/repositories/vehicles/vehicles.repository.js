@@ -37,10 +37,15 @@ async function storeImage(bytes, keys) {
   return key;
 }
 
+function storedDocuments(vehicle) {
+  const value = vehicle.documentKeys;
+  return (typeof value === 'string' ? JSON.parse(value) : value) ?? {};
+}
+
 async function serialize(vehicle, includeRegistration = true) {
   const {
     id, make, model, color, year, registrationNumber, passengerCapacity,
-    photoKey, registrationPhotoKey,
+    photoKey, registrationPhotoKey, verificationStatus, rejectionReason,
   } = vehicle;
   const [photo, registrationPhoto] = await Promise.all([
     photoKey ? readFile(imagePath(photoKey)) : null,
@@ -48,6 +53,8 @@ async function serialize(vehicle, includeRegistration = true) {
   ]);
   return {
     id, make, model, color, year, registrationNumber, passengerCapacity,
+    verificationStatus, rejectionReason,
+    documentKinds: Object.keys(storedDocuments(vehicle)),
     photo, registrationPhoto, hasRegistrationPhoto: Boolean(registrationPhotoKey),
   };
 }
@@ -72,10 +79,12 @@ async function list(firebaseUid) {
 async function find(firebaseUid, id, { transaction, includeImages = true } = {}) {
   const vehicle = await findRow(firebaseUid, id, transaction);
   if (!vehicle) return undefined;
-  return includeImages ? serialize(vehicle) : { passengerCapacity: vehicle.passengerCapacity };
+  if (includeImages) return serialize(vehicle);
+  const { passengerCapacity, verificationStatus } = vehicle;
+  return { passengerCapacity, verificationStatus };
 }
 
-async function create(firebaseUid, input) {
+async function create(firebaseUid, input, documents = {}) {
   const ownerId = await requireOwnerId(firebaseUid);
   const { photo, registrationPhoto, ...details } = input;
   const newKeys = [];
@@ -83,7 +92,14 @@ async function create(firebaseUid, input) {
   try {
     const photoKey = await storeImage(photo, newKeys);
     const registrationPhotoKey = await storeImage(registrationPhoto, newKeys);
-    vehicle = await Vehicle.create({ ...details, ownerId, photoKey, registrationPhotoKey });
+    const documentKeys = {};
+    for (const [kind, bytes] of Object.entries(documents)) {
+      documentKeys[kind] = await storeImage(bytes, newKeys);
+    }
+    vehicle = await Vehicle.create({
+      ...details, ownerId, photoKey, registrationPhotoKey,
+      documentKeys: Object.keys(documentKeys).length ? documentKeys : null,
+    });
   } catch (error) {
     await removeImages(newKeys);
     throw error;
@@ -134,8 +150,24 @@ async function remove(firebaseUid, id) {
     throw error;
   }
   if (!vehicle) return false;
-  await removeImages([vehicle.photoKey, vehicle.registrationPhotoKey]);
+  await removeImages([vehicle.photoKey, vehicle.registrationPhotoKey, ...Object.values(storedDocuments(vehicle))]);
   return true;
 }
 
-module.exports = { list, find, create, update, remove };
+async function readDocument(id, kind, firebaseUid) {
+  const row = firebaseUid === undefined
+    ? await Vehicle.findByPk(id)
+    : await findRow(firebaseUid, id);
+  if (!row) return null;
+  const key = storedDocuments(row)[kind] ??
+    (kind === 'registrationFront' ? row.registrationPhotoKey : null);
+  if (!key) return null;
+  try {
+    return await readFile(imagePath(key));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+module.exports = { list, find, create, update, remove, readDocument };

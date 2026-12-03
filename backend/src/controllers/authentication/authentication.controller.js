@@ -7,12 +7,14 @@ function publicUser(user) {
     firebaseUid: user.firebaseUid,
     fullName: user.fullName,
     email: user.email,
+    universityEmail: user.universityEmail || null,
     accountType: user.accountType,
     universityVerified: user.universityVerified === true,
     role: user.role || 'PASSENGER',
     activeMode: user.activeMode || 'PASSENGER',
     driverProfile: user.driverProfile || null,
     studentCardUrl: user.studentCardUrl || null,
+    profilePhotoUrl: user.profilePhotoUrl || null,
     verificationStatus: user.verificationStatus || 'PENDING',
   };
 }

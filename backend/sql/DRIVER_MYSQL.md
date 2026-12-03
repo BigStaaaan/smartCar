@@ -30,7 +30,7 @@ Choisir **une seule méthode** pour la même base : importer le script SQL ou ap
 
 1. Sélectionner la base cible déjà initialisée par DEV 1. Vérifier que `users.id` est une clé primaire `CHAR(36)` en `utf8mb4_bin` et que `users` utilise InnoDB.
 2. Vérifier que `vehicles` et `trips` sont absentes. Si une table existe déjà, comparer sa définition à la migration avant de poursuivre.
-3. Ouvrir **Importer**, choisir [driver_schema.sql](sql/driver_schema.sql), garder le format **SQL** et l’encodage **UTF-8**, puis lancer l’import. Le script crée `vehicles`, puis `trips`, dans la base sélectionnée.
+3. Ouvrir **Importer**, choisir [driver_schema.sql](driver_schema.sql), garder le format **SQL** et l’encodage **UTF-8**, puis lancer l’import. Le script crée `vehicles`, puis `trips`, dans la base sélectionnée.
 4. Vérifier que les deux tables apparaissent. En cas d’erreur, vérifier quelle table a été créée avant de relancer. MariaDB peut conserver la première création si la seconde échoue.
 
 L’import ne renseigne pas `SequelizeMeta`.
@@ -75,6 +75,11 @@ const sequelize = require('./src/config/database');
       await require(file).up(queryInterface);
       console.log(table + ' : migration appliquée');
     }
+    const columns = await queryInterface.describeTable('vehicles');
+    if (!columns.document_keys) {
+      await require('./migrations/20261201000001-add-vehicle-document-keys').up(queryInterface);
+      console.log('vehicles.document_keys : migration appliquée');
+    }
   } finally {
     await sequelize.close();
   }
@@ -87,6 +92,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Installation du schéma Driver interrompue' }
 ```
 
 Ce bloc vérifie les tables existantes à chaque lancement. Il ne renseigne pas `SequelizeMeta`. Si l'équipe adopte ensuite Sequelize CLI, les migrations déjà appliquées doivent être enregistrées dans son historique avant de lancer une migration automatique sur cette même base.
+
+Pour une base déjà installée, utiliser uniquement la vérification de colonne et la migration du bloc ci-dessus. Les anciennes cartes grises restent associées à `registration_photo_key`. Le dossier complet utilise `document_keys`, une colonne JSON nullable qui contient des références vers les fichiers privés.
 
 ## 4. Lancer et vérifier
 

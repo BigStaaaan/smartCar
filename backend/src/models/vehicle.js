@@ -12,12 +12,16 @@ const Vehicle = sequelize.define('Vehicle', {
   registrationNumber: { type: DataTypes.STRING(16), allowNull: false },
   passengerCapacity: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   photoKey: { type: DataTypes.STRING, allowNull: true },
+  documentKeys: { type: DataTypes.JSON, allowNull: true },
   registrationPhotoKey: { type: DataTypes.STRING, allowNull: true },
   verificationStatus: {
     type: DataTypes.ENUM('PENDING', 'APPROVED', 'REJECTED'),
     allowNull: false,
     defaultValue: 'PENDING',
   },
+  reviewedAt: { type: DataTypes.DATE, allowNull: true },
+  reviewedBy: { type: DataTypes.UUID, allowNull: true },
+  rejectionReason: { type: DataTypes.TEXT, allowNull: true },
   createdAt: { type: DataTypes.DATE(3), allowNull: false },
   updatedAt: { type: DataTypes.DATE(3), allowNull: false },
 }, {

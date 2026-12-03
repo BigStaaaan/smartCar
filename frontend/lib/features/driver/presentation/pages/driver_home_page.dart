@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../../trips/presentation/pages/my_trips_page.dart';
 import '../../../trips/presentation/pages/publish_trip_page.dart';
 import '../../../trips/presentation/pages/trip_details_page.dart';
 import '../../../trips/presentation/providers/trip_provider.dart';
+import '../../../vehicles/presentation/vehicle_provider.dart';
 import '../../../vehicles/presentation/vehicles_page.dart';
 import '../../data/driver_reservation_repository.dart';
 import 'driver_dashboard_page.dart';
@@ -16,10 +19,12 @@ class DriverHomePage extends ConsumerWidget {
   const DriverHomePage(
       {super.key,
       this.isPreview = false,
+      this.driverName,
       this.driverPhotoUrl,
       this.reservationRepository});
 
   final bool isPreview;
+  final String? driverName;
   final String? driverPhotoUrl;
   final DriverReservationRepository? reservationRepository;
 
@@ -28,37 +33,49 @@ class DriverHomePage extends ConsumerWidget {
         builder: (_) => PublishTripPage(isPreview: isPreview),
       ));
 
+  void _openTrips(BuildContext context, {bool showHistory = false}) {
+    Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => MyTripsPage(
+        isPreview: isPreview,
+        showHistory: showHistory,
+        onPublish: _openPublication,
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final trips = ref.watch(myTripsProvider).valueOrNull ?? const <Trip>[];
-    final now = DateTime.now();
-    final upcoming = trips.where((trip) => trip.isUpcoming(now)).toList()
-      ..sort((first, second) =>
-          first.details.departureAt.compareTo(second.details.departureAt));
-    final inProgress =
-        trips.where((trip) => trip.status == TripStatus.inProgress);
-    final ready = trips.where((trip) => trip.canStart(now)).toList()
-      ..sort((first, second) =>
-          second.details.departureAt.compareTo(first.details.departureAt));
-    final featured =
-        inProgress.firstOrNull ?? ready.firstOrNull ?? upcoming.firstOrNull;
+    final tripState = ref.watch(myTripsProvider);
+    final overview = ref.watch(_driverTripOverviewProvider);
+    final featured = overview.featured;
 
+    final vehicles = isPreview ? null : ref.watch(vehiclesProvider);
     final requests = reservationRepository;
     return DriverDashboardPage(
-      onRequests: requests == null
+      onRequests: isPreview && requests == null
           ? null
           : () => Navigator.of(context).push<void>(MaterialPageRoute(
                 builder: (_) => DriverReservationRequestsPage(
-                    repository: requests, isPreview: isPreview),
+                  repository: requests,
+                  isPreview:
+                      isPreview || requests is DemoDriverReservationRepository,
+                ),
               )),
+      driverName: driverName?.trim().isNotEmpty == true
+          ? driverName!.trim()
+          : 'Conducteur',
       driverPhotoUrl: driverPhotoUrl,
-      tripOverview: (
-        featured: featured,
-        upcoming: upcoming.length,
-        inProgress: inProgress.length,
-        completed:
-            trips.where((trip) => trip.status == TripStatus.completed).length,
-      ),
+      showLocalData: isPreview,
+      vehicleCount: vehicles?.valueOrNull?.length,
+      vehiclesLoading: vehicles?.isLoading == true && !vehicles!.hasValue,
+      onRetryVehicles: vehicles?.hasError == true && !vehicles!.hasValue
+          ? () => ref.invalidate(vehiclesProvider)
+          : null,
+      tripsLoading: tripState.isLoading && !tripState.hasValue,
+      onRetryTrips: tripState.hasError && !tripState.hasValue
+          ? () => ref.invalidate(myTripsProvider)
+          : null,
+      tripOverview: overview,
       onTripDetails: featured == null
           ? null
           : () => Navigator.of(context).push<void>(MaterialPageRoute(
@@ -67,17 +84,39 @@ class DriverHomePage extends ConsumerWidget {
                     isPreview: isPreview,
                     backTooltip: 'Retour au Dashboard'),
               )),
-      onPublish: () async {
-        await _openPublication(context);
-        if (context.mounted) ref.invalidate(myTripsProvider);
-      },
-      onTrips: () => Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) =>
-            MyTripsPage(isPreview: isPreview, onPublish: _openPublication),
-      )),
+      onPublish: () => _openPublication(context),
+      onTrips: () => _openTrips(context),
+      onHistory: () => _openTrips(context, showHistory: true),
       onVehicles: () => Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) => VehiclesPage(isDemo: isPreview),
       )),
     );
   }
 }
+
+final _driverTripOverviewProvider = Provider.autoDispose((ref) {
+  final trips = ref.watch(myTripsProvider).valueOrNull ?? const <Trip>[];
+  final now = DateTime.now();
+  final upcoming = trips.where((trip) => trip.isUpcoming(now)).toList()
+    ..sort((first, second) =>
+        first.details.departureAt.compareTo(second.details.departureAt));
+  final nextTrip = upcoming.firstOrNull;
+  if (nextTrip != null) {
+    final timer =
+        Timer(nextTrip.details.departureAt.difference(now), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+  final inProgress =
+      trips.where((trip) => trip.status == TripStatus.inProgress);
+  final ready = trips.where((trip) => trip.canStart(now)).toList()
+    ..sort((first, second) =>
+        second.details.departureAt.compareTo(first.details.departureAt));
+  return (
+    featured: inProgress.firstOrNull ?? ready.firstOrNull ?? nextTrip,
+    nextDeparture: nextTrip?.details.departureAt,
+    upcoming: upcoming.length,
+    inProgress: inProgress.length,
+    completed:
+        trips.where((trip) => trip.status == TripStatus.completed).length,
+  );
+});

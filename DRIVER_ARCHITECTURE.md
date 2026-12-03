@@ -174,3 +174,9 @@ flutter test test/driver
 - Coordonner les modifications de `main.dart`, de la HomePage, de la navigation partagée et du routeur Express avec leurs responsables.
 - Conserver les corrections Android et Firebase locales pendant les essais. Vérifier les fichiers ajoutés à Git et garder les Previews temporaires, les secrets et les fichiers générés hors des commits Driver.
 - Rejouer les tests Driver après un changement de contrat et vérifier le parcours de publication sur petit écran.
+
+### Refus administratif d’un véhicule et réservations
+
+- La publication, le changement de véhicule et le démarrage verrouillent les véhicules concernés avant de verrouiller le trajet. En cas de changement, les identifiants des deux véhicules sont verrouillés dans le même ordre. Le service relit ensuite le trajet sous verrou et renvoie un conflit si son véhicule a changé entre-temps.
+- La décision administrative verrouille d’abord le véhicule. Si le refus est validé, il annule uniquement ses trajets `published` dans la transaction de la décision et de son audit. Un démarrage déjà validé laisse le trajet `in_progress`. Un refus validé en premier bloque le démarrage et toute nouvelle publication avec ce véhicule. Un éventuel interblocage InnoDB annule la transaction victime.
+- À coordonner avec DEV 3 avant de brancher les réservations. Définir le traitement des demandes en attente et des réservations confirmées, la restitution des places et la notification des passagers. Les écritures de réservation devront vérifier le statut du trajet sous verrou pour empêcher une confirmation concurrente sur un trajet annulé.

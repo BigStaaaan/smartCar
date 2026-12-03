@@ -1,9 +1,17 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/dio_client.dart';
+import '../../../core/services/firebase_auth_service.dart';
+import '../data/api_vehicle_repository.dart';
 import '../domain/vehicle.dart';
 
 final vehicleRepositoryProvider = Provider<VehicleRepository>((ref) {
-  throw StateError('A vehicle repository must be supplied by the host.');
+  return ApiVehicleRepository(
+    ref.watch(driverApiDioProvider),
+    FirebaseAuthService().getIdToken,
+  );
 });
 
 final vehiclesProvider = AsyncNotifierProvider<VehiclesNotifier, List<Vehicle>>(
@@ -13,8 +21,12 @@ class VehiclesNotifier extends AsyncNotifier<List<Vehicle>> {
   @override
   Future<List<Vehicle>> build() => ref.watch(vehicleRepositoryProvider).list();
 
-  Future<Vehicle> save(VehicleInput input, {String? id}) async {
-    final saved = await ref.read(vehicleRepositoryProvider).save(input, id: id);
+  Future<Vehicle> save(VehicleInput input,
+      {String? id,
+      Map<VehicleDocumentKind, Uint8List> documents = const {}}) async {
+    final saved = await ref
+        .read(vehicleRepositoryProvider)
+        .save(input, id: id, documents: documents);
     final current = state.valueOrNull;
     if (current != null) {
       state = AsyncData([

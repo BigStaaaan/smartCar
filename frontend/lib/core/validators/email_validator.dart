@@ -25,34 +25,15 @@ class EmailValidator {
 
   static String? validate(String? value, {String? accountType}) {
     if (value == null || value.trim().isEmpty) {
-      return 'Please enter your campus email';
+      return 'Veuillez saisir votre adresse e-mail';
     }
 
     final trimmed = value.trim().toLowerCase();
 
     if (!_emailRegExp.hasMatch(trimmed)) {
-      return 'Please enter a valid email address';
+      return 'Veuillez saisir une adresse e-mail valide';
     }
 
-    final atIndex = trimmed.lastIndexOf('@');
-    if (atIndex == -1) {
-      return 'Please use your university email';
-    }
-    final domain = trimmed.substring(atIndex + 1);
-    final derivedType = domain == 'edu.uiz.ac.ma'
-        ? 'STUDENT'
-        : domain == 'uiz.ac.ma'
-            ? 'STAFF'
-            : null;
-
-    if (derivedType == null) {
-      return 'Only edu.uiz.ac.ma or uiz.ac.ma are accepted';
-    }
-    if (accountType != null && accountType != derivedType) {
-      return accountType == 'STUDENT'
-          ? 'Student accounts require the edu.uiz.ac.ma domain'
-          : 'Staff accounts require the uiz.ac.ma domain';
-    }
     return null;
   }
 }

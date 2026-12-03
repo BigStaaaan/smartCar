@@ -23,18 +23,17 @@ class RegisterPage extends ConsumerStatefulWidget {
 
 class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  String _university = 'Faculté des Sciences d’Agadir';
   bool _obscurePassword = true;
   bool _acceptedTerms = false;
-  XFile? _studentCard;
-  bool _isPickingStudentCard = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -58,73 +57,28 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     return 'Strong';
   }
 
-  Future<Map<String, String>> _studentCardPayload() async {
-    final card = _studentCard;
-    if (card == null) return <String, String>{};
-    final bytes = await card.readAsBytes();
-    return <String, String>{
-      'studentCard': base64Encode(bytes),
-      'studentCardName': card.name,
-      'studentCardMimeType': card.mimeType ?? 'image/jpeg',
-    };
-  }
-
-  Future<void> _pickStudentCard() async {
-    setState(() => _isPickingStudentCard = true);
-    try {
-      final card = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1600,
-      );
-      if (!mounted) return;
-      if (card == null) return;
-      final bytes = await card.readAsBytes();
-      if (!mounted) return;
-      if (bytes.lengthInBytes > 5 * 1024 * 1024) {
-        await showAuthErrorDialog(
-          context,
-          'Your student ID card must be smaller than 5 MB.',
-          title: 'Image Too Large',
-        );
-        return;
-      }
-      setState(() => _studentCard = card);
-    } finally {
-      if (mounted) setState(() => _isPickingStudentCard = false);
-    }
-  }
-
   Future<void> _handleSignUp() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    if (_studentCard == null) {
-      await showAuthErrorDialog(
-        context,
-        'Please add a photo of your student ID card to submit the verification request.',
-        title: 'Student Card Required',
-      );
-      return;
-    }
     if (!_acceptedTerms) {
       await showAuthErrorDialog(
         context,
-        'You must accept the carpooling rules before creating your account.',
-        title: 'Terms Required',
+        'Vous devez accepter les règles de covoiturage avant de créer votre compte.',
+        title: 'Conditions requises',
       );
       return;
     }
 
-    final cardPayload = await _studentCardPayload();
+    final fullName =
+        '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'.trim();
     final success = await ref.read(authProvider.notifier).signUpWithEmail(
-          fullName: _nameController.text.trim(),
-          university: _university,
+          fullName: fullName,
+          university: '',
           email: _emailController.text.trim(),
           password: _passwordController.text,
           accountType:
-              EmailValidator.getAccountType(_emailController.text) ??
-                  'STUDENT',
-          studentCardPayload: cardPayload,
+              EmailValidator.getAccountType(_emailController.text) ?? 'STUDENT',
+          studentCardPayload: const <String, String>{},
         );
     if (!mounted) return;
     if (success) {
@@ -145,26 +99,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Future<void> _handleGoogleSignUp() async {
-    if (_studentCard == null) {
-      await showAuthErrorDialog(
-        context,
-        'Please add a photo of your student ID card before continuing.',
-        title: 'Student Card Required',
-      );
-      return;
-    }
-    final cardPayload = await _studentCardPayload();
     final success = await ref
         .read(authProvider.notifier)
-        .signInWithGoogle(studentCardPayload: cardPayload);
+        .signInWithGoogle(studentCardPayload: const <String, String>{});
     if (!mounted) return;
     if (success) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const HomePage()),
+        MaterialPageRoute<void>(builder: (_) => const EmailVerificationPage()),
       );
     } else {
       final message =
-          ref.read(authProvider).errorMessage ?? 'Google Sign-In failed.';
+          ref.read(authProvider).errorMessage ?? 'Échec de la connexion Google.';
       await showAuthErrorDialog(
         context,
         message,
@@ -242,198 +187,206 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
     final authState = ref.watch(authProvider);
+    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.0, 0.45, 1.0],
-            colors: [
-              AppColors.gradientTop,
-              AppColors.gradientMid,
-              AppColors.gradientBottom,
-            ],
+      backgroundColor: const Color(0xFF5B0EEA),
+      body: Stack(
+        children: [
+          // Realistic campus photo + rich purple cinematic overlay (30% header + 36px corner overlap)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.sizeOf(context).height * 0.30 + 36,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/images/welcome_background.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.0, 0.5, 1.0],
+                      colors: [
+                        Color(0xAD1E0845),
+                        Color(0x9E36107A),
+                        Color(0xBF5516B8),
+                      ],
+                    ),
+                  ),
+                ),
+                CustomPaint(
+                  painter: _RegisterHeaderPatternPainter(),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: LayoutBuilder(
+
+          LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 16),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SmartCarLogo(
-                              variant: SmartCarLogoVariant.horizontal,
-                              symbolSize: 28,
-                              wordmarkFontSize: 18,
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // ── Vibrant Purple Header (30% of screen) ──
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight * 0.30,
+                          ),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              topPadding + 14,
+                              24,
+                              24,
                             ),
-                            const SizedBox(height: 18),
-                            Text.rich(
-                              const TextSpan(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (canPop) ...[
+                                      InkWell(
+                                        onTap: () =>
+                                            Navigator.of(context).pop(),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.14),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: const Icon(
+                                            Icons.arrow_back_ios_new_rounded,
+                                            color: Colors.white,
+                                            size: 16,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                    ],
+                                    const Expanded(
+                                      child: SmartCarLogo(
+                                        variant: SmartCarLogoVariant.horizontal,
+                                        symbolSize: 42,
+                                        wordmarkFontSize: 22,
+                                        showTagline: true,
+                                        onDarkBackground: true,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Join SmartCar',
+                                      style: AppTypography.headlineLg.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.7,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Connect with verified classmates for safe, affordable daily rides.',
+                                      style: AppTypography.bodyMd.copyWith(
+                                        color: const Color(0xFFE6DCFF),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // ── Rounded Light Form Sheet ──
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFF6F6FA),
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(36),
+                              ),
+                            ),
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              28,
+                              24,
+                              bottomPadding + 24,
+                            ),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  TextSpan(text: 'Join '),
-                                  TextSpan(
-                                    text: 'SmartCar',
-                                    style:
-                                        TextStyle(color: AppColors.brandIndigo),
-                                  ),
-                                ],
-                              ),
-                              style: AppTypography.headlineLg.copyWith(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 7),
-                            Text(
-                              'Connect with verified classmates for safe,\naffordable daily rides.',
-                              style: AppTypography.bodySm.copyWith(
-                                color: AppColors.onSurfaceVariant,
-                                fontSize: 12.5,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            _fieldLabel('Full Legal Name'),
+                            _fieldLabel('Prénom'),
                             const SizedBox(height: 5),
                             Container(
                               height: 52,
                               decoration: _fieldBox,
                               child: TextFormField(
-                                controller: _nameController,
+                                controller: _firstNameController,
                                 style: AppTypography.bodyMd.copyWith(
                                   color: AppColors.onSurface,
                                   fontSize: 14,
                                 ),
                                 validator: (value) =>
                                     value == null || value.trim().isEmpty
-                                        ? 'Please enter your full name'
+                                        ? 'Veuillez saisir votre prénom'
                                         : null,
                                 decoration: _inputDecoration(
-                                  hint: 'e.g. Alex Morgan',
+                                  hint: 'ex. Youssef',
                                   icon: Icons.person_outline_rounded,
                                 ),
                               ),
                             ),
                             const SizedBox(height: 10),
-                            _fieldLabel('University Campus'),
+                            _fieldLabel('Nom'),
                             const SizedBox(height: 5),
                             Container(
                               height: 52,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
                               decoration: _fieldBox,
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.school_outlined,
-                                      size: 18, color: AppColors.outline),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<String>(
-                                        value: _university,
-                                        isExpanded: true,
-                                        icon: const Icon(
-                                            Icons.keyboard_arrow_down_rounded,
-                                            size: 18,
-                                            color: AppColors.outline),
-                                        style: AppTypography.bodyMd.copyWith(
-                                            color: AppColors.onSurface,
-                                            fontSize: 12.5),
-                                        items: const [
-                                          DropdownMenuItem(
-                                            value:
-                                                'Faculté des Sciences d’Agadir',
-                                            child: Text(
-                                                'Faculté des Sciences d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                          DropdownMenuItem(
-                                            value:
-                                                'Faculté des Lettres et des Sciences Humaines d’Agadir',
-                                            child: Text(
-                                                'Faculté des Lettres et des Sciences Humaines d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                          DropdownMenuItem(
-                                            value:
-                                                'Faculté des Sciences Juridiques, Économiques et Sociales d’Agadir',
-                                            child: Text(
-                                                'Faculté des Sciences Juridiques, Économiques et Sociales d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                          DropdownMenuItem(
-                                            value:
-                                                'Faculté de Médecine et de Pharmacie d’Agadir',
-                                            child: Text(
-                                                'Faculté de Médecine et de Pharmacie d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                          DropdownMenuItem(
-                                            value:
-                                                'École Supérieure de Technologie d’Agadir',
-                                            child: Text(
-                                                'École Supérieure de Technologie d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                          DropdownMenuItem(
-                                            value:
-                                                'École Nationale des Sciences Appliquées d’Agadir',
-                                            child: Text(
-                                                'École Nationale des Sciences Appliquées d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                          DropdownMenuItem(
-                                            value:
-                                                'École Nationale de Commerce et de Gestion d’Agadir',
-                                            child: Text(
-                                                'École Nationale de Commerce et de Gestion d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                          DropdownMenuItem(
-                                            value:
-                                                'École Supérieure de l’Éducation et de la Formation d’Agadir',
-                                            child: Text(
-                                                'École Supérieure de l’Éducation et de la Formation d’Agadir',
-                                                overflow:
-                                                    TextOverflow.ellipsis),
-                                          ),
-                                        ],
-                                        onChanged: (value) {
-                                          if (value != null) {
-                                            setState(() => _university = value);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              child: TextFormField(
+                                controller: _lastNameController,
+                                style: AppTypography.bodyMd.copyWith(
+                                  color: AppColors.onSurface,
+                                  fontSize: 14,
+                                ),
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
+                                        ? 'Veuillez saisir votre nom'
+                                        : null,
+                                decoration: _inputDecoration(
+                                  hint: 'ex. El Amrani',
+                                  icon: Icons.person_outline_rounded,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 10),
-                            _fieldLabel('Campus Email', trailing: 'required'),
+                            _fieldLabel('Adresse e-mail', trailing: 'requis'),
                             const SizedBox(height: 5),
                             Container(
                               height: 52,
@@ -444,10 +397,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                   color: AppColors.onSurface,
                                   fontSize: 14,
                                 ),
-                                validator: EmailValidator.validate,
+                                validator: (value) {
+                                  final v = (value ?? '').trim();
+                                  if (v.isEmpty) {
+                                    return 'Veuillez saisir votre adresse e-mail';
+                                  }
+                                  final regex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                                  if (!regex.hasMatch(v)) {
+                                    return 'Adresse e-mail invalide';
+                                  }
+                                  return null;
+                                },
                                 keyboardType: TextInputType.emailAddress,
                                 decoration: _inputDecoration(
-                                  hint: 'usr.name@university.edu',
+                                  hint: 'nom@gmail.com ou @univ.ma',
                                   icon: Icons.alternate_email_rounded,
                                 ),
                               ),
@@ -515,93 +478,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                     ),
                                   ),
                               ],
-                            ),
-                            const SizedBox(height: 12),
-                            _fieldLabel('Student Card', trailing: 'required'),
-                            const SizedBox(height: 5),
-                            InkWell(
-                              onTap:
-                                  _isPickingStudentCard ? null : _pickStudentCard,
-                              borderRadius: BorderRadius.circular(16),
-                              child: Container(
-                                width: double.infinity,
-                                height: 68,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: _studentCard == null
-                                        ? AppColors.outlineVariant
-                                        : AppColors.brandIndigo,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primaryFixed,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: _isPickingStudentCard
-                                          ? const Padding(
-                                              padding: EdgeInsets.all(12),
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : Icon(
-                                              _studentCard == null
-                                                  ? Icons.upload_rounded
-                                                  : Icons.check_circle_rounded,
-                                              color: AppColors.brandIndigo,
-                                            ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _studentCard == null
-                                                ? 'Upload student card'
-                                                : _studentCard!.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTypography.labelSm
-                                                .copyWith(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            _studentCard == null
-                                                ? 'JPG, PNG or WEBP - max 5 MB'
-                                                : 'Ready for admin review',
-                                            style: AppTypography.caption
-                                                .copyWith(fontSize: 9.5),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      _studentCard == null
-                                          ? Icons.chevron_right_rounded
-                                          : Icons.sync_rounded,
-                                      color: AppColors.outline,
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ),
                             const SizedBox(height: 12),
                             Container(
@@ -705,15 +581,34 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            SizedBox(
+                            const SizedBox(height: 16),
+                            Container(
                               width: double.infinity,
-                              height: 52,
+                              height: 54,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: [
+                                    Color(0xFF7D2BE8),
+                                    Color(0xFF5B0EEA),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x3D5B0EEA),
+                                    blurRadius: 16,
+                                    offset: Offset(0, 6),
+                                  ),
+                                ],
+                              ),
                               child: ElevatedButton(
                                 onPressed:
                                     authState.isLoading ? null : _handleSignUp,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.brandIndigo,
+                                  backgroundColor: Colors.transparent,
+                                  shadowColor: Colors.transparent,
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: const StadiumBorder(),
@@ -734,66 +629,64 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                                             Text(
                                               'Create Account',
                                               style: TextStyle(
-                                                fontSize: 14,
+                                                fontSize: 15,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
                                             SizedBox(width: 8),
                                             Icon(
                                               Icons.arrow_forward_rounded,
-                                              size: 18,
+                                              size: 19,
                                             ),
                                           ],
                                         ),
                                       ),
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             const Center(
                               child: Text(
                                 'OR SIGN UP WITH',
                                 style: TextStyle(
                                     color: AppColors.outline,
-                                    fontSize: 9.5,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w700),
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Center(
-                              child: SizedBox(
-                                width: 220,
-                                height: 46,
-                                child: OutlinedButton(
-                                  onPressed: authState.isLoading
-                                      ? null
-                                      : _handleGoogleSignUp,
-                                  style: OutlinedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: AppColors.onSurface,
-                                    side: const BorderSide(
-                                        color: AppColors.outlineVariant),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 54,
+                              child: OutlinedButton(
+                                onPressed: authState.isLoading
+                                    ? null
+                                    : _handleGoogleSignUp,
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: AppColors.onSurface,
+                                  side: const BorderSide(
+                                    color: Color(0xFFE4E0F0),
+                                    width: 1.2,
                                   ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        CustomPaint(
-                                          size: const Size(18, 18),
-                                          painter: _GoogleIconPainter(),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        const Text(
-                                          'Continue with Google',
-                                          style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
-                                    ),
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CustomPaint(
+                                        size: const Size(18, 18),
+                                        painter: _GoogleIconPainter(),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      const Text(
+                                        'Continue with Google',
+                                        style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -825,14 +718,53 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                ],
+              ),
+            ),
           ),
-        ),
+        );
+      },
+    ),
+  ],
+),
+);
+}
+}
+
+class _RegisterHeaderPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.05)
+      ..style = PaintingStyle.fill;
+
+    canvas.save();
+    canvas.translate(size.width * 0.72, 24);
+    canvas.rotate(0.72);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-70, -70, 140, 140),
+        const Radius.circular(24),
       ),
+      paint,
     );
+    canvas.restore();
+
+    canvas.save();
+    canvas.translate(size.width * 0.25, 110);
+    canvas.rotate(0.72);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-60, -60, 120, 120),
+        const Radius.circular(22),
+      ),
+      paint,
+    );
+    canvas.restore();
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 const BoxDecoration _fieldBox = BoxDecoration(

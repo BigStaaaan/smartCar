@@ -17,6 +17,9 @@ const User = sequelize.models.User || sequelize.define('User', {
   firebaseUid: { type: DataTypes.STRING, allowNull: false, unique: true },
   fullName: { type: DataTypes.STRING, allowNull: false },
   email: { type: DataTypes.STRING, allowNull: false, unique: true },
+  universityEmail: { type: DataTypes.STRING, allowNull: true },
+  universityEmailVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  universityEmailVerifiedAt: { type: DataTypes.DATE, allowNull: true },
   accountType: {
     type: DataTypes.ENUM('STUDENT', 'STAFF'),
     allowNull: false,
@@ -24,6 +27,11 @@ const User = sequelize.models.User || sequelize.define('User', {
   university: { type: DataTypes.STRING, allowNull: false },
   emailVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   universityVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  systemRole: {
+    type: DataTypes.ENUM('USER', 'ADMIN'),
+    allowNull: false,
+    defaultValue: 'USER',
+  },
   studentCardUrl: { type: DataTypes.STRING, allowNull: true },
   verificationStatus: {
     type: DataTypes.ENUM(
@@ -185,22 +193,19 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   await ensureSchema();
 
   const email = normalizeEmail(decodedToken.email);
-  const requestedType =
-    typeof body.accountType === 'string'
-      ? body.accountType.trim().toUpperCase()
-      : getAccountTypeFromEmail(email);
-
-  const validation = validateUniversityEmail(email, requestedType);
-  if (!validation.valid) {
-    const error = new Error(
-      'Adresse universitaire non autorisee. Utilisez edu.uiz.ac.ma ou uiz.ac.ma.',
-    );
-    error.statusCode = 403;
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const error = new Error('Adresse e-mail invalide.');
+    error.statusCode = 400;
     throw error;
   }
 
+  const requestedType =
+    typeof body.accountType === 'string' && ['STUDENT', 'STAFF'].includes(body.accountType.trim().toUpperCase())
+      ? body.accountType.trim().toUpperCase()
+      : (getAccountTypeFromEmail(email) || 'STUDENT');
+
   if (options.requireVerifiedEmail && decodedToken.email_verified !== true) {
-    const error = new Error('Verification de l’adresse universitaire requise.');
+    const error = new Error('Verification de l’adresse e-mail requise.');
     error.statusCode = 403;
     throw error;
   }
@@ -209,24 +214,19 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   const existingUser = await User.findOne({
     where: { firebaseUid: decodedToken.uid },
   });
-  if (!studentCardUrl && (!existingUser || !existingUser.studentCardUrl)) {
-    const error = new Error('A student card is required for verification.');
-    error.statusCode = 400;
-    throw error;
-  }
 
   const [user, created] = await User.findOrCreate({
     where: { firebaseUid: decodedToken.uid },
     defaults: {
       firebaseUid: decodedToken.uid,
       fullName: body.fullName?.trim() || decodedToken.name || email.split('@')[0],
-      email: validation.email,
-      accountType: validation.accountType,
-      university: body.university?.trim() || 'Universite Ibn Zohr',
+      email,
+      accountType: requestedType,
+      university: body.university?.trim() || '',
       emailVerified: decodedToken.email_verified === true,
       universityVerified: false,
       studentCardUrl,
-      verificationStatus: 'PENDING',
+      verificationStatus: studentCardUrl ? 'PENDING' : 'NOT_SUBMITTED',
       role: 'PASSENGER',
       activeMode: 'PASSENGER',
       driverProfile: null,
@@ -234,16 +234,13 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   });
 
   if (!created) {
-    if (user.accountType !== validation.accountType) {
-      const error = new Error('Le type de compte ne correspond pas au domaine email.');
-      error.statusCode = 409;
-      throw error;
-    }
     const updates = {
       fullName: body.fullName?.trim() || user.fullName,
-      email: validation.email,
+      email,
       emailVerified: decodedToken.email_verified === true,
-      verificationStatus: user.universityVerified ? 'APPROVED' : 'PENDING',
+      verificationStatus: user.universityVerified
+        ? 'APPROVED'
+        : (user.verificationStatus || 'NOT_SUBMITTED'),
     };
     if (studentCardUrl) updates.studentCardUrl = studentCardUrl;
     await user.update(updates);
@@ -252,45 +249,50 @@ async function syncProfile(decodedToken, body = {}, options = {}) {
   return user;
 }
 
-function getProfile(decodedToken) {
-  const email = normalizeEmail(decodedToken.email);
-  const validation = validateUniversityEmail(email);
-  if (!validation.valid) {
-    const error = new Error(
-      'Adresse universitaire non autorisee. Utilisez edu.uiz.ac.ma ou uiz.ac.ma.',
+async function getProfile(decodedToken) {
+  const user = await User.findOne({ where: { firebaseUid: decodedToken.uid } });
+  if (!user) return null;
+  try {
+    const rows = await sequelize.query(
+      'SELECT profile_photo_storage_path FROM university_verification_requests WHERE user_id = :userId AND profile_photo_storage_path IS NOT NULL ORDER BY created_at DESC LIMIT 1',
+      {
+        replacements: { userId: user.id },
+        type: sequelize.QueryTypes.SELECT,
+      },
     );
-    error.statusCode = 403;
-    throw error;
-  }
-  return User.findOne({ where: { firebaseUid: decodedToken.uid } });
+    if (rows.length > 0 && rows[0].profile_photo_storage_path) {
+      const filePath = rows[0].profile_photo_storage_path;
+      if (fs.existsSync(filePath)) {
+        const ext = path.extname(filePath).toLowerCase() === '.png'
+            ? 'image/png'
+            : 'image/jpeg';
+        const base64 = fs.readFileSync(filePath).toString('base64');
+        user.profilePhotoUrl = `data:${ext};base64,${base64}`;
+      }
+    }
+  } catch (_) {}
+  return user;
 }
 
 async function verifyUniversity(decodedToken) {
   await ensureSchema();
   if (decodedToken.email_verified !== true) {
-    const error = new Error('Verify your university email before continuing.');
+    const error = new Error('Verify your email before continuing.');
     error.statusCode = 403;
     throw error;
   }
 
   const email = normalizeEmail(decodedToken.email);
-  const validation = validateUniversityEmail(email);
-  if (!validation.valid) {
-    const error = new Error(
-      'Adresse universitaire non autorisee. Utilisez edu.uiz.ac.ma ou uiz.ac.ma.',
-    );
-    error.statusCode = 403;
-    throw error;
-  }
+  const derivedType = getAccountTypeFromEmail(email) || 'STUDENT';
 
   const [user, created] = await User.findOrCreate({
     where: { firebaseUid: decodedToken.uid },
     defaults: {
       firebaseUid: decodedToken.uid,
       fullName: decodedToken.name || email.split('@')[0],
-      email: validation.email,
-      accountType: validation.accountType,
-      university: 'Universite Ibn Zohr',
+      email,
+      accountType: derivedType,
+      university: '',
       emailVerified: true,
       universityVerified: false,
       role: 'PASSENGER',
@@ -330,6 +332,31 @@ async function activateDriver(decodedToken, driverProfile) {
     const error = new Error('University verification is required before activating Driver Mode.');
     error.statusCode = 403;
     throw error;
+  }
+
+  if (typeof driverProfile?.vehicleId === 'string' && driverProfile.vehicleId.trim()) {
+    const Vehicle = require('../../models/vehicle');
+    const vehicle = await Vehicle.findOne({ where: {
+      id: driverProfile.vehicleId, ownerId: user.id,
+    } });
+    if (!vehicle) {
+      const error = new Error('Vehicle not found.');
+      error.statusCode = 404;
+      throw error;
+    }
+    await user.update({
+      role: 'DRIVER',
+      activeMode: 'DRIVER',
+      driverProfile: {
+        ...user.driverProfile,
+        vehicleId: vehicle.id,
+        vehicleBrand: vehicle.make,
+        vehicleModel: vehicle.model,
+        vehicleRegistration: vehicle.registrationNumber,
+        availableSeats: vehicle.passengerCapacity,
+      },
+    });
+    return user;
   }
 
   const requiredFields = [

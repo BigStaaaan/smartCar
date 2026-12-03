@@ -7,10 +7,10 @@ const controller = require('./verification.controller');
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 2 },
   fileFilter(_req, file, callback) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
-      return callback(new Error('Student card must be JPG, PNG or WEBP.'));
+      return callback(new Error('Identification document must be JPG, PNG or WEBP.'));
     }
     return callback(null, true);
   },
@@ -23,11 +23,38 @@ router.use((req, _res, next) => {
   return next();
 });
 
+router.get('/universities', authenticate, asyncHandler(controller.listUniversities));
+router.post(
+  '/admin/universities',
+  authenticate,
+  authenticate.requireAdmin,
+  asyncHandler(controller.createUniversity),
+);
+router.patch(
+  '/admin/universities/:id',
+  authenticate,
+  authenticate.requireAdmin,
+  asyncHandler(controller.updateUniversity),
+);
+
 router.get('/status', authenticate, asyncHandler(controller.getStatus));
+router.post(
+  '/university-email/request',
+  authenticate,
+  asyncHandler(controller.requestUniversityEmailVerification),
+);
+router.post(
+  '/university-email/confirm',
+  authenticate,
+  asyncHandler(controller.confirmUniversityEmailVerification),
+);
 router.post(
   '/request',
   authenticate,
-  upload.single('studentCard'),
+  upload.fields([
+    { name: 'studentCard', maxCount: 1 },
+    { name: 'profilePhoto', maxCount: 1 },
+  ]),
   asyncHandler(controller.submitRequest),
 );
 
@@ -54,6 +81,12 @@ router.get(
   authenticate,
   authenticate.requireAdmin,
   asyncHandler(controller.previewCard),
+);
+router.get(
+  '/admin/requests/:firebaseUid/profile-photo',
+  authenticate,
+  authenticate.requireAdmin,
+  asyncHandler(controller.previewProfilePhoto),
 );
 
 module.exports = router;

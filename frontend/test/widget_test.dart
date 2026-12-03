@@ -7,7 +7,7 @@ import 'package:smartcar/features/onboarding/presentation/pages/onboarding_page.
 
 void main() {
   testWidgets(
-      'SmartCar welcome screen navigates to LoginPage on Get Started tap',
+      'SmartCar welcome screen navigates to LoginPage on Login tap and RegisterPage on Get Started tap',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3.0;
@@ -22,11 +22,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('SmartCar'), findsWidgets);
+    expect(find.text('Ride Together. Go Further.'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Continue as Guest'), findsNothing);
 
-    // Tap Get Started
-    await tester.tap(find.text('Get Started'));
+    // Tap Login
+    await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
 
     // Verify Login page is rendered
@@ -37,6 +39,13 @@ void main() {
     expect(find.text('Log In'), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
     expect(find.text('Create one'), findsOneWidget);
+
+    // Pop back to welcome screen and tap Get Started
+    Navigator.of(tester.element(find.byType(LoginPage))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RegisterPage), findsOneWidget);
   });
 
   testWidgets('LoginPage validates university email and password properly',
@@ -122,7 +131,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RegisterPage), findsOneWidget);
-    expect(find.text('SmartCar'), findsWidgets);
+    expect(find.text('Join SmartCar'), findsOneWidget);
     expect(find.text('Student'), findsNothing);
     expect(find.text('Staff'), findsNothing);
     expect(find.text('Passenger'), findsNothing);

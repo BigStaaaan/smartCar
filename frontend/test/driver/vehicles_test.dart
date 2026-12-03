@@ -25,6 +25,36 @@ void main() {
         child: const MaterialApp(home: VehiclesPage(isDemo: true)),
       ));
 
+  testWidgets('shows verification badges and the rejection reason in detail',
+      (tester) async {
+    final details = DemoVehicleRepository.samples.single.details;
+    final repository = DemoVehicleRepository(initialVehicles: [
+      Vehicle(
+          id: 'pending',
+          details: details,
+          verificationStatus: VehicleVerificationStatus.pending),
+      Vehicle(
+          id: 'approved',
+          details: details,
+          verificationStatus: VehicleVerificationStatus.approved),
+      Vehicle(
+          id: 'rejected',
+          details: details,
+          verificationStatus: VehicleVerificationStatus.rejected,
+          rejectionReason: 'Carte grise illisible'),
+    ]);
+    await open(tester, repository);
+    await tester.pumpAndSettle();
+    expect(find.text('En attente'), findsOneWidget);
+    expect(find.text('Approuvé'), findsOneWidget);
+    expect(find.text('Carte grise illisible'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Refusé'), 150);
+    await tap(tester, find.text('Refusé'));
+    expect(find.text('Validation du véhicule'), findsOneWidget);
+    expect(find.text('Refusé'), findsOneWidget);
+    expect(find.text('Carte grise illisible'), findsOneWidget);
+  });
+
   testWidgets('validates the Moroccan plate and saves and edits manual data',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -62,12 +92,18 @@ void main() {
     await tap(tester, find.text('Terminer'));
     await tap(tester, find.text('Renault Clio'));
     expect(find.text('4 places'), findsOneWidget);
+    expect(find.text('Capacité passagers'), findsOneWidget);
+    expect(find.text('Bleue'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tap(tester, find.text('Modifier'));
     await tester.enterText(find.byType(TextFormField).at(1), 'Captur');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
+    await tap(tester, find.byType(DropdownButton<int>));
+    await tap(tester, find.text('5 places').last);
     await tap(tester, find.text('Enregistrer'));
     await tap(tester, find.text('Terminer'));
+    expect((await repository.list()).single.details.passengerCapacity, 5);
     expect(find.text('Renault Captur'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();

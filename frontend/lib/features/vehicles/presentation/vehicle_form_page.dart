@@ -5,16 +5,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../app/theme/app_typography.dart';
 import '../domain/vehicle.dart';
+import 'vehicle_documents_page.dart';
 import 'vehicle_form_art.dart';
 import 'vehicle_images.dart';
 import 'vehicle_provider.dart';
 import 'vehicle_theme.dart';
 
 class VehicleFormPage extends ConsumerStatefulWidget {
-  const VehicleFormPage({super.key, this.vehicle});
+  const VehicleFormPage({super.key, this.vehicle, this.documentAccountCheck});
 
   final Vehicle? vehicle;
+  final bool Function()? documentAccountCheck;
 
   @override
   ConsumerState<VehicleFormPage> createState() => _VehicleFormPageState();
@@ -131,19 +134,37 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
     }
     setState(() => _saving = true);
     try {
-      final saved = await ref.read(vehiclesProvider.notifier).save(
-        (
-          make: _make.text.trim(),
-          model: _model.text.trim(),
-          color: _color.text.trim(),
-          year: int.tryParse(_year.text),
-          registrationNumber: '${_serial.text} | $_letter | ${_region.text}',
-          passengerCapacity: int.parse(_capacity.text.trim()),
-          photo: _photo,
-          registrationPhoto: _registrationPhoto,
-        ),
-        id: widget.vehicle?.id,
+      final input = (
+        make: _make.text.trim(),
+        model: _model.text.trim(),
+        color: _color.text.trim(),
+        year: int.tryParse(_year.text),
+        registrationNumber: '${_serial.text} | $_letter | ${_region.text}',
+        passengerCapacity: int.parse(_capacity.text.trim()),
+        photo: _photo,
+        registrationPhoto: _registrationPhoto,
       );
+      final accountCheck = widget.documentAccountCheck;
+      if (accountCheck != null) {
+        final saved =
+            await Navigator.of(context).push<Vehicle>(MaterialPageRoute(
+          builder: (_) => VehicleDocumentsPage(
+              vehicle: input, isCurrentAccount: accountCheck),
+        ));
+        if (!mounted) return;
+        setState(() => _saving = false);
+        if (saved != null && accountCheck()) {
+          final messenger = ScaffoldMessenger.of(context);
+          Navigator.pop(context, saved);
+          messenger.showSnackBar(const SnackBar(
+            content: Text('Dossier envoyé pour validation.'),
+          ));
+        }
+        return;
+      }
+      final saved = await ref
+          .read(vehiclesProvider.notifier)
+          .save(input, id: widget.vehicle?.id);
       if (mounted) setState(() => _saved = saved);
     } catch (_) {
       if (!mounted) return;
@@ -189,6 +210,8 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                 : null,
             decoration: InputDecoration(
               hintText: hint,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             ),
             validator: (value) {
               final text = value?.trim() ?? '';
@@ -238,7 +261,9 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
                         isExpanded: true,
                         alignment: Alignment.center,
                         iconSize: 14,
-                        hint: const Text('—', textAlign: TextAlign.center),
+                        hint: Text('—',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.labelMd),
                         value: _letter,
                         items: [
                           for (final letter in {
@@ -290,80 +315,53 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
         ),
       );
 
-  Widget _places() => LayoutBuilder(
-        builder: (context, constraints) {
-          final selected = int.tryParse(_capacity.text);
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Nombre de places *',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 5,
-                children: [
-                  for (var count = 2; count <= 6; count++)
-                    SizedBox(
-                      width: math.min(46.0, (constraints.maxWidth - 32) / 5),
-                      child: _PressScale(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(38, 44),
-                            backgroundColor:
-                                !_customCapacity && selected == count
-                                    ? driverAccent
-                                    : null,
-                            foregroundColor:
-                                !_customCapacity && selected == count
-                                    ? driverSurface
-                                    : driverText,
-                            side: BorderSide(
-                                color: !_customCapacity && selected == count
-                                    ? driverAccent
-                                    : driverHighlight,
-                                width: 1.5),
-                            shape: const CircleBorder(),
-                          ),
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() {
-                                    _capacity.text = '$count';
-                                    _customCapacity = false;
-                                  }),
-                          child: Text('$count'),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              if (_customCapacity)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: TextFormField(
-                    controller: _capacity,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration:
-                        const InputDecoration(labelText: 'Places passagers'),
-                    validator: (value) => (int.tryParse(value ?? '') ?? 0) < 1
-                        ? 'Indiquez un nombre entier supérieur à zéro.'
-                        : null,
-                  ),
-                )
-              else
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _customCapacity = true),
-                  child: const Text('Autre capacité'),
-                ),
-            ],
-          );
-        },
-      );
+  Widget _places() {
+    final selected = int.tryParse(_capacity.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InputDecorator(
+          decoration: const InputDecoration(
+            labelText: 'Nombre de places *',
+            contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<int>(
+              isExpanded: true,
+              value: _customCapacity ? 0 : selected,
+              items: [
+                for (var count = 2; count <= 6; count++)
+                  DropdownMenuItem(value: count, child: Text('$count places')),
+                const DropdownMenuItem(value: 0, child: Text('Autre capacité')),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (count) {
+                      if (count == null) return;
+                      setState(() {
+                        _customCapacity = count == 0;
+                        if (count > 0) _capacity.text = '$count';
+                      });
+                    },
+            ),
+          ),
+        ),
+        if (_customCapacity) ...[
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _capacity,
+            enabled: !_busy,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(labelText: 'Places passagers'),
+            validator: (value) => (int.tryParse(value ?? '') ?? 0) < 1
+                ? 'Indiquez un nombre entier supérieur à zéro.'
+                : null,
+          ),
+        ],
+      ],
+    );
+  }
 
   Widget _informationCard() => AnimatedBuilder(
         animation: _shake,
@@ -372,42 +370,22 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
               math.sin(_shake.value * math.pi * 4) * 6 * (1 - _shake.value), 0),
           child: child,
         ),
-        child: _Section(
+        child: Column(
           key: _information,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final year = _field('Année', _year, year: true, hint: '2021');
-              final plate = _plate();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: _field('Marque *', _make, hint: 'Choisir')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _field('Modèle *', _model, hint: 'Clio 4')),
-                  ]),
-                  const SizedBox(height: 10),
-                  if (constraints.maxWidth >= 320)
-                    Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: year),
-                          const SizedBox(width: 10),
-                          Expanded(child: plate),
-                        ])
-                  else ...[
-                    year,
-                    const SizedBox(height: 10),
-                    plate,
-                  ],
-                  const SizedBox(height: 10),
-                  _field('Couleur *', _color),
-                  const SizedBox(height: 12),
-                  _places(),
-                ],
-              );
-            },
-          ),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _field('Marque *', _make, hint: 'Choisir'),
+            const SizedBox(height: 6),
+            _field('Modèle *', _model, hint: 'Clio 4'),
+            const SizedBox(height: 8),
+            _field('Année', _year, year: true, hint: '2021'),
+            const SizedBox(height: 6),
+            _plate(),
+            const SizedBox(height: 8),
+            _field('Couleur *', _color),
+            const SizedBox(height: 10),
+            _places(),
+          ],
         ),
       );
 
@@ -537,7 +515,7 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: photo == null ? 106 : 146,
+            height: photo == null ? 80 : 126,
             child: AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
@@ -611,166 +589,148 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
     final title =
         widget.vehicle == null ? 'Ajouter un véhicule' : 'Modifier un véhicule';
     final saved = _saved;
-    final heading = Theme.of(context)
-        .textTheme
-        .titleLarge
-        ?.copyWith(fontSize: 30, height: 1.02, letterSpacing: -1);
-    return PopScope(
-      canPop: !_busy,
-      child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 350),
-                child: saved == null
-                    ? Stack(
-                        children: [
-                          const Positioned(
-                              top: -110,
-                              right: -90,
-                              child: _Halo(color: driverHighlight)),
-                          const Positioned(
-                              bottom: -75,
-                              left: -95,
-                              child: _Halo(color: driverOutline)),
-                          Column(
-                            children: [
-                              Expanded(
-                                child: Form(
-                                  key: _form,
-                                  child: SingleChildScrollView(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        driverPageMargin,
-                                        16,
-                                        driverPageMargin,
-                                        8),
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          _reveal(
-                                              0,
-                                              Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
-                                                children: [
-                                                  _RoundButton(
-                                                    tooltip: 'Retour',
-                                                    icon: Icons.chevron_left,
-                                                    action: _busy
-                                                        ? null
-                                                        : () => Navigator.pop(
-                                                            context),
-                                                  ),
-                                                  Flexible(
-                                                      child: DecoratedBox(
-                                                    decoration: BoxDecoration(
-                                                      border: Border.all(
-                                                          color:
-                                                              driverHighlight),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              999),
-                                                    ),
-                                                    child: Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 10,
-                                                          vertical: 4),
-                                                      child: Text(
-                                                        widget.vehicle == null
-                                                            ? 'Nouveau'
-                                                            : 'Modification',
-                                                        style: const TextStyle(
-                                                            fontSize: 11,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .w600),
-                                                      ),
-                                                    ),
-                                                  )),
-                                                ],
-                                              )),
-                                          const SizedBox(height: 14),
-                                          _reveal(
-                                              1, Text(title, style: heading)),
-                                          const SizedBox(height: 14),
-                                          _reveal(2, _registrationCard()),
-                                          const SizedBox(height: 10),
-                                          _reveal(3, _informationCard()),
-                                          const SizedBox(height: 10),
-                                          _reveal(4, _vehiclePhotoCard()),
+    return Theme(
+      data: driverTheme(),
+      child: PopScope(
+        canPop: !_busy,
+        child: Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 350),
+                  child: saved == null
+                      ? Stack(
+                          children: [
+                            Column(
+                              children: [
+                                Expanded(
+                                  child: Form(
+                                    key: _form,
+                                    child: SingleChildScrollView(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          driverPageMargin,
+                                          16,
+                                          driverPageMargin,
+                                          8),
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                _RoundButton(
+                                                  tooltip: 'Retour',
+                                                  icon: Icons.chevron_left,
+                                                  action: _busy
+                                                      ? null
+                                                      : () => Navigator.pop(
+                                                          context),
+                                                ),
+                                                Expanded(
+                                                    child: Center(
+                                                        child:
+                                                            DriverSectionHeader(
+                                                                title))),
+                                                const SizedBox(width: 44),
+                                              ],
+                                            ),
+                                            if (widget.documentAccountCheck !=
+                                                null) ...[
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                  'Étape 1 sur 2 · Informations du véhicule',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .labelLarge),
+                                            ],
+                                            const SizedBox(height: 14),
+                                            if (widget.documentAccountCheck ==
+                                                null) ...[
+                                              _reveal(2, _registrationCard()),
+                                              const SizedBox(height: 10),
+                                            ],
+                                            _reveal(3, _informationCard()),
+                                            const SizedBox(height: 10),
+                                            _reveal(4, _vehiclePhotoCard()),
+                                          ]),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.fromLTRB(
+                                      driverPageMargin,
+                                      16,
+                                      driverPageMargin,
+                                      driverSectionGap),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          driverSurface.withValues(alpha: 0),
+                                          driverSurface
+                                        ],
+                                        stops: [
+                                          0,
+                                          .55
                                         ]),
                                   ),
-                                ),
-                              ),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.fromLTRB(
-                                    driverPageMargin,
-                                    16,
-                                    driverPageMargin,
-                                    driverSectionGap),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        driverSurface.withValues(alpha: 0),
-                                        driverSurface
-                                      ],
-                                      stops: [
-                                        0,
-                                        .55
-                                      ]),
-                                ),
-                                child: _PressScale(
-                                  child: FilledButton(
-                                    style: FilledButton.styleFrom(
-                                        minimumSize:
-                                            const Size(0, driverActionHeight)),
-                                    onPressed: _busy ? null : _submit,
-                                    child: _saving
-                                        ? const SizedBox.square(
-                                            dimension: 18,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2))
-                                        : Text(widget.vehicle == null
-                                            ? 'Ajouter le véhicule'
-                                            : 'Enregistrer'),
+                                  child: _PressScale(
+                                    child: FilledButton(
+                                      style: FilledButton.styleFrom(
+                                          minimumSize: const Size(
+                                              0, driverActionHeight)),
+                                      onPressed: _busy ? null : _submit,
+                                      child: _saving
+                                          ? const SizedBox.square(
+                                              dimension: 18,
+                                              child: CircularProgressIndicator(
+                                                  strokeWidth: 2))
+                                          : Text(widget.documentAccountCheck !=
+                                                  null
+                                              ? 'Continuer vers les documents'
+                                              : widget.vehicle == null
+                                                  ? 'Ajouter le véhicule'
+                                                  : 'Enregistrer'),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      )
-                    : Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          child:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                            const VehicleSaveCheck(),
-                            const SizedBox(height: 14),
-                            Text('Véhicule enregistré',
-                                textAlign: TextAlign.center, style: heading),
-                            const SizedBox(height: 8),
-                            Text(saved.name, textAlign: TextAlign.center),
-                            const SizedBox(height: 12),
-                            _PressScale(
-                              child: FilledButton(
-                                onPressed: () => Navigator.pop(context, saved),
-                                child: const Text('Terminer'),
-                              ),
+                              ],
                             ),
-                          ]),
+                          ],
+                        )
+                      : Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const VehicleSaveCheck(),
+                                  const SizedBox(height: 14),
+                                  Text('Véhicule enregistré',
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge),
+                                  const SizedBox(height: 8),
+                                  Text(saved.name, textAlign: TextAlign.center),
+                                  const SizedBox(height: 12),
+                                  _PressScale(
+                                    child: FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(context, saved),
+                                      child: const Text('Terminer'),
+                                    ),
+                                  ),
+                                ]),
+                          ),
                         ),
-                      ),
+                ),
               ),
             ),
           ),
@@ -781,7 +741,7 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage>
 }
 
 class _Section extends StatelessWidget {
-  const _Section({super.key, required this.child, this.title});
+  const _Section({required this.child, this.title});
 
   final Widget child;
   final String? title;
@@ -817,24 +777,24 @@ class _MediaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = FilledButton.styleFrom(
-      minimumSize: const Size(0, driverActionHeight),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      shape: const StadiumBorder(),
-      backgroundColor: filled ? driverAccent : Colors.transparent,
-      foregroundColor: filled ? driverOnAccent : driverText,
-      side: filled ? null : const BorderSide(color: driverOutline),
-    );
+    final content = Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 18),
+      const SizedBox(height: 3),
+      Text(label, textAlign: TextAlign.center),
+    ]);
+    const padding = EdgeInsets.symmetric(horizontal: 6, vertical: 8);
     return _PressScale(
-      child: FilledButton(
-        onPressed: action,
-        style: style,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 20),
-          const SizedBox(height: 5),
-          Text(label, textAlign: TextAlign.center),
-        ]),
-      ),
+      child: filled
+          ? FilledButton(
+              onPressed: action,
+              style: FilledButton.styleFrom(padding: padding),
+              child: content,
+            )
+          : OutlinedButton(
+              onPressed: action,
+              style: OutlinedButton.styleFrom(padding: padding),
+              child: content,
+            ),
     );
   }
 }
@@ -888,28 +848,6 @@ class _PressScaleState extends State<_PressScale> {
               : const Duration(milliseconds: 150),
           scale: _pressed ? .97 : 1,
           child: widget.child,
-        ),
-      );
-}
-
-class _Halo extends StatelessWidget {
-  const _Halo({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: SizedBox.square(
-          dimension: 250,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [
-                color.withValues(alpha: .52),
-                color.withValues(alpha: 0)
-              ]),
-            ),
-          ),
         ),
       );
 }
