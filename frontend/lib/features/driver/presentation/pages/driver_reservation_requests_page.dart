@@ -316,7 +316,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
             if (index == 0)
               ConstrainedBox(
                 key: ValueKey(_pending.first.id),
-                constraints: const BoxConstraints(minHeight: 240),
+                constraints: const BoxConstraints(minHeight: 216),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onHorizontalDragStart: _processing
@@ -444,7 +444,7 @@ class _RequestCard extends StatelessWidget {
                     DriverAvatar(
                       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
                       photoUrl: request.photoUrl,
-                      size: 42,
+                      size: 40,
                       background: driverHighlight,
                     ),
                     const SizedBox(width: 12),
@@ -461,14 +461,14 @@ class _RequestCard extends StatelessWidget {
                     )),
                   ],
                 ),
-                const Divider(height: 18),
+                const Divider(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                         child: _RequestField('Prise en charge', request.pickup,
                             showFullDetails: showFullDetails)),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 10),
                     Expanded(child: _RequestField('Départ', '$date · $time')),
                   ],
                 ),
@@ -497,7 +497,7 @@ class _RequestCard extends StatelessWidget {
                       verified: true),
                 ],
                 if (actions case final buttons?) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   buttons,
                 ],
               ],
