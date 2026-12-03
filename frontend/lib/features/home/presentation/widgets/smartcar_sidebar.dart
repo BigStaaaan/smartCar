@@ -17,12 +17,12 @@ class SmartCarSidebar extends ConsumerStatefulWidget {
     super.key,
     required this.selectedLabel,
     this.isPersistent = false,
-    this.onSwitchMode,
+    required this.onSwitchMode,
   });
 
   final String selectedLabel;
   final bool isPersistent;
-  final VoidCallback? onSwitchMode;
+  final VoidCallback onSwitchMode;
 
   @override
   ConsumerState<SmartCarSidebar> createState() => _SmartCarSidebarState();
@@ -33,7 +33,6 @@ class _SmartCarSidebarState extends ConsumerState<SmartCarSidebar> {
 
   bool get isPersistent => widget.isPersistent;
   String get selectedLabel => _hoveredLabel ?? widget.selectedLabel;
-  VoidCallback? get onSwitchMode => widget.onSwitchMode;
 
   void _navigateTo(BuildContext context, Widget page) {
     if (!isPersistent) {
@@ -297,13 +296,7 @@ class _SmartCarSidebarState extends ConsumerState<SmartCarSidebar> {
                         if (!isPersistent) {
                           Navigator.of(context).pop();
                         }
-                        if (onSwitchMode != null) {
-                          onSwitchMode!();
-                        } else {
-                          ref.read(authProvider.notifier).switchMode(
-                                isDriver ? 'PASSENGER' : 'DRIVER',
-                              );
-                        }
+                        widget.onSwitchMode();
                       },
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,

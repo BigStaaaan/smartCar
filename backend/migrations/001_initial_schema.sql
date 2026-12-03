@@ -126,6 +126,7 @@ CREATE TABLE IF NOT EXISTS `vehicles` (
   `passenger_capacity` INT UNSIGNED NOT NULL,
   `photo_key` VARCHAR(255) NULL,
   `registration_photo_key` VARCHAR(255) NULL,
+  `document_keys` JSON NULL,
   `verification_status` ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
   `reviewed_at` DATETIME NULL,
   `reviewed_by` CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,

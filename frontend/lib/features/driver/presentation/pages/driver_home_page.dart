@@ -33,6 +33,16 @@ class DriverHomePage extends ConsumerWidget {
         builder: (_) => PublishTripPage(isPreview: isPreview),
       ));
 
+  void _openTrips(BuildContext context, {bool showHistory = false}) {
+    Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => MyTripsPage(
+        isPreview: isPreview,
+        showHistory: showHistory,
+        onPublish: _openPublication,
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tripState = ref.watch(myTripsProvider);
@@ -42,19 +52,14 @@ class DriverHomePage extends ConsumerWidget {
     final vehicles = isPreview ? null : ref.watch(vehiclesProvider);
     final requests = reservationRepository;
     return DriverDashboardPage(
-      onRequests: requests == null
-          ? (isPreview
-              ? null
-              : () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text(
-                            'Les demandes ne sont pas encore disponibles.')),
-                  ))
+      onRequests: isPreview && requests == null
+          ? null
           : () => Navigator.of(context).push<void>(MaterialPageRoute(
                 builder: (_) => DriverReservationRequestsPage(
-                    repository: requests,
-                    isPreview: isPreview ||
-                        requests is DemoDriverReservationRepository),
+                  repository: requests,
+                  isPreview:
+                      isPreview || requests is DemoDriverReservationRepository,
+                ),
               )),
       driverName: driverName?.trim().isNotEmpty == true
           ? driverName!.trim()
@@ -80,10 +85,8 @@ class DriverHomePage extends ConsumerWidget {
                     backTooltip: 'Retour au Dashboard'),
               )),
       onPublish: () => _openPublication(context),
-      onTrips: () => Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) =>
-            MyTripsPage(isPreview: isPreview, onPublish: _openPublication),
-      )),
+      onTrips: () => _openTrips(context),
+      onHistory: () => _openTrips(context, showHistory: true),
       onVehicles: () => Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) => VehiclesPage(isDemo: isPreview),
       )),

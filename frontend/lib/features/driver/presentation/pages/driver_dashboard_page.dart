@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/smartcar_logo.dart';
 import '../../../trips/domain/entities/trip.dart';
 import '../../../trips/presentation/pages/trip_details_page.dart';
 import '../../../vehicles/presentation/vehicle_theme.dart';
@@ -16,6 +16,7 @@ class DriverDashboardPage extends StatefulWidget {
     this.onTripDetails,
     this.onProfile,
     this.onTrips,
+    this.onHistory,
     this.onVehicles,
     this.onRequests,
     this.tripOverview,
@@ -35,6 +36,7 @@ class DriverDashboardPage extends StatefulWidget {
   final VoidCallback? onTripDetails;
   final VoidCallback? onProfile;
   final VoidCallback? onTrips;
+  final VoidCallback? onHistory;
   final VoidCallback? onVehicles;
   final VoidCallback? onRequests;
   final bool showLocalData;
@@ -77,14 +79,11 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
   late final DateTime _demoCountdownEnd;
   late final Timer _timer;
   final _clock = ValueNotifier(DateTime.now());
+  final _scrollController = ScrollController();
 
   late final _entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1180),
-  );
-  late final _route = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 5),
   );
 
   bool? _reduceMotion;
@@ -106,10 +105,8 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
     _reduceMotion = reduceMotion;
     if (reduceMotion) {
       _entrance.value = 1;
-      _route.stop();
     } else {
       _entrance.forward();
-      _route.repeat();
     }
   }
 
@@ -117,8 +114,8 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
   void dispose() {
     _timer.cancel();
     _clock.dispose();
+    _scrollController.dispose();
     _entrance.dispose();
-    _route.dispose();
     super.dispose();
   }
 
@@ -179,41 +176,60 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                     return Stack(
                       children: [
                         SingleChildScrollView(
+                          controller: _scrollController,
                           padding: const EdgeInsets.fromLTRB(
-                              driverPageMargin, 24, driverPageMargin, 110),
+                              driverPageMargin, 16, driverPageMargin, 90),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _reveal(
-                                  0,
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Flexible(
-                                          child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text('Salam, ${widget.driverName}',
-                                              overflow: TextOverflow.ellipsis,
-                                              style: text.bodySmall),
-                                          const SizedBox(height: 4),
-                                          const _Pill('Mode Driver',
-                                              live: true),
-                                        ],
-                                      )),
-                                      DriverAvatar(
-                                          widget.driverName.characters
-                                                  .firstOrNull
-                                                  ?.toUpperCase() ??
-                                              'C',
-                                          photoUrl: widget.driverPhotoUrl,
-                                          background: driverAccent,
-                                          foreground: driverOnAccent),
-                                    ],
-                                  )),
-                              const SizedBox(height: 24),
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: SmartCarLogo(
+                                    variant: SmartCarLogoVariant.horizontal,
+                                    symbolSize: 29,
+                                    wordmarkFontSize: 22),
+                              ),
+                              const SizedBox(height: 12),
+                              if (!widget.tripsLoading &&
+                                  widget.onRetryTrips == null)
+                                _reveal(
+                                    4,
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final (index, (label, value))
+                                            in metrics.indexed)
+                                          Expanded(
+                                            child: Padding(
+                                              padding: EdgeInsets.only(
+                                                  right: index ==
+                                                          metrics.length - 1
+                                                      ? 0
+                                                      : 8),
+                                              child: _Metric(
+                                                  label: label,
+                                                  value: value,
+                                                  onTap: switch (label) {
+                                                    'À venir' => widget.onTrips,
+                                                    'En cours'
+                                                        when featured?.status ==
+                                                            TripStatus
+                                                                .inProgress =>
+                                                      widget.onTripDetails,
+                                                    'En cours' =>
+                                                      widget.onTrips,
+                                                    'Terminés' =>
+                                                      widget.onHistory,
+                                                    _ => null,
+                                                  },
+                                                  animate: !(_reduceMotion ??
+                                                      false)),
+                                            ),
+                                          ),
+                                      ],
+                                    )),
+                              const SizedBox(height: 12),
                               if (widget.tripsLoading)
                                 const DriverCard(
                                     child: Center(
@@ -233,60 +249,73 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                               else if (overview == null ||
                                   featured != null) ...[
                                 _reveal(
-                                    2,
-                                    ValueListenableBuilder<DateTime>(
-                                      valueListenable: _clock,
-                                      builder: (_, now, child) {
-                                        if (featured != null &&
-                                            !featured.isUpcoming(now)) {
-                                          final next = overview?.nextDeparture;
-                                          return Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                  tripStatusLabel(
-                                                      featured, now),
-                                                  style: display.copyWith(
-                                                      fontSize: 40)),
-                                              if (next != null &&
-                                                  next.isAfter(now))
-                                                Text(
-                                                    'Prochain départ dans ${_countdownLabel(next, now)}',
-                                                    style: text.bodyMedium),
-                                            ],
-                                          );
-                                        }
-                                        final departure =
-                                            overview?.nextDeparture ??
-                                                _demoCountdownEnd;
-                                        return Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text('Ton prochain départ dans',
-                                                style: text.bodyMedium),
-                                            FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              alignment: Alignment.centerLeft,
-                                              child: Text(
-                                                _countdownLabel(departure, now),
-                                                style: display.copyWith(
-                                                    fontSize: 64),
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      },
-                                    )),
-                                const SizedBox(height: 18),
-                                _reveal(
                                     3,
                                     DriverCard(
+                                      padding: 12,
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.stretch,
                                         children: [
+                                          _reveal(
+                                              2,
+                                              ValueListenableBuilder<DateTime>(
+                                                valueListenable: _clock,
+                                                builder: (_, now, child) {
+                                                  if (featured != null &&
+                                                      !featured
+                                                          .isUpcoming(now)) {
+                                                    final next =
+                                                        overview?.nextDeparture;
+                                                    return Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                            tripStatusLabel(
+                                                                featured, now),
+                                                            style: display
+                                                                .copyWith(
+                                                                    fontSize:
+                                                                        22)),
+                                                        if (next != null &&
+                                                            next.isAfter(now))
+                                                          Text(
+                                                              'Prochain départ dans ${_countdownLabel(next, now)}',
+                                                              style: text
+                                                                  .bodyMedium),
+                                                      ],
+                                                    );
+                                                  }
+                                                  final departure =
+                                                      overview?.nextDeparture ??
+                                                          _demoCountdownEnd;
+                                                  return Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                          'Ton prochain départ dans',
+                                                          style:
+                                                              text.bodyMedium),
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        alignment: Alignment
+                                                            .centerLeft,
+                                                        child: Text(
+                                                          _countdownLabel(
+                                                              departure, now),
+                                                          style:
+                                                              display.copyWith(
+                                                                  fontSize: 22),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  );
+                                                },
+                                              )),
+                                          const Divider(height: 14),
                                           Wrap(
                                             alignment:
                                                 WrapAlignment.spaceBetween,
@@ -306,36 +335,32 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                                               FontWeight.w800)),
                                             ],
                                           ),
-                                          SizedBox(
-                                            height: 84,
-                                            child: CustomPaint(
-                                                painter: _RoutePainter(_route)),
-                                          ),
+                                          const SizedBox(height: 8),
                                           Row(
                                             children: [
+                                              const DriverIconTile(
+                                                  Icons.alt_route_rounded),
+                                              const SizedBox(width: 12),
                                               Expanded(
-                                                  child: Text(
-                                                      details?.origin ??
-                                                          _origin,
-                                                      style: text.titleSmall
-                                                          ?.copyWith(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800))),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                  child: Text(
-                                                      details?.destination ??
-                                                          _destination,
-                                                      textAlign: TextAlign.end,
-                                                      style: text.titleSmall
-                                                          ?.copyWith(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800))),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                        details?.origin ??
+                                                            _origin,
+                                                        style:
+                                                            text.titleMedium),
+                                                    Text(
+                                                        details?.destination ??
+                                                            _destination,
+                                                        style: text.bodyMedium),
+                                                  ],
+                                                ),
+                                              ),
                                             ],
                                           ),
-                                          const SizedBox(height: 12),
+                                          const SizedBox(height: 8),
                                           Wrap(
                                             alignment:
                                                 WrapAlignment.spaceBetween,
@@ -388,39 +413,17 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                     child: Text(
                                         'Aucun trajet prêt, à venir ou en cours')),
                               const SizedBox(height: driverSectionGap),
-                              if (!widget.tripsLoading &&
-                                  widget.onRetryTrips == null)
-                                _reveal(
-                                    4,
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        for (final (index, (label, value))
-                                            in metrics.indexed)
-                                          Expanded(
-                                            child: Padding(
-                                              padding: EdgeInsets.only(
-                                                  right: index ==
-                                                          metrics.length - 1
-                                                      ? 0
-                                                      : 8),
-                                              child: _Metric(
-                                                  label: label,
-                                                  value: value,
-                                                  animate: !(_reduceMotion ??
-                                                      false)),
-                                            ),
-                                          ),
-                                      ],
-                                    )),
                               if (widget.vehicleCount case final count?) ...[
                                 const SizedBox(height: driverSectionGap),
                                 Align(
                                   alignment: Alignment.centerLeft,
-                                  child: _Pill(count == 1
-                                      ? '1 véhicule'
-                                      : '$count véhicules'),
+                                  child: InkWell(
+                                    onTap: widget.onVehicles,
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: _Pill(count == 1
+                                        ? '1 véhicule'
+                                        : '$count véhicules'),
+                                  ),
                                 ),
                               ] else if (widget.vehiclesLoading) ...[
                                 const SizedBox(height: driverSectionGap),
@@ -434,6 +437,64 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                                         'Véhicules indisponibles · Réessayer'),
                                   ),
                                 ),
+                              if (widget.onVehicles != null ||
+                                  widget.onPublish != null ||
+                                  widget.onTrips != null ||
+                                  widget.onRequests != null) ...[
+                                const SizedBox(height: 14),
+                                Text('Accès rapide', style: text.titleMedium),
+                                const SizedBox(height: 8),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final (label, icon, action) in [
+                                      (
+                                        'Mes véhicules',
+                                        Icons.directions_car_outlined,
+                                        widget.onVehicles
+                                      ),
+                                      (
+                                        'Publier',
+                                        Icons.send_outlined,
+                                        widget.onPublish
+                                      ),
+                                      (
+                                        'Mes trajets',
+                                        Icons.calendar_month_outlined,
+                                        widget.onTrips
+                                      ),
+                                      (
+                                        'Demandes reçues',
+                                        Icons.inbox_outlined,
+                                        widget.onRequests
+                                      ),
+                                    ])
+                                      if (action != null)
+                                        Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 3),
+                                            child: DriverCard(
+                                              padding: 6,
+                                              onTap: action,
+                                              child: Column(
+                                                children: [
+                                                  Icon(icon,
+                                                      color: driverAccent,
+                                                      size: 22),
+                                                  const SizedBox(height: 6),
+                                                  Text(label,
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                      style: text.labelSmall),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                  ],
+                                ),
+                              ],
                               if (overview == null || widget.showLocalData) ...[
                                 const SizedBox(height: 24),
                                 _reveal(
@@ -452,6 +513,9 @@ class _DriverDashboardPageState extends State<DriverDashboardPage>
                           right: 12,
                           bottom: 14,
                           child: _BottomBar(
+                              onHome: () => _scrollController.animateTo(0,
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOut),
                               onPublish: widget.onPublish,
                               onProfile: widget.onProfile,
                               onTrips: widget.onTrips,
@@ -481,20 +545,37 @@ String _countdownLabel(DateTime departure, DateTime now) {
 
 class _Metric extends StatelessWidget {
   const _Metric(
-      {required this.label, required this.value, required this.animate});
+      {required this.label,
+      required this.value,
+      required this.animate,
+      this.onTap});
 
   final String label;
   final double value;
   final bool animate;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return DriverCard(
-      padding: 10,
+      padding: 8,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Icon(
+            switch (label) {
+              'À venir' => Icons.calendar_today_outlined,
+              'En cours' => Icons.alt_route_rounded,
+              'Terminés' => Icons.task_alt_rounded,
+              'Note' => Icons.star_outline,
+              _ => Icons.directions_car_outlined,
+            },
+            color: driverAccent,
+            size: 16,
+          ),
+          const SizedBox(height: 2),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: animate ? 0 : value, end: value),
             duration: Duration(milliseconds: animate ? 1300 : 0),
@@ -504,10 +585,11 @@ class _Metric extends StatelessWidget {
                   .toStringAsFixed(label == 'Note' ? 1 : 0)
                   .replaceAll('.', ','),
               style: text.headlineSmall
-                  ?.copyWith(fontSize: 26, fontWeight: FontWeight.w800),
+                  ?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
-          Text(label, style: text.bodySmall),
+          const SizedBox(height: 3),
+          Text(label, style: text.labelMedium),
         ],
       ),
     );
@@ -515,10 +597,9 @@ class _Metric extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill(this.label, {this.live = false});
+  const _Pill(this.label);
 
   final String label;
-  final bool live;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -530,14 +611,6 @@ class _Pill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (live) ...[
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                    color: driverHighlight, shape: BoxShape.circle),
-                child: SizedBox.square(dimension: 7),
-              ),
-              const SizedBox(width: 6),
-            ],
             Flexible(
                 child: Text(label,
                     style: Theme.of(context)
@@ -550,8 +623,10 @@ class _Pill extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
+  final VoidCallback onHome;
   const _BottomBar(
-      {this.onPublish,
+      {required this.onHome,
+      this.onPublish,
       this.onProfile,
       this.onTrips,
       this.onVehicles,
@@ -564,64 +639,63 @@ class _BottomBar extends StatelessWidget {
   final VoidCallback? onRequests;
 
   @override
-  Widget build(BuildContext context) => Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Container(
-                height: 62,
-                decoration: BoxDecoration(
-                  color: driverFrostedSurface.withValues(alpha: .85),
-                  border:
-                      Border.all(color: driverOutline.withValues(alpha: .80)),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  children: [
-                    const _BarItem(
-                        icon: Icons.home_outlined,
-                        label: 'Accueil',
-                        selected: true),
-                    _BarItem(
-                        icon: Icons.alt_route_outlined,
-                        label: 'Trajets',
-                        onTap: onTrips),
-                    const Spacer(),
-                    if (onRequests != null)
-                      _BarItem(
-                          icon: Icons.inbox_outlined,
-                          label: 'Demandes',
-                          onTap: onRequests),
-                    _BarItem(
-                        icon: onVehicles == null
-                            ? Icons.person_outline
-                            : Icons.directions_car_outlined,
-                        label: onVehicles == null ? 'Profil' : 'Véhicules',
-                        onTap: onVehicles ?? onProfile),
-                  ],
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 3,
+        shadowColor: driverAccent.withValues(alpha: .16),
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: driverOutline),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            children: [
+              _BarItem(
+                  icon: Icons.home_rounded,
+                  label: 'Accueil',
+                  onTap: onHome,
+                  selected: true),
+              _BarItem(
+                  icon: Icons.alt_route_outlined,
+                  label: 'Trajets',
+                  onTap: onTrips),
+              Expanded(
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: onPublish == null ? null : driverActionGradient,
+                      color: onPublish == null ? driverHighlight : null,
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      onPressed: onPublish,
+                      tooltip: 'Publier un trajet',
+                      color: driverOnAccent,
+                      disabledColor: driverText.withValues(alpha: .55),
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 34),
-            child: IconButton(
-              onPressed: onPublish,
-              tooltip: 'Publier un trajet',
-              style: IconButton.styleFrom(
-                fixedSize: const Size.square(46),
-                backgroundColor: driverAccent,
-                disabledBackgroundColor: driverAccent,
-                foregroundColor: driverOnAccent,
-                disabledForegroundColor: driverSurface.withValues(alpha: .72),
+              if (onRequests != null)
+                _BarItem(
+                    icon: Icons.inbox_outlined,
+                    label: 'Demandes',
+                    onTap: onRequests)
+              else
+                const Spacer(),
+              _BarItem(
+                icon: onVehicles == null
+                    ? Icons.person_outline
+                    : Icons.directions_car_outlined,
+                label: onVehicles == null ? 'Profil' : 'Véhicules',
+                onTap: onVehicles ?? onProfile,
               ),
-              icon: const Icon(Icons.add),
-            ),
+            ],
           ),
-        ],
+        ),
       );
 }
 
@@ -643,82 +717,35 @@ class _BarItem extends StatelessWidget {
           selected: selected,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(30),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon,
-                    size: 20,
-                    color: selected
-                        ? driverText
-                        : driverText.withValues(alpha: .55)),
-                const SizedBox(height: 2),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label,
-                        maxLines: 1,
-                        style: Theme.of(context).textTheme.labelSmall),
+            borderRadius: BorderRadius.circular(14),
+            child: Ink(
+              height: 52,
+              decoration: BoxDecoration(
+                color: selected ? driverHighlight : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon,
+                      size: 21, color: selected ? driverAccent : driverText),
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label,
+                          maxLines: 1,
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: selected ? driverAccent : driverText,
+                                  )),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 450),
-                  width: selected ? 16 : 0,
-                  height: 3,
-                  decoration: BoxDecoration(
-                      color: driverHighlight,
-                      borderRadius: BorderRadius.circular(3)),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       );
-}
-
-class _RoutePainter extends CustomPainter {
-  _RoutePainter(this.progress) : super(repaint: progress);
-
-  final Animation<double> progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.translate(0, size.height / 2 - 42);
-    canvas.scale(size.width / 300, 1);
-    final path = Path()
-      ..moveTo(14, 62)
-      ..cubicTo(70, 80, 100, 8, 160, 36)
-      ..cubicTo(220, 64, 250, 70, 288, 18);
-    final metric = path.computeMetrics().single;
-    final stroke = Paint()
-      ..color = driverAccent
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.5;
-    for (double start = progress.value * 26 - 26;
-        start < metric.length;
-        start += 13) {
-      canvas.drawPath(
-          metric.extractPath(start.clamp(0.0, metric.length),
-              (start + 6).clamp(0.0, metric.length)),
-          stroke);
-    }
-    canvas.drawCircle(const Offset(14, 62), 6, Paint()..color = driverSurface);
-    canvas.drawCircle(const Offset(14, 62), 6, stroke);
-    canvas.drawCircle(
-        const Offset(288, 18), 7, Paint()..color = driverHighlight);
-    canvas.drawCircle(const Offset(288, 18), 7, stroke);
-    final point = metric.getTangentForOffset(metric.length * progress.value);
-    if (point != null) {
-      canvas.drawCircle(point.position, 5, Paint()..color = driverAccent);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_RoutePainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }

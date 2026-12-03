@@ -75,6 +75,11 @@ const sequelize = require('./src/config/database');
       await require(file).up(queryInterface);
       console.log(table + ' : migration appliquée');
     }
+    const columns = await queryInterface.describeTable('vehicles');
+    if (!columns.document_keys) {
+      await require('./migrations/20261201000001-add-vehicle-document-keys').up(queryInterface);
+      console.log('vehicles.document_keys : migration appliquée');
+    }
   } finally {
     await sequelize.close();
   }
@@ -87,6 +92,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Installation du schéma Driver interrompue' }
 ```
 
 Ce bloc vérifie les tables existantes à chaque lancement. Il ne renseigne pas `SequelizeMeta`. Si l'équipe adopte ensuite Sequelize CLI, les migrations déjà appliquées doivent être enregistrées dans son historique avant de lancer une migration automatique sur cette même base.
+
+Pour une base déjà installée, utiliser uniquement la vérification de colonne et la migration du bloc ci-dessus. Les anciennes cartes grises restent associées à `registration_photo_key`. Le dossier complet utilise `document_keys`, une colonne JSON nullable qui contient des références vers les fichiers privés.
 
 ## 4. Lancer et vérifier
 

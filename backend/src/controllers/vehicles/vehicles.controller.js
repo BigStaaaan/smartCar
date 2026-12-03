@@ -1,4 +1,5 @@
 const repository = require('../../repositories/vehicles/vehicles.repository');
+const { vehicleDocumentKinds } = require('../../models/vehicle-document-kinds');
 
 function vehicleResponse(vehicle, includeRegistration = false) {
   const { ownerId, photo, registrationPhoto, hasRegistrationPhoto, rejectionReason, ...details } = vehicle;
@@ -30,7 +31,13 @@ async function get(req, res) {
 }
 
 async function create(req, res) {
-  const vehicle = await repository.create(req.user.uid, req.body);
+  const details = { ...req.body };
+  const documents = {};
+  for (const kind of vehicleDocumentKinds) {
+    if (details[kind]) documents[kind] = details[kind];
+    delete details[kind];
+  }
+  const vehicle = await repository.create(req.user.uid, details, documents);
   return res.status(201).json(vehicleResponse(vehicle, true));
 }
 
@@ -48,4 +55,21 @@ async function remove(req, res) {
   return deleted ? res.status(204).end() : notFound(res);
 }
 
-module.exports = { list, get, create, update, remove };
+async function sendDocument(req, res, ownerUid) {
+  const { id, kind } = req.params;
+  if (!vehicleDocumentKinds.includes(kind)) return notFound(res);
+  const document = await repository.readDocument(id, kind, ownerUid);
+  if (!document) return notFound(res);
+  return res.set('Cache-Control', 'no-store')
+    .set('X-Content-Type-Options', 'nosniff')
+    .attachment(kind)
+    .type('application/octet-stream')
+    .send(document);
+}
+
+const ownerDocument = (req, res) => req.user?.uid
+  ? sendDocument(req, res, req.user.uid)
+  : notFound(res);
+const adminDocument = (req, res) => sendDocument(req, res);
+
+module.exports = { list, get, create, update, remove, ownerDocument, adminDocument };

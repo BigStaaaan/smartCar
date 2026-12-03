@@ -2,6 +2,7 @@ const { Op } = require('sequelize');
 const sequelize = require('../../config/database');
 const { User } = require('../../services/authentication/authentication.service');
 const Vehicle = require('../../models/vehicle');
+const { vehicleDocumentKinds } = require('../../models/vehicle-document-kinds');
 const Trip = require('../../models/trip');
 const Booking = require('../../models/booking');
 const {
@@ -171,22 +172,28 @@ async function listVehicles({ status, search } = {}) {
     limit: 200,
   });
 
-  let rows = vehicles.map((v) => ({
-    id: v.id,
-    make: v.make,
-    model: v.model,
-    color: v.color,
-    year: v.year,
-    registrationNumber: v.registrationNumber,
-    passengerCapacity: v.passengerCapacity,
-    verificationStatus: v.verificationStatus,
-    rejectionReason: v.rejectionReason,
-    reviewedAt: v.reviewedAt,
-    createdAt: v.createdAt,
-    owner: v.owner
-      ? { id: v.owner.id, firebaseUid: v.owner.firebaseUid, fullName: v.owner.fullName, email: v.owner.email }
-      : null,
-  }));
+  let rows = vehicles.map((v) => {
+    const keys = typeof v.documentKeys === 'string' ? JSON.parse(v.documentKeys) : v.documentKeys;
+    const documentKinds = vehicleDocumentKinds.filter((kind) =>
+      Boolean(keys?.[kind] || (kind === 'registrationFront' && v.registrationPhotoKey)));
+    return {
+      id: v.id,
+      make: v.make,
+      model: v.model,
+      color: v.color,
+      year: v.year,
+      registrationNumber: v.registrationNumber,
+      documentKinds,
+      passengerCapacity: v.passengerCapacity,
+      verificationStatus: v.verificationStatus,
+      rejectionReason: v.rejectionReason,
+      reviewedAt: v.reviewedAt,
+      createdAt: v.createdAt,
+      owner: v.owner
+        ? { id: v.owner.id, firebaseUid: v.owner.firebaseUid, fullName: v.owner.fullName, email: v.owner.email }
+        : null,
+    };
+  });
 
   if (search && String(search).trim()) {
     const q = String(search).trim().toLowerCase();
@@ -212,24 +219,32 @@ async function decideVehicle(vehicleId, actorUid, decision, reason) {
     throw error;
   }
 
-  const vehicle = await Vehicle.findByPk(vehicleId, {
-    include: [{ model: User, as: 'owner', attributes: ['firebaseUid'] }],
-  });
-  if (!vehicle) {
-    const error = new Error('Vehicle not found.');
-    error.statusCode = 404;
-    throw error;
-  }
-
   const adminUser = await User.findOne({ where: { firebaseUid: actorUid } });
-  const now = new Date();
-  await sequelize.transaction(async (transaction) => {
+  const vehicle = await sequelize.transaction(async (transaction) => {
+    const vehicle = await Vehicle.findByPk(vehicleId, {
+      include: [{ model: User, as: 'owner', attributes: ['firebaseUid'] }],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!vehicle) {
+      const error = new Error('Vehicle not found.');
+      error.statusCode = 404;
+      throw error;
+    }
+    const now = new Date();
     await vehicle.update({
       verificationStatus: normalized,
       reviewedAt: now,
       reviewedBy: adminUser?.id || null,
       rejectionReason: normalized === 'REJECTED' ? String(reason).trim() : null,
     }, { transaction });
+
+    if (normalized === 'REJECTED') {
+      await Trip.update({ status: 'cancelled' }, {
+        where: { vehicleId: vehicle.id, status: 'published' },
+        transaction,
+      });
+    }
 
     if (vehicle.owner?.firebaseUid) {
       await VerificationAudit.create({
@@ -239,6 +254,7 @@ async function decideVehicle(vehicleId, actorUid, decision, reason) {
         reason: `Vehicle ${vehicle.registrationNumber}: ${normalized === 'REJECTED' ? String(reason).trim() : 'Approved'}`,
       }, { transaction });
     }
+    return vehicle;
   });
 
   return {

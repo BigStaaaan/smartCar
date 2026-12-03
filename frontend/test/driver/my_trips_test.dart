@@ -98,6 +98,8 @@ void main() {
 
     await tap(tester, find.text('Gare'));
     expect(find.text('Gare → Campus', findRichText: true), findsOneWidget);
+    expect(find.text('Gare'), findsNothing);
+    expect(find.text('Campus'), findsNothing);
     expect(find.text('Places proposées'), findsOneWidget);
     expect(find.text('Modifier'), findsOneWidget);
     expect(find.text('Annuler le trajet'), findsOneWidget);
@@ -322,7 +324,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('Destination')), 'Campus');
     await tap(tester, find.text('Publier le trajet'));
     await tap(tester, find.text('Terminer'));
-    expect(find.text('Mode Driver'), findsOneWidget);
+    expect(find.text('SmartCar', findRichText: true), findsWidgets);
     expect((await trips.listMine()).single.details.vehicleId,
         (await vehicles.list()).single.id);
 
@@ -340,7 +342,7 @@ void main() {
     await tap(tester, find.text('Annulés'));
     expect(find.text('Faculté'), findsOneWidget);
     await tap(tester, find.byTooltip('Retour'));
-    expect(find.text('Mode Driver'), findsOneWidget);
+    expect(find.text('SmartCar', findRichText: true), findsWidgets);
 
     await tap(tester, find.text('Véhicules'));
     await tap(tester, find.text('Renault Captur'));
@@ -349,7 +351,7 @@ void main() {
     expect(find.text('Aucun véhicule'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Mode Driver'), findsOneWidget);
+    expect(find.text('SmartCar', findRichText: true), findsWidgets);
   });
 
   testWidgets('dashboard reflects start and completion of its featured trip',
@@ -369,16 +371,20 @@ void main() {
     expect(find.text('Université'), findsOneWidget);
     expect(find.text('Dacia Logan'), findsOneWidget);
     expect(find.text('Date et heure prévues'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Salma E.'), 120);
     expect(find.text('Salma E.'), findsOneWidget);
     expect(find.text('Omar B.'), findsOneWidget);
     expect(find.text('Schéma du trajet'), findsNothing);
-    await tap(tester, find.byTooltip('Retour au Dashboard'));
+    final backToDashboard = find.byTooltip('Retour au Dashboard');
+    await tester.scrollUntilVisible(backToDashboard, -120);
+    await tap(tester, backToDashboard);
     expect(find.text('En cours'), findsWidgets);
     expect(find.text('1'), findsOneWidget);
 
     await tap(tester, find.text('Voir le trajet'));
     expect(find.text('Trajet en cours'), findsOneWidget);
     expect(find.text('Démarrer le trajet'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Salma E.'), 120);
     expect(find.text('Salma E.'), findsOneWidget);
     await tap(tester, find.text('Terminer le trajet'));
     await tap(tester, find.text('Confirmer la fin du trajet'));
@@ -392,7 +398,7 @@ void main() {
     expect(find.text('Départ de démo'), findsOneWidget);
     expect(find.text('Terminé'), findsOneWidget);
     await tap(tester, find.byTooltip('Retour'));
-    expect(find.text('Mode Driver'), findsOneWidget);
+    expect(find.text('SmartCar', findRichText: true), findsWidgets);
   });
 
   testWidgets('shows the exact coordinate labels supplied by the preview',

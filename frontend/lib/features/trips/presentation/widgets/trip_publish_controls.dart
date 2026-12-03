@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_typography.dart';
 
 import '../../../vehicles/presentation/vehicle_theme.dart';
 
@@ -153,7 +154,8 @@ class TripSeat extends StatelessWidget {
               side: BorderSide(
                   color: filled ? driverAccent : driverHighlight, width: 1.5),
               shape: const CircleBorder(),
-              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              textStyle:
+                  AppTypography.labelMd.copyWith(fontWeight: FontWeight.w800),
             ),
             child: Text('$count'),
           ),

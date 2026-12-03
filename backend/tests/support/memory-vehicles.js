@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto');
 
 const vehicles = new Map();
+const files = new Map();
 
 function list(ownerId) {
   return [...vehicles.values()].filter((vehicle) => vehicle.ownerId === ownerId);
@@ -11,8 +12,11 @@ function find(ownerId, id) {
   return vehicle?.ownerId === ownerId ? vehicle : undefined;
 }
 
-function create(ownerId, details) {
-  const vehicle = { ...details, id: randomUUID(), ownerId };
+function create(ownerId, details, documentsOrId = {}) {
+  const id = typeof documentsOrId === 'string' ? documentsOrId : randomUUID();
+  const documents = typeof documentsOrId === 'string' ? {} : documentsOrId;
+  files.set(id, documents);
+  const vehicle = { ...details, id, ownerId, documentKinds: Object.keys(documents) };
   vehicles.set(vehicle.id, vehicle);
   return vehicle;
 }
@@ -29,4 +33,9 @@ function remove(ownerId, id) {
   return find(ownerId, id) ? vehicles.delete(id) : false;
 }
 
-module.exports = { list, find, create, update, remove };
+function readDocument(id, kind, ownerId) {
+  const row = ownerId === undefined ? vehicles.get(id) : find(ownerId, id);
+  return row ? files.get(id)?.[kind] : null;
+}
+
+module.exports = { list, find, create, update, remove, readDocument };

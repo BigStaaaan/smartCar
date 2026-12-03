@@ -334,6 +334,31 @@ async function activateDriver(decodedToken, driverProfile) {
     throw error;
   }
 
+  if (typeof driverProfile?.vehicleId === 'string' && driverProfile.vehicleId.trim()) {
+    const Vehicle = require('../../models/vehicle');
+    const vehicle = await Vehicle.findOne({ where: {
+      id: driverProfile.vehicleId, ownerId: user.id,
+    } });
+    if (!vehicle) {
+      const error = new Error('Vehicle not found.');
+      error.statusCode = 404;
+      throw error;
+    }
+    await user.update({
+      role: 'DRIVER',
+      activeMode: 'DRIVER',
+      driverProfile: {
+        ...user.driverProfile,
+        vehicleId: vehicle.id,
+        vehicleBrand: vehicle.make,
+        vehicleModel: vehicle.model,
+        vehicleRegistration: vehicle.registrationNumber,
+        availableSeats: vehicle.passengerCapacity,
+      },
+    });
+    return user;
+  }
+
   const requiredFields = [
     'drivingLicense',
     'vehicleBrand',

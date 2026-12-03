@@ -136,14 +136,23 @@ class _TripFormState extends ConsumerState<TripForm>
     setState(() => _turns += .5);
   }
 
+  List<Vehicle> _eligibleVehicles(List<Vehicle> items) => items
+      .where((vehicle) =>
+          vehicle.id == widget.tripToEdit?.details.vehicleId ||
+          vehicle.verificationStatus == VehicleVerificationStatus.approved ||
+          (widget.isPreview && vehicle.verificationStatus == null))
+      .toList();
+
   Vehicle? _selected(List<Vehicle> items) {
     for (final item in items) {
       if (item.id == _vehicleId) return item;
     }
-    return widget.tripToEdit == null ? items.firstOrNull : null;
+    return widget.tripToEdit == null && _vehicleId == null
+        ? items.firstOrNull
+        : null;
   }
 
-  Future<void> _chooseVehicle(List<Vehicle> items, Vehicle selected) async {
+  Future<void> _chooseVehicle(List<Vehicle> items, Vehicle? selected) async {
     final next = await showModalBottomSheet<Vehicle>(
       context: context,
       backgroundColor: driverSurface,
@@ -159,7 +168,7 @@ class _TripFormState extends ConsumerState<TripForm>
                 subtitle: Text(
                     '${item.details.registrationNumber} · ${item.details.passengerCapacity} places'),
                 trailing:
-                    item.id == selected.id ? const Icon(Icons.check) : null,
+                    item.id == selected?.id ? const Icon(Icons.check) : null,
                 onTap: () => Navigator.pop(context, item),
               ),
           ],
@@ -182,10 +191,12 @@ class _TripFormState extends ConsumerState<TripForm>
     if (_saving || _published) return;
     FocusScope.of(context).unfocus();
     final valid = _form.currentState?.validate() ?? false;
-    final vehicle =
-        _selected(ref.read(vehiclesProvider).valueOrNull ?? const []);
+    final vehicle = _selected(
+        _eligibleVehicles(ref.read(vehiclesProvider).valueOrNull ?? const []));
     final tripToEdit = widget.tripToEdit;
-    final vehicleId = vehicle?.id ?? tripToEdit?.details.vehicleId;
+    final currentVehicleId = tripToEdit?.details.vehicleId;
+    final vehicleId = vehicle?.id ??
+        (_vehicleId == currentVehicleId ? currentVehicleId : null);
     final capacity = _capacity(vehicle);
     final departure = _departure;
     if (!valid ||
@@ -197,7 +208,9 @@ class _TripFormState extends ConsumerState<TripForm>
         _error = !valid
             ? 'Vérifiez le départ et la destination.'
             : vehicleId == null || capacity < 1
-                ? 'Sélectionnez un véhicule disposant de places.'
+                ? widget.isPreview
+                    ? 'Sélectionnez un véhicule disposant de places.'
+                    : 'Sélectionnez un véhicule approuvé disposant de places.'
                 : null;
       });
       return;
@@ -345,11 +358,12 @@ class _TripFormState extends ConsumerState<TripForm>
       );
 
   Widget _vehicleCard(AsyncValue<List<Vehicle>> vehicles, Vehicle? selected) {
+    final eligible = _eligibleVehicles(vehicles.valueOrNull ?? const []);
+    final canChange =
+        !_saving && eligible.any((vehicle) => vehicle.id != selected?.id);
     if (selected != null) {
       return DriverCard(
-        onTap: _saving || widget.tripToEdit != null
-            ? null
-            : () => _chooseVehicle(vehicles.valueOrNull ?? [], selected),
+        onTap: canChange ? () => _chooseVehicle(eligible, selected) : null,
         child: Row(children: [
           const SizedBox(width: 64, height: 36, child: TripVehicleDrawing()),
           const SizedBox(width: 10),
@@ -363,7 +377,7 @@ class _TripFormState extends ConsumerState<TripForm>
                 TripNote(
                     '${selected.details.registrationNumber} · ${selected.details.passengerCapacity} places'),
               ])),
-          if (widget.tripToEdit == null) ...[
+          if (canChange) ...[
             const SizedBox(width: 8),
             const TripNote('Changer ⇄'),
           ],
@@ -383,12 +397,20 @@ class _TripFormState extends ConsumerState<TripForm>
         ]),
       );
     }
-    if (widget.tripToEdit != null) {
-      return const DriverCard(child: TripNote('Véhicule indisponible'));
+    if (canChange) {
+      return DriverCard(
+        child: TextButton(
+          onPressed: () => _chooseVehicle(eligible, null),
+          child: const Text('Choisir un véhicule approuvé'),
+        ),
+      );
     }
     return DriverCard(
       child: Row(children: [
-        const Expanded(child: Text('Aucun véhicule disponible')),
+        Expanded(
+            child: Text(widget.isPreview
+                ? 'Aucun véhicule disponible'
+                : 'Aucun véhicule approuvé disponible')),
         TextButton(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => VehiclesPage(isDemo: widget.isPreview),
@@ -481,7 +503,7 @@ class _TripFormState extends ConsumerState<TripForm>
                       style: Theme.of(context)
                           .textTheme
                           .displaySmall
-                          ?.copyWith(fontSize: 56, height: 1),
+                          ?.copyWith(fontSize: 40, height: 1),
                     ),
                   ),
                 ),
@@ -597,7 +619,8 @@ class _TripFormState extends ConsumerState<TripForm>
   @override
   Widget build(BuildContext context) {
     final vehicles = ref.watch(vehiclesProvider);
-    final selected = _selected(vehicles.valueOrNull ?? const []);
+    final selected =
+        _selected(_eligibleVehicles(vehicles.valueOrNull ?? const []));
     final capacity = _capacity(selected);
     final editing = widget.tripToEdit != null;
     final seats = math.min(_seats, math.max(0, capacity));
@@ -616,108 +639,105 @@ class _TripFormState extends ConsumerState<TripForm>
         child: _published
             ? TripPublishConfirmation(
                 isPreview: widget.isPreview, onDone: _finish)
-            : Stack(fit: StackFit.expand, children: [
-                Positioned(
-                    top: -70, right: -60, child: _halo(driverHighlight, 0)),
-                Positioned(
-                    bottom: 60, left: -80, child: _halo(driverOutline, .22)),
-                Form(
-                  key: _form,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                        driverPageMargin, 24, driverPageMargin, 32),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _reveal(
-                              0,
-                              Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                        child: Row(children: [
-                                      if (Navigator.canPop(context)) ...[
-                                        TripCircleButton(
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                    child: Stack(fit: StackFit.expand, children: [
+                  Positioned(
+                      top: -70, right: -60, child: _halo(driverHighlight, 0)),
+                  Positioned(
+                      bottom: 60, left: -80, child: _halo(driverOutline, .22)),
+                  Form(
+                    key: _form,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                          driverPageMargin, 24, driverPageMargin, 32),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                SizedBox(
+                                  width: 44,
+                                  child: Navigator.canPop(context)
+                                      ? TripCircleButton(
                                           tooltip: 'Retour',
                                           onPressed: _saving
                                               ? null
                                               : () =>
                                                   Navigator.maybePop(context),
                                           child: const Icon(Icons.chevron_left),
-                                        ),
-                                        const SizedBox(width: 8),
-                                      ],
-                                      Flexible(
-                                          child: TripNote(widget.isPreview
-                                              ? 'Aperçu local'
-                                              : 'Publication')),
-                                    ])),
-                                    const SizedBox(width: 8),
-                                    TripPill(
-                                        editing ? 'Modification' : 'Brouillon'),
-                                  ])),
-                          const SizedBox(height: 12),
-                          _reveal(
-                              1,
-                              Text(
+                                        )
+                                      : null,
+                                ),
+                                Expanded(
+                                    child: Center(
+                                        child: DriverSectionHeader(
                                   editing
                                       ? 'Modifier le trajet'
-                                      : 'Où tu vas ?',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge
-                                      ?.copyWith(
-                                        fontSize: 30,
-                                        height: 1,
-                                        letterSpacing: -1.2,
-                                      ))),
-                          const SizedBox(height: 14),
-                          _reveal(2, _routeCard()),
-                          const SizedBox(height: 6),
-                          _reveal(
-                              2, const TripNote('Distance et durée à estimer')),
-                          const SizedBox(height: 12),
-                          _reveal(3, _dayControl()),
-                          const SizedBox(height: 4),
-                          _reveal(4, _timeControl()),
-                          const SizedBox(height: 12),
-                          _reveal(5, _seatControl(capacity, seats)),
-                          const SizedBox(height: 18),
-                          _reveal(6, _contributionControl(seats)),
-                          const SizedBox(height: 12),
-                          _reveal(6, _vehicleCard(vehicles, selected)),
-                          if (_error case final error?) ...[
-                            const SizedBox(height: 10),
-                            Text(error,
-                                style: const TextStyle(color: driverError)),
-                          ],
-                          const SizedBox(height: 12),
-                          _reveal(
-                              7,
-                              TripPress(
-                                child: FilledButton(
-                                  onPressed: _saving ? null : _saveTrip,
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(
-                                        driverActionHeight),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 14, horizontal: 16),
-                                  ),
-                                  child: Text(
-                                      editing
-                                          ? (_saving
-                                              ? 'Enregistrement…'
-                                              : 'Enregistrer les modifications')
-                                          : (_saving
-                                              ? 'Publication…'
-                                              : 'Publier le trajet'),
-                                      style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700)),
+                                      : 'Publier un trajet',
+                                ))),
+                                const SizedBox(width: 44),
+                              ],
+                            ),
+                            if (widget.isPreview)
+                              const Center(child: TripNote('Aperçu local')),
+                            const SizedBox(height: 12),
+                            _reveal(2, _routeCard()),
+                            const SizedBox(height: 6),
+                            const SizedBox(height: 12),
+                            _reveal(
+                              3,
+                              DriverCard(
+                                padding: 12,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _dayControl(),
+                                    const SizedBox(height: 4),
+                                    _timeControl(),
+                                  ],
                                 ),
-                              )),
-                        ]),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _reveal(5, _seatControl(capacity, seats)),
+                            const SizedBox(height: 18),
+                            _reveal(6, _contributionControl(seats)),
+                            const SizedBox(height: 12),
+                            _reveal(6, _vehicleCard(vehicles, selected)),
+                            if (_error case final error?) ...[
+                              const SizedBox(height: 10),
+                              Text(error,
+                                  style: const TextStyle(color: driverError)),
+                            ],
+                            const SizedBox(height: 12),
+                          ]),
+                    ),
+                  ),
+                ])),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      driverPageMargin, 6, driverPageMargin, 10),
+                  child: TripPress(
+                    child: FilledButton(
+                      onPressed: _saving ? null : _saveTrip,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(driverActionHeight),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 14, horizontal: 16),
+                      ),
+                      child: Text(
+                          editing
+                              ? (_saving
+                                  ? 'Enregistrement…'
+                                  : 'Enregistrer les modifications')
+                              : (_saving
+                                  ? 'Publication…'
+                                  : 'Publier le trajet'),
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
+                    ),
                   ),
                 ),
               ]),
