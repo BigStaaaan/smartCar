@@ -3,6 +3,7 @@ import 'message.dart';
 class Conversation {
   const Conversation({
     required this.id,
+    required this.otherParticipantId,
     required this.reservationId,
     required this.tripTitle,
     required this.otherParticipantName,
@@ -13,6 +14,7 @@ class Conversation {
   });
 
   final String id;
+  final String otherParticipantId;
   final String reservationId;
   final String tripTitle;
   final String otherParticipantName;

@@ -7,14 +7,24 @@ class MessageModel extends Message {
     required super.sender,
     required super.text,
     required super.sentAt,
+    super.senderId,
+    super.isMine,
   });
 
-  factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
+  factory MessageModel.fromJson(Map<String, dynamic> json,
+          {String? otherParticipantId}) =>
+      MessageModel(
         id: json['id'] as String,
         conversationId: json['conversationId'] as String,
-        sender: MessageSender.values.byName(json['sender'] as String),
+        sender: json['senderId'] == otherParticipantId
+            ? MessageSender.driver
+            : MessageSender.passenger,
+        senderId: json['senderId']?.toString(),
+        isMine: json['senderId'] == null
+            ? (json['sender'] == MessageSender.passenger.name)
+            : json['senderId'] != otherParticipantId,
         text: json['text'] as String,
-        sentAt: DateTime.parse(json['sentAt'] as String),
+        sentAt: DateTime.parse((json['sentAt'] ?? json['createdAt']) as String),
       );
 
   Map<String, dynamic> toJson() => {
@@ -23,5 +33,7 @@ class MessageModel extends Message {
         'sender': sender.name,
         'text': text,
         'sentAt': sentAt.toIso8601String(),
+        'senderId': senderId,
+        'isMine': isMine,
       };
 }

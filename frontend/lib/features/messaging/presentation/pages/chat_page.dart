@@ -20,6 +20,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
   bool _isSending = false;
+  bool _loadingOlder = false;
 
   @override
   void dispose() {
@@ -33,7 +34,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (text.isEmpty || _isSending) return;
     setState(() => _isSending = true);
     try {
-      await ref.read(messageActionsProvider).send(widget.conversation.id, text);
+      await ref.read(messageActionsProvider).send(widget.conversation, text);
       _messageController.clear();
       if (_scrollController.hasClients) {
         await _scrollController.animateTo(
@@ -55,7 +56,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    final messages = ref.watch(messagesProvider(widget.conversation.id));
+    final messages = ref.watch(messagesProvider(widget.conversation));
+    ref.listen(messageEventsProvider(widget.conversation), (previous, next) {
+      if (next.hasValue) {
+        ref
+            .read(messagesProvider(widget.conversation).notifier)
+            .upsert(next.value!);
+        ref.invalidate(conversationsProvider);
+      }
+    });
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -83,20 +92,35 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             child: messages.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Center(
-                child: Text('Could not load this conversation.'),
-              ),
+                  child: TextButton(
+                onPressed: () => ref
+                    .read(messagesProvider(widget.conversation).notifier)
+                    .loadInitial(),
+                child: const Text('Could not load messages. Retry'),
+              )),
               data: (items) => items.isEmpty
                   ? const Center(child: Text('Send a message to get started.'))
-                  : ListView.builder(
-                      controller: _scrollController,
-                      reverse: true,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      itemCount: items.length,
-                      itemBuilder: (context, index) => MessageBubble(
-                        message: items[items.length - index - 1],
-                      ),
-                    ),
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (!_loadingOlder &&
+                            n.metrics.pixels >=
+                                n.metrics.maxScrollExtent - 120) {
+                          _loadOlder();
+                        }
+                        return false;
+                      },
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        reverse: true,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        itemCount: items.length + 1,
+                        itemBuilder: (context, index) => index == items.length
+                            ? _olderHistoryControl()
+                            : MessageBubble(
+                                message: items[items.length - index - 1],
+                              ),
+                      )),
             ),
           ),
           SafeArea(
@@ -135,5 +159,41 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ],
       ),
     );
+  }
+
+  Widget _olderHistoryControl() {
+    final controller = ref.read(messagesProvider(widget.conversation).notifier);
+    if (controller.olderError != null) {
+      return TextButton(
+          onPressed: _loadOlder,
+          child: const Text('Could not load older messages. Retry'));
+    }
+    if (!controller.hasMore) {
+      return const SizedBox.shrink();
+    }
+    if (!controller.loadingOlder) {
+      return TextButton(
+          onPressed: _loadOlder, child: const Text('Load older messages'));
+    }
+    return const Center(
+        child: Padding(
+            padding: EdgeInsets.all(12), child: CircularProgressIndicator()));
+  }
+
+  Future<void> _loadOlder() async {
+    final controller = ref.read(messagesProvider(widget.conversation).notifier);
+    if (_loadingOlder || controller.loadingOlder || !controller.hasMore) return;
+    _loadingOlder = true;
+    final before =
+        _scrollController.hasClients ? _scrollController.position.pixels : 0.0;
+    await controller.loadOlder();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(
+            before.clamp(0, _scrollController.position.maxScrollExtent));
+      }
+      _loadingOlder = false;
+      if (mounted) setState(() {});
+    });
   }
 }

@@ -10,7 +10,7 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMine = message.sender == MessageSender.passenger;
+    final isMine = message.isMine;
     final colorScheme = Theme.of(context).colorScheme;
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
