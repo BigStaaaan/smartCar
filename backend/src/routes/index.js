@@ -8,5 +8,6 @@ router.use('/admin', require('../modules/admin/admin.routes'));
 
 router.use('/vehicles', require('./vehicles/vehicles.routes'));
 router.use('/trips', require('./trips/trips.routes'));
+router.use('/messaging', require('../modules/messaging/messaging.routes'));
 
 module.exports = router;

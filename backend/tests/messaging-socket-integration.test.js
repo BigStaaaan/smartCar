@@ -1,0 +1,129 @@
+jest.mock('nodemailer', () => ({}), { virtual: true });
+jest.mock('../src/config/firebase', () => ({
+  auth: () => ({
+    verifyIdToken: async (token) => {
+      if (token === 'good-token') return { uid: 'firebase-user' };
+      if (token === 'outsider-token') return { uid: 'outsider' };
+      throw new Error('invalid token');
+    },
+  }),
+}));
+jest.mock('../src/repositories/messaging/messaging.repository', () => ({
+  canAccessConversation: jest.fn(async (uid, id) =>
+    uid === 'firebase-user' && id === 'confirmed-chat'),
+  list: jest.fn(async () => []),
+  getMessages: jest.fn(async () => []),
+  sendMessage: jest.fn(),
+}));
+
+const http = require('http');
+const WebSocket = global.WebSocket;
+const app = require('../src/app');
+const repository = require('../src/repositories/messaging/messaging.repository');
+const controller = require('../src/modules/messaging/messaging.controller');
+const { attachMessagingSocket } = require('../src/modules/messaging/messaging.socket');
+
+let server;
+let io;
+let baseUrl;
+let sockets;
+
+function waitForMessage(socket, predicate, timeout = 3000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timed out waiting for socket packet')), timeout);
+    const listener = (event) => {
+      const packet = String(event.data);
+      if (!predicate(packet)) return;
+      clearTimeout(timer);
+      socket.removeEventListener('message', listener);
+      resolve(packet);
+    };
+    socket.addEventListener('message', listener);
+  });
+}
+
+async function connectSocket(token) {
+  const socket = new WebSocket(baseUrl.replace('http', 'ws') + '/socket.io/?EIO=4&transport=websocket');
+  sockets.push(socket);
+  await waitForMessage(socket, (packet) => packet.startsWith('0'));
+  socket.send(`40${JSON.stringify({ token })}`);
+  await waitForMessage(socket, (packet) => packet.startsWith('40') || packet.startsWith('44'));
+  return socket;
+}
+
+async function join(socket, conversationId, ackId = '1') {
+  const ack = waitForMessage(socket, (packet) => packet.startsWith(`43${ackId}`));
+  socket.send(`42${ackId}${JSON.stringify(['conversation:join', { conversationId }])}`);
+  return JSON.parse((await ack).slice(ackId.length + 2))[0];
+}
+
+beforeAll(async () => {
+  server = http.createServer(app);
+  io = attachMessagingSocket(server);
+  controller.setMessagingIo(io);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+beforeEach(() => { sockets = []; });
+
+afterEach(async () => {
+  for (const socket of sockets) if (socket.readyState < WebSocket.CLOSING) socket.close();
+});
+
+afterAll(async () => {
+  await new Promise((resolve) => io.close(resolve));
+  if (server.listening) await new Promise((resolve) => server.close(resolve));
+});
+
+test('establishes a real Socket.IO connection authenticated by a Firebase token', async () => {
+  const socket = await connectSocket('good-token');
+  expect(socket.readyState).toBe(WebSocket.OPEN);
+});
+
+test('permits authorized confirmed-booking room joins and denies other users or rooms', async () => {
+  const socket = await connectSocket('good-token');
+  expect(await join(socket, 'confirmed-chat')).toEqual({ ok: true });
+  expect(await join(socket, 'other-chat', '2')).toEqual({
+    ok: false,
+    error: 'Conversation not found',
+  });
+
+  const outsider = await connectSocket('outsider-token');
+  expect(await join(outsider, 'confirmed-chat', '3')).toEqual({
+    ok: false,
+    error: 'Conversation not found',
+  });
+});
+
+test('preserves HTTP routes and emits only after REST message persistence resolves', async () => {
+  const socket = await connectSocket('good-token');
+  expect((await fetch(baseUrl + '/api/v1/health')).status).toBe(200);
+  expect(await join(socket, 'confirmed-chat')).toEqual({ ok: true });
+
+  let markCalled;
+  const called = new Promise((resolve) => { markCalled = resolve; });
+  let finishPersistence;
+  repository.sendMessage.mockImplementationOnce(() => {
+    markCalled();
+    return new Promise((resolve) => { finishPersistence = resolve; });
+  });
+  const event = waitForMessage(socket, (packet) => packet.includes('message:new'), 4000);
+  const responsePromise = fetch(baseUrl + '/api/v1/messaging/conversations/confirmed-chat/messages', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer good-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'Stored first' }),
+  });
+  await called;
+  expect(finishPersistence).toBeDefined();
+  finishPersistence({
+    id: 'message-1',
+    conversationId: 'confirmed-chat',
+    senderId: 'user-1',
+    text: 'Stored first',
+    sentAt: '2026-12-03T10:00:00.000Z',
+  });
+  expect((await responsePromise).status).toBe(201);
+  const packet = await event;
+  expect(packet).toContain('Stored first');
+});
