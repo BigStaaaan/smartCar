@@ -17,5 +17,6 @@ router.get('/conversations/:id/messages', (req, res, next) => {
   req.query = value;
   return next();
 }, asyncHandler(controller.messages));
+router.post('/conversations/:id/read', asyncHandler(controller.markRead));
 router.post('/conversations/:id/messages', validate(Joi.object({ text: Joi.string().trim().min(1).max(5000).required() })), asyncHandler(controller.send));
 module.exports = router;

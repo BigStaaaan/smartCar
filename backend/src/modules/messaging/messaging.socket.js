@@ -58,4 +58,8 @@ function emitNewMessage(io, message) {
   io?.to(conversationRoom(message.conversationId)).emit('message:new', message);
 }
 
-module.exports = { attachMessagingSocket, emitNewMessage, conversationRoom };
+function emitReadReceipt(io, receipt) {
+  io?.to(conversationRoom(receipt.conversationId)).emit('message:read', receipt);
+}
+
+module.exports = { attachMessagingSocket, emitNewMessage, emitReadReceipt, conversationRoom };

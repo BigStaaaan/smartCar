@@ -8,6 +8,7 @@ const Message = sequelize.models.Message || sequelize.define('Message', {
   conversationId: { type: DataTypes.UUID, allowNull: false },
   senderId: { type: DataTypes.UUID, allowNull: false },
   text: { type: DataTypes.TEXT, allowNull: false },
+  readAt: { type: DataTypes.DATE(3), allowNull: true },
 }, { tableName: 'messages', underscored: true });
 
 Message.belongsTo(Conversation, { as: 'conversation', foreignKey: 'conversationId', onDelete: 'RESTRICT', onUpdate: 'RESTRICT' });

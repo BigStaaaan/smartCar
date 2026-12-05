@@ -1,5 +1,5 @@
 jest.mock('../src/models/conversation', () => ({ findByPk: jest.fn() }));
-jest.mock('../src/models/message', () => ({ findAll: jest.fn(), create: jest.fn() }));
+jest.mock('../src/models/message', () => ({ findAll: jest.fn(), create: jest.fn(), update: jest.fn() }));
 jest.mock('../src/models/booking', () => ({}));
 jest.mock('../src/models/trip', () => ({}));
 jest.mock('../src/services/authentication/authentication.service', () => ({ User: {} }));
@@ -72,6 +72,54 @@ test('denies a conversation if its booking is no longer confirmed', async () => 
   expect(await repository.sendMessage('driver', 'c1', 'Hi')).toBeNull();
   expect(Message.create).not.toHaveBeenCalled();
   booking.status = 'CONFIRMED';
+});
+
+test('marks only incoming unread messages and returns an idempotent receipt', async () => {
+  Message.findAll.mockResolvedValueOnce([{ id: 'incoming-1' }, { id: 'incoming-2' }]);
+  Message.update.mockResolvedValueOnce([2]);
+  const receipt = await repository.markConversationRead('passenger', 'c1');
+  expect(Message.findAll).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ conversationId: 'c1', senderId: { [require('sequelize').Op.ne]: 'p1' }, readAt: null }),
+    order: [['createdAt', 'ASC'], ['id', 'ASC']],
+  }));
+  expect(Message.update).toHaveBeenCalledWith(expect.objectContaining({ readAt: expect.any(Date) }), expect.objectContaining({ where: expect.objectContaining({ readAt: null }) }));
+  expect(receipt).toMatchObject({ readerId: 'p1', messageIds: ['incoming-1', 'incoming-2'], count: 2, readAt: expect.any(Date) });
+  Message.findAll.mockResolvedValueOnce([]);
+  expect(await repository.markConversationRead('passenger', 'c1')).toMatchObject({ messageIds: [], count: 0, readAt: null });
+});
+
+test('rejects unauthorized reads and preserves own messages', async () => {
+  expect(await repository.markConversationRead('outsider', 'c1')).toBeNull();
+  expect(Message.findAll).not.toHaveBeenCalled();
+  Message.findAll.mockResolvedValueOnce([]);
+  const result = await repository.markConversationRead('passenger', 'c1');
+  expect(result.count).toBe(0);
+  expect(Message.update).not.toHaveBeenCalled();
+});
+
+test('handles concurrent partial or zero-row read updates accurately', async () => {
+  Message.findAll
+    .mockResolvedValueOnce([{ id: 'incoming-1' }, { id: 'incoming-2' }])
+    .mockResolvedValueOnce([{ id: 'incoming-2' }]);
+  Message.update.mockResolvedValueOnce([1]);
+  const partial = await repository.markConversationRead('passenger', 'c1');
+  expect(partial).toMatchObject({
+    readerId: 'p1',
+    messageIds: ['incoming-2'],
+    count: 1,
+    readAt: expect.any(Date),
+  });
+
+  Message.findAll.mockResolvedValueOnce([{ id: 'incoming-1' }]);
+  Message.update.mockResolvedValueOnce([0]);
+  const empty = await repository.markConversationRead('passenger', 'c1');
+  expect(empty).toEqual({
+    conversationId: 'c1',
+    readerId: 'p1',
+    messageIds: [],
+    count: 0,
+    readAt: null,
+  });
 });
 
 test.each(['', '  ', 'x'.repeat(5001)])('rejects invalid message text (%s)', async (text) => {

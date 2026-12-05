@@ -23,9 +23,16 @@ jest.mock('../src/repositories/messaging/messaging.repository', () => ({
     senderId: 'passenger-id',
     text: 'Persisted',
   })),
+  markConversationRead: jest.fn(async () => ({
+    conversationId: 'confirmed-conversation',
+    readerId: 'passenger-id',
+    messageIds: ['message-0'],
+    count: 1,
+    readAt: '2026-12-03T10:05:00.000Z',
+  })),
 }));
 
-const { attachMessagingSocket, emitNewMessage, conversationRoom } =
+const { attachMessagingSocket, emitNewMessage, emitReadReceipt, conversationRoom } =
   require('../src/modules/messaging/messaging.socket');
 const repository = require('../src/repositories/messaging/messaging.repository');
 const messagingController = require('../src/modules/messaging/messaging.controller');
@@ -128,4 +135,43 @@ test('REST send emits only after repository persistence succeeds', async () => {
   emit.mockClear();
   await messagingController.send(req, res);
   expect(emit).not.toHaveBeenCalled();
+});
+
+test('REST markRead emits message:read only after persistence updates messages', async () => {
+  const emit = jest.fn();
+  mockIo.to.mockReturnValue({ emit });
+  messagingController.setMessagingIo(mockIo);
+
+  const req = { user: { uid: 'firebase-passenger' }, params: { id: 'confirmed-conversation' } };
+  const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
+  await messagingController.markRead(req, res);
+  expect(repository.markConversationRead).toHaveBeenCalledWith('firebase-passenger', 'confirmed-conversation');
+  expect(mockIo.to).toHaveBeenCalledWith(conversationRoom('confirmed-conversation'));
+  expect(emit).toHaveBeenCalledWith('message:read', expect.objectContaining({
+    conversationId: 'confirmed-conversation',
+    messageIds: ['message-0'],
+    count: 1,
+  }));
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ count: 1 }));
+
+  emit.mockClear();
+  repository.markConversationRead.mockResolvedValueOnce({
+    conversationId: 'confirmed-conversation',
+    readerId: 'passenger-id',
+    messageIds: [],
+    count: 0,
+    readAt: null,
+  });
+  await messagingController.markRead(req, res);
+  expect(emit).not.toHaveBeenCalled();
+
+  repository.markConversationRead.mockResolvedValueOnce(null);
+  await messagingController.markRead(req, res);
+  expect(res.status).toHaveBeenCalledWith(404);
+  expect(emit).not.toHaveBeenCalled();
+
+  emitReadReceipt(mockIo, { conversationId: 'c2', messageIds: ['m2'], count: 1, readAt: '2026-12-03T10:06:00.000Z' });
+  expect(mockIo.to).toHaveBeenCalledWith(conversationRoom('c2'));
+  expect(emit).toHaveBeenCalledWith('message:read', expect.objectContaining({ conversationId: 'c2' }));
 });

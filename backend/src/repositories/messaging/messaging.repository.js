@@ -35,7 +35,32 @@ function decodeCursor(cursor) {
 }
 
 function serializeMessage(message) {
-  return { id: message.id, conversationId: message.conversationId, senderId: message.senderId, text: message.text, sentAt: message.createdAt };
+  return { id: message.id, conversationId: message.conversationId, senderId: message.senderId, text: message.text, sentAt: message.createdAt, readAt: message.readAt || null };
+}
+
+async function markConversationRead(firebaseUid, conversationId) {
+  const access = await authorizedConversation(firebaseUid, conversationId);
+  if (!access) return null;
+  const unread = await Message.findAll({
+    where: { conversationId, senderId: { [Op.ne]: access.userId }, readAt: null },
+    attributes: ['id'],
+    order: [['createdAt', 'ASC'], ['id', 'ASC']],
+  });
+  if (!unread.length) return { conversationId, readerId: access.userId, messageIds: [], count: 0, readAt: null };
+  const candidateIds = unread.map(({ id }) => id);
+  const readAt = new Date();
+  const [changed = 0] = await Message.update({ readAt }, { where: { id: candidateIds, readAt: null } });
+  if (!changed) return { conversationId, readerId: access.userId, messageIds: [], count: 0, readAt: null };
+  let messageIds = candidateIds;
+  if (changed < candidateIds.length) {
+    const updated = await Message.findAll({
+      where: { id: candidateIds, readAt },
+      attributes: ['id'],
+      order: [['createdAt', 'ASC'], ['id', 'ASC']],
+    });
+    messageIds = updated.length ? updated.map(({ id }) => id) : candidateIds.slice(0, changed);
+  }
+  return { conversationId, readerId: access.userId, messageIds, count: messageIds.length, readAt };
 }
 
 async function list(firebaseUid) {
@@ -101,4 +126,4 @@ async function sendMessage(firebaseUid, conversationId, text) {
   return serializeMessage(message);
 }
 
-module.exports = { list, getMessages, sendMessage, canAccessConversation, encodeCursor, decodeCursor, DEFAULT_MESSAGE_PAGE_SIZE, MAX_MESSAGE_PAGE_SIZE };
+module.exports = { list, getMessages, sendMessage, markConversationRead, canAccessConversation, encodeCursor, decodeCursor, DEFAULT_MESSAGE_PAGE_SIZE, MAX_MESSAGE_PAGE_SIZE };

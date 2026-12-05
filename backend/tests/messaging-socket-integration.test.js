@@ -14,6 +14,7 @@ jest.mock('../src/repositories/messaging/messaging.repository', () => ({
   list: jest.fn(async () => []),
   getMessages: jest.fn(async () => []),
   sendMessage: jest.fn(),
+  markConversationRead: jest.fn(),
 }));
 
 const http = require('http');
@@ -126,4 +127,35 @@ test('preserves HTTP routes and emits only after REST message persistence resolv
   expect((await responsePromise).status).toBe(201);
   const packet = await event;
   expect(packet).toContain('Stored first');
+});
+
+test('emits message:read over Socket.IO only after REST read persistence resolves', async () => {
+  const socket = await connectSocket('good-token');
+  expect(await join(socket, 'confirmed-chat')).toEqual({ ok: true });
+
+  let markCalled;
+  const called = new Promise((resolve) => { markCalled = resolve; });
+  let finishRead;
+  repository.markConversationRead.mockImplementationOnce(() => {
+    markCalled();
+    return new Promise((resolve) => { finishRead = resolve; });
+  });
+  const receiptEvent = waitForMessage(socket, (packet) => packet.includes('message:read'), 4000);
+  const responsePromise = fetch(baseUrl + '/api/v1/messaging/conversations/confirmed-chat/read', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer good-token' },
+  });
+  await called;
+  expect(finishRead).toBeDefined();
+  finishRead({
+    conversationId: 'confirmed-chat',
+    readerId: 'user-1',
+    messageIds: ['message-1'],
+    count: 1,
+    readAt: '2026-12-03T10:05:00.000Z',
+  });
+  expect((await responsePromise).status).toBe(200);
+  const packet = await receiptEvent;
+  expect(packet).toContain('message:read');
+  expect(packet).toContain('message-1');
 });

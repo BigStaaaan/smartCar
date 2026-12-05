@@ -1,10 +1,13 @@
 const conversations = require('../migrations/20261203000100-create-conversations');
 const messages = require('../migrations/20261203000200-create-messages');
+const addMessageReadAt = require('../migrations/20261204000100-add-message-read-at');
 
 function queryInterface() {
   return {
     sequelize: { query: jest.fn(async () => {}) },
     dropTable: jest.fn(async () => {}),
+    addColumn: jest.fn(async () => {}),
+    removeColumn: jest.fn(async () => {}),
   };
 }
 
@@ -33,4 +36,16 @@ test('rolls back in reverse dependency order', async () => {
   await conversations.down(conversationsQi);
   expect(messagesQi.dropTable).toHaveBeenCalledWith('messages');
   expect(conversationsQi.dropTable).toHaveBeenCalledWith('conversations');
+});
+
+test('adds and removes nullable read_at column on messages', async () => {
+  const qi = queryInterface();
+  await addMessageReadAt.up(qi);
+  expect(qi.addColumn).toHaveBeenCalledWith(
+    'messages',
+    'read_at',
+    expect.objectContaining({ allowNull: true }),
+  );
+  await addMessageReadAt.down(qi);
+  expect(qi.removeColumn).toHaveBeenCalledWith('messages', 'read_at');
 });
