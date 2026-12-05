@@ -9,6 +9,7 @@ class MessageModel extends Message {
     required super.sentAt,
     super.senderId,
     super.isMine,
+    super.readAt,
   });
 
   factory MessageModel.fromJson(Map<String, dynamic> json,
@@ -25,6 +26,9 @@ class MessageModel extends Message {
             : json['senderId'] != otherParticipantId,
         text: json['text'] as String,
         sentAt: DateTime.parse((json['sentAt'] ?? json['createdAt']) as String),
+        readAt: json['readAt'] == null
+            ? null
+            : DateTime.parse(json['readAt'].toString()),
       );
 
   Map<String, dynamic> toJson() => {
@@ -35,5 +39,6 @@ class MessageModel extends Message {
         'sentAt': sentAt.toIso8601String(),
         'senderId': senderId,
         'isMine': isMine,
+        'readAt': readAt?.toIso8601String(),
       };
 }

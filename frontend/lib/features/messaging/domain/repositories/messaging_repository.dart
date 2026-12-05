@@ -8,4 +8,5 @@ abstract interface class MessagingRepository {
       {required String otherParticipantId, String? cursor, int limit = 30});
   Future<Message> sendMessage(String conversationId, String text,
       {required String otherParticipantId});
+  Future<Map<String, dynamic>> markRead(String conversationId);
 }

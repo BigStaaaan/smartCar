@@ -40,12 +40,32 @@ class MessageBubble extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                TimeOfDay.fromDateTime(message.sentAt).format(context),
-                style: TextStyle(
-                  color: isMine ? Colors.white70 : colorScheme.onSurfaceVariant,
-                  fontSize: 11,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    TimeOfDay.fromDateTime(message.sentAt).format(context),
+                    style: TextStyle(
+                      color: isMine
+                          ? Colors.white70
+                          : colorScheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                  if (isMine) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      message.readAt != null
+                          ? Icons.done_all_rounded
+                          : Icons.done_rounded,
+                      size: 14,
+                      color: message.readAt != null
+                          ? Colors.white
+                          : Colors.white70,
+                      semanticLabel: message.readAt != null ? 'Read' : 'Sent',
+                    ),
+                  ],
+                ],
               ),
             ],
           ),

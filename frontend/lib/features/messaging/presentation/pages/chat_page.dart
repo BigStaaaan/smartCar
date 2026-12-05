@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/conversation.dart';
+import '../../domain/entities/message.dart';
 import '../providers/messaging_provider.dart';
 import 'message_bubble.dart';
 
@@ -21,6 +24,18 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   final _scrollController = ScrollController();
   bool _isSending = false;
   bool _loadingOlder = false;
+  bool _markReadInFlight = false;
+  final Set<String> _attemptedReadIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final items = ref.read(messagesProvider(widget.conversation)).valueOrNull;
+      if (items != null) _markUnreadIfNeeded(items);
+    });
+  }
 
   @override
   void dispose() {
@@ -57,6 +72,13 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   Widget build(BuildContext context) {
     final messages = ref.watch(messagesProvider(widget.conversation));
+    ref.listen<AsyncValue<List<Message>>>(
+      messagesProvider(widget.conversation),
+      (_, next) {
+        final items = next.valueOrNull;
+        if (items != null) _markUnreadIfNeeded(items);
+      },
+    );
     ref.listen(messageEventsProvider(widget.conversation), (previous, next) {
       if (next.hasValue) {
         ref
@@ -64,6 +86,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             .upsert(next.value!);
         ref.invalidate(conversationsProvider);
       }
+    });
+    ref.listen(messageReceiptEventsProvider(widget.conversation), (_, next) {
+      final receipt = next.valueOrNull;
+      if (receipt == null) return;
+      final applied = ref
+          .read(messagesProvider(widget.conversation).notifier)
+          .applyReceiptPayload(receipt);
+      if (applied) ref.invalidate(conversationsProvider);
     });
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -158,6 +188,33 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ),
         ],
       ),
+    );
+  }
+
+  void _markUnreadIfNeeded(List<Message> items) {
+    if (_markReadInFlight) return;
+    final unreadIds = items
+        .where((message) =>
+            !message.isMine &&
+            message.readAt == null &&
+            !_attemptedReadIds.contains(message.id))
+        .map((message) => message.id)
+        .toList();
+    if (unreadIds.isEmpty) return;
+    _markReadInFlight = true;
+    _attemptedReadIds.addAll(unreadIds);
+    unawaited(
+      ref.read(messageActionsProvider).markRead(widget.conversation).catchError(
+        (_) {
+          if (mounted) _attemptedReadIds.removeAll(unreadIds);
+        },
+      ).whenComplete(() {
+        _markReadInFlight = false;
+        if (!mounted) return;
+        final latest =
+            ref.read(messagesProvider(widget.conversation)).valueOrNull;
+        if (latest != null) _markUnreadIfNeeded(latest);
+      }),
     );
   }
 

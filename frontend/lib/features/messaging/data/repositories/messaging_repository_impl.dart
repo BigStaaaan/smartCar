@@ -26,4 +26,8 @@ class MessagingRepositoryImpl implements MessagingRepository {
           {required String otherParticipantId}) =>
       _dataSource.sendMessage(conversationId, text,
           otherParticipantId: otherParticipantId);
+
+  @override
+  Future<Map<String, dynamic>> markRead(String conversationId) =>
+      _dataSource.markRead(conversationId);
 }

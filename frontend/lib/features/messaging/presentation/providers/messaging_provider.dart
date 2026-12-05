@@ -8,6 +8,7 @@ import '../../data/repositories/messaging_repository_impl.dart';
 import '../../domain/entities/conversation.dart';
 import '../../domain/entities/message.dart';
 import '../../domain/entities/message_page.dart';
+import '../../domain/repositories/messaging_repository.dart';
 import '../../domain/usecases/get_conversations.dart';
 import '../../domain/usecases/get_messages.dart';
 import '../../domain/usecases/send_message.dart';
@@ -19,7 +20,7 @@ final messagingDataSourceProvider = Provider<MessagingRemoteDataSource>(
   ),
 );
 
-final messagingRepositoryProvider = Provider<MessagingRepositoryImpl>(
+final messagingRepositoryProvider = Provider<MessagingRepository>(
   (ref) => MessagingRepositoryImpl(ref.watch(messagingDataSourceProvider)),
 );
 
@@ -63,6 +64,10 @@ final messageEventsProvider = StreamProvider.autoDispose
   return source.messages;
 });
 
+final messageReceiptEventsProvider = StreamProvider.autoDispose
+    .family<Map<String, dynamic>, Conversation>((ref, conversation) =>
+        ref.watch(messagingSocketDataSourceProvider(conversation)).receipts);
+
 final messageActionsProvider = Provider<MessageActions>(
   (ref) => MessageActions(ref),
 );
@@ -81,6 +86,17 @@ class MessageActions {
     _ref.read(messagesProvider(conversation).notifier).upsert(message);
     _ref.invalidate(conversationsProvider);
   }
+
+  Future<void> markRead(Conversation conversation) async {
+    final receipt =
+        await _ref.read(messagingRepositoryProvider).markRead(conversation.id);
+    final applied = _ref
+        .read(messagesProvider(conversation).notifier)
+        .applyReceiptPayload(receipt);
+    if (applied) {
+      _ref.invalidate(conversationsProvider);
+    }
+  }
 }
 
 class ConversationMessagesController
@@ -96,6 +112,7 @@ class ConversationMessagesController
   bool loadingOlder = false;
   Object? olderError;
   final Map<String, Message> _pendingEvents = {};
+  final Map<String, DateTime> _pendingReceipts = {};
 
   Future<void> loadInitial() async {
     state = const AsyncLoading();
@@ -134,12 +151,77 @@ class ConversationMessagesController
     state = AsyncData(_unique([...state.value!, message]));
   }
 
+  bool applyReceiptPayload(Map<String, dynamic> receipt) {
+    final receiptConversationId = receipt['conversationId']?.toString();
+    if (receiptConversationId != null &&
+        receiptConversationId.isNotEmpty &&
+        receiptConversationId != _conversation.id) {
+      return false;
+    }
+    final ids = (receipt['messageIds'] as List? ?? const [])
+        .map((id) => id.toString())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    final readAt = DateTime.tryParse(receipt['readAt']?.toString() ?? '');
+    if (ids.isEmpty || readAt == null) return false;
+    return applyReceipt(ids, readAt);
+  }
+
+  bool applyReceipt(Set<String> ids, DateTime readAt) {
+    if (ids.isEmpty) return false;
+    if (!state.hasValue) {
+      for (final id in ids) {
+        _pendingReceipts.putIfAbsent(id, () => readAt);
+      }
+      return false;
+    }
+    final presentIds = <String>{};
+    var changed = false;
+    final updated = state.value!.map((message) {
+      presentIds.add(message.id);
+      if (!ids.contains(message.id) || message.readAt != null) return message;
+      changed = true;
+      return _withReadAt(message, readAt);
+    }).toList();
+    for (final id in ids) {
+      if (!presentIds.contains(id)) {
+        _pendingReceipts.putIfAbsent(id, () => readAt);
+      }
+    }
+    if (changed) state = AsyncData(updated);
+    return changed;
+  }
+
   Future<MessagePage> _fetch({String? cursor}) => _getMessages(_conversation.id,
       otherParticipantId: _conversation.otherParticipantId, cursor: cursor);
+
+  Message _withReadAt(Message message, DateTime readAt) => Message(
+        id: message.id,
+        conversationId: message.conversationId,
+        sender: message.sender,
+        text: message.text,
+        sentAt: message.sentAt,
+        senderId: message.senderId,
+        isMine: message.isMine,
+        readAt: readAt,
+      );
+
   List<Message> _unique(List<Message> source) {
-    final values = <String, Message>{
-      for (final message in source) message.id: message
-    }.values.toList()
+    final byId = <String, Message>{};
+    for (final message in source) {
+      final existing = byId[message.id];
+      final pendingReadAt = _pendingReceipts.remove(message.id);
+      var merged = message;
+      if (existing != null &&
+          existing.readAt != null &&
+          merged.readAt == null) {
+        merged = _withReadAt(merged, existing.readAt!);
+      } else if (merged.readAt == null && pendingReadAt != null) {
+        merged = _withReadAt(merged, pendingReadAt);
+      }
+      byId[message.id] = merged;
+    }
+    final values = byId.values.toList()
       ..sort((a, b) {
         final byTime = a.sentAt.compareTo(b.sentAt);
         return byTime == 0 ? a.id.compareTo(b.id) : byTime;

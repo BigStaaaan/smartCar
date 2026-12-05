@@ -7,6 +7,7 @@ class FakeSocketConnection implements MessagingSocketConnection {
   void Function()? connectCallback;
   void Function(Object?)? messageCallback;
   void Function(Object?)? connectErrorCallback;
+  void Function(Object?)? readCallback;
   final joins = <String>[];
   final leaves = <String>[];
   var connected = false;
@@ -22,6 +23,10 @@ class FakeSocketConnection implements MessagingSocketConnection {
   @override
   void onConnectError(void Function(Object? error) callback) =>
       connectErrorCallback = callback;
+
+  @override
+  void onRead(void Function(Object? payload) callback) =>
+      readCallback = callback;
 
   @override
   void connect() => connected = true;
@@ -70,7 +75,9 @@ void main() {
       },
     );
     final messages = <dynamic>[];
+    final receipts = <Map<String, dynamic>>[];
     final subscription = source.messages.listen(messages.add);
+    final receiptSubscription = source.receipts.listen(receipts.add);
 
     await source.connect();
     expect(fakeSocket?.connected, isTrue);
@@ -85,12 +92,21 @@ void main() {
       'text': 'Hello',
       'sentAt': '2026-12-03T10:00:00.000Z',
     });
+    fakeSocket?.readCallback?.call({
+      'conversationId': 'conversation-1',
+      'readerId': 'other-user',
+      'messageIds': ['message-0'],
+      'count': 1,
+      'readAt': '2026-12-03T10:05:00.000Z',
+    });
     await Future<void>.delayed(Duration.zero);
     expect(messages.single.text, 'Hello');
     expect(messages.single.isMine, isFalse);
+    expect(receipts.single['messageIds'], ['message-0']);
 
     await source.dispose();
     await subscription.cancel();
+    await receiptSubscription.cancel();
     expect(fakeSocket?.leaves, ['conversation-1']);
     expect(fakeSocket?.disposed, isTrue);
   });

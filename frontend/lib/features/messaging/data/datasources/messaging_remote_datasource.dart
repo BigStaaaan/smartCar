@@ -66,6 +66,14 @@ class MessagingRemoteDataSource {
     );
   }
 
+  Future<Map<String, dynamic>> markRead(String conversationId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/messaging/conversations/${Uri.encodeComponent(conversationId)}/read',
+      options: await _authorization(),
+    );
+    return response.data ?? const {};
+  }
+
   Conversation _conversation(Map<String, dynamic> json) {
     final other = Map<String, dynamic>.from(json['otherParticipant'] as Map);
     final lastMessage = json['lastMessage'];

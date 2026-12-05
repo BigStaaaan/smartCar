@@ -47,6 +47,13 @@ void main() {
                 'hasMore': true,
                 'nextCursor': 'cursor-older',
               },
+            ('POST', '/messaging/conversations/conversation-1/read') => {
+                'conversationId': 'conversation-1',
+                'readerId': 'current-user',
+                'messageIds': ['message-1'],
+                'count': 1,
+                'readAt': '2026-12-03T10:05:00.000Z',
+              },
             _ => {
                 'id': 'message-2',
                 'conversationId': 'conversation-1',
@@ -118,6 +125,18 @@ void main() {
       expect(requests.single.path,
           '/messaging/conversations/conversation-1/messages');
       expect(requests.single.data, {'text': 'Thanks'});
+      expect(
+          requests.single.headers['Authorization'], 'Bearer firebase-id-token');
+    });
+
+    test('marks conversation read and returns receipt payload', () async {
+      final receipt = await repository.markRead('conversation-1');
+      expect(receipt['conversationId'], 'conversation-1');
+      expect(receipt['messageIds'], ['message-1']);
+      expect(receipt['count'], 1);
+      expect(requests.single.method, 'POST');
+      expect(requests.single.path,
+          '/messaging/conversations/conversation-1/read');
       expect(
           requests.single.headers['Authorization'], 'Bearer firebase-id-token');
     });

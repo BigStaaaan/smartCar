@@ -46,6 +46,9 @@ class _Repository implements MessagingRepository {
   Future<Message> sendMessage(String conversationId, String text,
           {required String otherParticipantId}) async =>
       _message(30);
+
+  @override
+  Future<Map<String, dynamic>> markRead(String conversationId) async => {};
 }
 
 Message _message(int number) => Message(
@@ -76,6 +79,7 @@ void main() {
 
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        messagingRepositoryProvider.overrideWithValue(repository),
         getMessagesProvider.overrideWithValue(GetMessages(repository)),
         messageEventsProvider(conversation)
             .overrideWith((ref) => events.stream),

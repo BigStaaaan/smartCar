@@ -24,9 +24,11 @@ class MessagingSocketDataSource {
   final Conversation _conversation;
   final MessagingSocketConnection Function(Uri, String) _socketFactory;
   final _messages = StreamController<Message>.broadcast();
+  final _receipts = StreamController<Map<String, dynamic>>.broadcast();
   MessagingSocketConnection? _socket;
 
   Stream<Message> get messages => _messages.stream;
+  Stream<Map<String, dynamic>> get receipts => _receipts.stream;
 
   Future<void> connect() async {
     if (_socket != null) return;
@@ -61,6 +63,11 @@ class MessagingSocketDataSource {
         if (!_messages.isClosed) _messages.addError(error, stackTrace);
       }
     });
+    socket.onRead((payload) {
+      if (payload is Map && !_receipts.isClosed) {
+        _receipts.add(Map<String, dynamic>.from(payload));
+      }
+    });
     socket.onConnectError((error) {
       if (!_messages.isClosed) {
         _messages.addError(StateError('Messaging connection failed: $error'));
@@ -77,6 +84,7 @@ class MessagingSocketDataSource {
       _socket = null;
     }
     await _messages.close();
+    await _receipts.close();
   }
 
   static MessagingSocketConnection _createSocket(Uri serverUri, String token) {
@@ -97,6 +105,7 @@ abstract interface class MessagingSocketConnection {
   void onConnect(void Function() callback);
   void onMessage(void Function(Object? payload) callback);
   void onConnectError(void Function(Object? error) callback);
+  void onRead(void Function(Object? payload) callback);
   void connect();
   void join(String conversationId, void Function(Object? response) acknowledge);
   void leave(String conversationId);
@@ -118,6 +127,10 @@ class _IoMessagingSocketConnection implements MessagingSocketConnection {
   @override
   void onConnectError(void Function(Object? error) callback) =>
       _socket.onConnectError(callback);
+
+  @override
+  void onRead(void Function(Object? payload) callback) =>
+      _socket.on('message:read', callback);
 
   @override
   void connect() => _socket.connect();
