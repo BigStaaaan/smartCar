@@ -18,10 +18,14 @@ class _ReadReceiptRepository implements MessagingRepository {
 
   final List<Message> _initialMessages;
   int getMessagesCalls = 0;
+  int getConversationsCalls = 0;
   int markReadCalls = 0;
 
   @override
-  Future<List<Conversation>> getConversations() async => [];
+  Future<List<Conversation>> getConversations() async {
+    getConversationsCalls++;
+    return [];
+  }
 
   @override
   Future<MessagePage> getMessages(
@@ -113,7 +117,7 @@ void main() {
   });
 
   testWidgets(
-      'ChatPage marks unread messages on open and updates receipts live without reloading',
+      'ChatPage refreshes unread counts on read receipts without reloading messages',
       (tester) async {
     final conversation = Conversation(
       id: 'c1',
@@ -161,13 +165,19 @@ void main() {
           typingEventsProvider(conversation)
               .overrideWith((ref) => typingEvents.stream),
         ],
-        child: MaterialApp(home: ChatPage(conversation: conversation)),
+        child: Consumer(
+          builder: (context, ref, _) {
+            ref.watch(conversationsProvider);
+            return MaterialApp(home: ChatPage(conversation: conversation));
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(repository.getMessagesCalls, 1);
     expect(repository.markReadCalls, 1);
+    expect(repository.getConversationsCalls, 2);
     expect(find.byIcon(Icons.done_rounded), findsOneWidget);
     expect(find.byIcon(Icons.done_all_rounded), findsNothing);
 
@@ -181,6 +191,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.getMessagesCalls, 1);
+    expect(repository.getConversationsCalls, 3);
     expect(find.byIcon(Icons.done_rounded), findsNothing);
     expect(find.byIcon(Icons.done_all_rounded), findsOneWidget);
 

@@ -105,10 +105,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     ref.listen(messageReceiptEventsProvider(widget.conversation), (_, next) {
       final receipt = next.valueOrNull;
       if (receipt == null) return;
-      final applied = ref
+      ref
           .read(messagesProvider(widget.conversation).notifier)
           .applyReceiptPayload(receipt);
-      if (applied) ref.invalidate(conversationsProvider);
+      ref.invalidate(conversationsProvider);
     });
     ref.listen(typingEventsProvider(widget.conversation), (_, next) {
       final event = next.valueOrNull;
