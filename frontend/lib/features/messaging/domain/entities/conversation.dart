@@ -11,6 +11,7 @@ class Conversation {
     required this.lastMessage,
     required this.updatedAt,
     required this.isReservationAccepted,
+    this.unreadCount = 0,
   });
 
   final String id;
@@ -22,4 +23,5 @@ class Conversation {
   final Message? lastMessage;
   final DateTime updatedAt;
   final bool isReservationAccepted;
+  final int unreadCount;
 }

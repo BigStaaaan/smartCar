@@ -9,12 +9,14 @@ void main() {
     late Dio dio;
     late MessagingRepositoryImpl repository;
     late List<RequestOptions> requests;
+    late List<Map<String, dynamic>> conversationResponses;
 
     final conversationJson = {
       'id': 'conversation-1',
       'bookingId': 'booking-1',
       'tripId': 'trip-1',
       'otherParticipant': {'id': 'other-user', 'fullName': 'Sam Driver'},
+      'unreadCount': '4',
       'lastMessage': {
         'id': 'message-1',
         'conversationId': 'conversation-1',
@@ -26,13 +28,14 @@ void main() {
 
     setUp(() {
       requests = [];
+      conversationResponses = [Map<String, dynamic>.from(conversationJson)];
       dio = Dio(BaseOptions(baseUrl: 'https://api.example/api/v1'));
       dio.interceptors.add(InterceptorsWrapper(
         onRequest: (options, handler) {
           requests.add(options);
           final Object data = switch ((options.method, options.path)) {
             ('GET', '/messaging/conversations') => {
-                'conversations': [conversationJson],
+                'conversations': conversationResponses,
               },
             ('GET', '/messaging/conversations/conversation-1/messages') => {
                 'messages': [
@@ -85,9 +88,23 @@ void main() {
       expect(conversations.single.otherParticipantId, 'other-user');
       expect(conversations.single.otherParticipantName, 'Sam Driver');
       expect(conversations.single.lastMessage?.text, 'On my way');
+      expect(conversations.single.unreadCount, 4);
       expect(requests.single.path, '/messaging/conversations');
       expect(
           requests.single.headers['Authorization'], 'Bearer firebase-id-token');
+    });
+
+    test('defaults absent or invalid unread counts to zero', () async {
+      conversationResponses = [
+        Map<String, dynamic>.from(conversationJson)..remove('unreadCount'),
+        {...conversationJson, 'id': 'conversation-2', 'unreadCount': null},
+        {...conversationJson, 'id': 'conversation-3', 'unreadCount': '-1'},
+      ];
+
+      final conversations = await repository.getConversations();
+
+      expect(conversations.map((conversation) => conversation.unreadCount),
+          [0, 0, 0]);
     });
 
     test('retrieves messages and identifies the other participant bubble',

@@ -101,6 +101,12 @@ class MessagingRemoteDataSource {
           : null,
       updatedAt: updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
       isReservationAccepted: true,
+      unreadCount: _parseUnreadCount(json['unreadCount']),
     );
+  }
+
+  int _parseUnreadCount(Object? value) {
+    final count = value is int ? value : int.tryParse(value?.toString() ?? '');
+    return count != null && count > 0 ? count : 0;
   }
 }
