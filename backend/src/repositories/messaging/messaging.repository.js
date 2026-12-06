@@ -1,4 +1,4 @@
-const { Op } = require('sequelize');
+const { Op, col, fn } = require('sequelize');
 const Conversation = require('../../models/conversation');
 const Message = require('../../models/message');
 const Booking = require('../../models/booking');
@@ -75,6 +75,28 @@ async function list(firebaseUid) {
     const otherUser = other ? await User.findByPk(other, { attributes: ['id', 'fullName'] }) : null;
     const last = await Message.findOne({ where: { conversationId: conversation.id }, order: [['createdAt', 'DESC']] });
     result.push({ id: conversation.id, bookingId: booking.id, tripId: booking.tripId, otherParticipant: otherUser, lastMessage: last ? serializeMessage(last) : null });
+  }
+
+  if (result.length === 0) return result;
+  const unreadRows = await Message.findAll({
+    attributes: [
+      'conversationId',
+      [fn('COUNT', col('id')), 'unreadCount'],
+    ],
+    where: {
+      conversationId: { [Op.in]: result.map(({ id }) => id) },
+      senderId: { [Op.ne]: userId },
+      readAt: null,
+    },
+    group: ['conversationId'],
+    raw: true,
+  });
+  const unreadCounts = new Map(unreadRows.map((row) => [
+    row.conversationId,
+    Number(row.unreadCount) || 0,
+  ]));
+  for (const conversation of result) {
+    conversation.unreadCount = unreadCounts.get(conversation.id) ?? 0;
   }
   return result;
 }

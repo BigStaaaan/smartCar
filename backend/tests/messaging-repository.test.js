@@ -1,14 +1,17 @@
-jest.mock('../src/models/conversation', () => ({ findByPk: jest.fn() }));
-jest.mock('../src/models/message', () => ({ findAll: jest.fn(), create: jest.fn(), update: jest.fn() }));
-jest.mock('../src/models/booking', () => ({}));
-jest.mock('../src/models/trip', () => ({}));
-jest.mock('../src/services/authentication/authentication.service', () => ({ User: {} }));
+jest.mock('../src/models/conversation', () => ({ findByPk: jest.fn(), findOrCreate: jest.fn() }));
+jest.mock('../src/models/message', () => ({ findAll: jest.fn(), findOne: jest.fn(), create: jest.fn(), update: jest.fn() }));
+jest.mock('../src/models/booking', () => ({ findAll: jest.fn() }));
+jest.mock('../src/models/trip', () => ({ findAll: jest.fn() }));
+jest.mock('../src/services/authentication/authentication.service', () => ({ User: { findByPk: jest.fn() } }));
 jest.mock('../src/repositories/driver-owner', () => ({
   findOwnerId: jest.fn(async (uid) => ({ passenger: 'p1', driver: 'd1', outsider: 'x1' }[uid] || null)),
 }));
 
 const Conversation = require('../src/models/conversation');
 const Message = require('../src/models/message');
+const Booking = require('../src/models/booking');
+const Trip = require('../src/models/trip');
+const { User } = require('../src/services/authentication/authentication.service');
 const repository = require('../src/repositories/messaging/messaging.repository');
 const booking = { status: 'CONFIRMED', passengerId: 'p1', trip: { driverId: 'd1' } };
 const row = { id: 'c1', booking };
@@ -120,6 +123,122 @@ test('handles concurrent partial or zero-row read updates accurately', async () 
     count: 0,
     readAt: null,
   });
+});
+
+function prepareConversationList() {
+  Trip.findAll.mockResolvedValue([{ id: 'trip-1' }]);
+  Booking.findAll.mockResolvedValue([
+    {
+      id: 'booking-1',
+      passengerId: 'p1',
+      tripId: 'trip-1',
+      trip: { driverId: 'd1' },
+      passenger: { id: 'p1', fullName: 'Passenger' },
+    },
+    {
+      id: 'booking-2',
+      passengerId: 'p1',
+      tripId: 'trip-1',
+      trip: { driverId: 'd1' },
+      passenger: { id: 'p1', fullName: 'Passenger' },
+    },
+  ]);
+  Conversation.findOrCreate
+    .mockResolvedValueOnce([{ id: 'c1' }])
+    .mockResolvedValueOnce([{ id: 'c2' }]);
+  User.findByPk.mockResolvedValue({ id: 'd1', fullName: 'Driver' });
+  Message.findOne.mockResolvedValue(null);
+}
+
+test('lists unread counts using one grouped query scoped to authorized incoming unread messages', async () => {
+  prepareConversationList();
+  Message.findAll.mockResolvedValue([
+    { conversationId: 'c1', unreadCount: '2' },
+  ]);
+
+  const conversations = await repository.list('passenger');
+
+  expect(conversations.map(({ unreadCount }) => unreadCount)).toEqual([2, 0]);
+  expect(Message.findAll).toHaveBeenCalledTimes(1);
+  const query = Message.findAll.mock.calls[0][0];
+  expect(query.where).toEqual({
+    conversationId: { [require('sequelize').Op.in]: ['c1', 'c2'] },
+    senderId: { [require('sequelize').Op.ne]: 'p1' },
+    readAt: null,
+  });
+  expect(query.group).toEqual(['conversationId']);
+  expect(query.raw).toBe(true);
+});
+
+test('returns no count query for users without authorized conversations', async () => {
+  Trip.findAll.mockResolvedValue([]);
+  Booking.findAll.mockResolvedValue([]);
+
+  expect(await repository.list('outsider')).toEqual([]);
+  expect(Message.findAll).not.toHaveBeenCalled();
+});
+
+test.each([['passenger', 'p1'], ['driver', 'd1']])(
+  'scopes unread counts to messages from the other participant for %s',
+  async (firebaseUid, userId) => {
+    prepareConversationList();
+    if (firebaseUid === 'driver') {
+      Booking.findAll.mockResolvedValue([
+        {
+          id: 'booking-1',
+          passengerId: 'p1',
+          tripId: 'trip-1',
+          trip: { driverId: 'd1' },
+          passenger: { id: 'p1', fullName: 'Passenger' },
+        },
+      ]);
+      Conversation.findOrCreate.mockReset().mockResolvedValue([{ id: 'c1' }]);
+    }
+    Message.findAll.mockResolvedValue([{ conversationId: 'c1', unreadCount: 3 }]);
+
+    await repository.list(firebaseUid);
+
+    expect(Message.findAll.mock.calls[0][0].where.senderId).toEqual({
+      [require('sequelize').Op.ne]: userId,
+    });
+  },
+);
+
+test('returns different unread totals from each participant perspective', async () => {
+  prepareConversationList();
+  Message.findAll.mockResolvedValueOnce([
+    { conversationId: 'c1', unreadCount: '2' },
+    { conversationId: 'c2', unreadCount: '2' },
+  ]);
+  const passengerConversations = await repository.list('passenger');
+
+  prepareConversationList();
+  Message.findAll.mockResolvedValueOnce([
+    { conversationId: 'c1', unreadCount: '1' },
+    { conversationId: 'c2', unreadCount: '1' },
+  ]);
+  const driverConversations = await repository.list('driver');
+
+  expect(passengerConversations.map(({ unreadCount }) => unreadCount)).toEqual([2, 2]);
+  expect(driverConversations.map(({ unreadCount }) => unreadCount)).toEqual([1, 1]);
+  expect(Message.findAll.mock.calls.map(([query]) => query.where.senderId)).toEqual([
+    { [require('sequelize').Op.ne]: 'p1' },
+    { [require('sequelize').Op.ne]: 'd1' },
+  ]);
+});
+
+test('reports zero unread after mark-read and the next conversation-list aggregation', async () => {
+  Message.findAll
+    .mockResolvedValueOnce([{ id: 'incoming-1' }, { id: 'incoming-2' }])
+    .mockResolvedValueOnce([]);
+  Message.update.mockResolvedValueOnce([2]);
+  const receipt = await repository.markConversationRead('passenger', 'c1');
+  expect(receipt.count).toBe(2);
+
+  prepareConversationList();
+  Message.findAll.mockResolvedValueOnce([]);
+  const conversations = await repository.list('passenger');
+  expect(conversations.map(({ unreadCount }) => unreadCount)).toEqual([0, 0]);
 });
 
 test.each(['', '  ', 'x'.repeat(5001)])('rejects invalid message text (%s)', async (text) => {

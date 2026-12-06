@@ -4,7 +4,7 @@ jest.mock('../src/config/firebase', () => ({
 jest.mock('nodemailer', () => ({}), { virtual: true });
 
 jest.mock('../src/repositories/messaging/messaging.repository', () => ({
-  list: jest.fn(async (uid) => uid === 'passenger' ? [{ id: 'c1', bookingId: 'b1' }] : []),
+  list: jest.fn(async (uid) => uid === 'passenger' ? [{ id: 'c1', bookingId: 'b1', unreadCount: 2 }] : []),
   getMessages: jest.fn(async (uid, id) => uid === 'passenger' && id === 'c1' ? { messages: [{ id: 'm1', text: 'Hello' }], hasMore: false, nextCursor: null } : null),
   sendMessage: jest.fn(async (uid, id, text) => uid === 'passenger' && id === 'c1' ? { id: 'm2', text } : null),
   markConversationRead: jest.fn(async (uid, id) => uid === 'passenger' && id === 'c1'
@@ -33,7 +33,10 @@ async function request(method, path, token = 'passenger', body) {
 }
 
 test('lists conversations and requires authentication', async () => {
-  expect(await request('GET', '/conversations')).toMatchObject({ status: 200, data: { conversations: [{ id: 'c1' }] } });
+  expect(await request('GET', '/conversations')).toMatchObject({
+    status: 200,
+    data: { conversations: [{ id: 'c1', unreadCount: 2 }] },
+  });
   expect((await request('GET', '/conversations', null)).status).toBe(401);
 });
 
