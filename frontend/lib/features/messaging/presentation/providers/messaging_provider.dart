@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../core/network/dio_client.dart';
+import '../../data/datasources/conversation_list_socket_data_source.dart';
 import '../../data/datasources/messaging_remote_datasource.dart';
 import '../../data/datasources/messaging_socket_data_source.dart';
 import '../../data/repositories/messaging_repository_impl.dart';
@@ -39,6 +40,24 @@ final sendMessageProvider = Provider<SendMessage>(
 final conversationsProvider = FutureProvider<List<Conversation>>(
   (ref) => ref.watch(getConversationsProvider).call(),
 );
+
+String conversationListSocketKey(List<Conversation> conversations) =>
+    (conversations.map((conversation) => conversation.id).toList()..sort())
+        .join('|');
+
+final conversationListEventsProvider = StreamProvider.autoDispose
+    .family<ConversationListSocketEvent, String>((ref, conversationIdsKey) {
+  final ids =
+      conversationIdsKey.split('|').where((id) => id.isNotEmpty).toSet();
+  final source = ConversationListSocketDataSource(
+    dio: ref.watch(driverApiDioProvider),
+    getIdToken: () async => FirebaseAuth.instance.currentUser?.getIdToken(),
+    conversationIds: ids,
+  );
+  ref.onDispose(source.dispose);
+  source.connect();
+  return source.events;
+});
 
 final messagesProvider = StateNotifierProvider.autoDispose.family<
     ConversationMessagesController, AsyncValue<List<Message>>, Conversation>(
@@ -94,12 +113,12 @@ class MessageActions {
   Future<void> markRead(Conversation conversation) async {
     final receipt =
         await _ref.read(messagingRepositoryProvider).markRead(conversation.id);
-    final applied = _ref
+    _ref
         .read(messagesProvider(conversation).notifier)
         .applyReceiptPayload(receipt);
-    if (applied) {
-      _ref.invalidate(conversationsProvider);
-    }
+    // The backend count is authoritative; refreshing even when this page did
+    // not hold the affected message keeps other devices' reads in sync.
+    _ref.invalidate(conversationsProvider);
   }
 
   void setTyping(Conversation conversation, bool value) {
