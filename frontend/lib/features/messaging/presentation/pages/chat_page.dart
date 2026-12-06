@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../data/datasources/messaging_socket_data_source.dart';
 import '../../domain/entities/conversation.dart';
 import '../../domain/entities/message.dart';
 import '../providers/messaging_provider.dart';
@@ -26,6 +26,11 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   bool _loadingOlder = false;
   bool _markReadInFlight = false;
   final Set<String> _attemptedReadIds = {};
+  Timer? _typingTimer;
+  final Set<String> _typingSenders = {};
+  final Map<String, Timer> _typingExpiryTimers = {};
+  bool _isTyping = false;
+  VoidCallback? _stopTypingCallback;
 
   @override
   void initState() {
@@ -39,6 +44,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   @override
   void dispose() {
+    _typingTimer?.cancel();
+    for (final timer in _typingExpiryTimers.values) {
+      timer.cancel();
+    }
+    _typingExpiryTimers.clear();
+    if (_isTyping) {
+      _isTyping = false;
+      _stopTypingCallback?.call();
+    }
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -47,6 +61,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending) return;
+    _stopTyping();
     setState(() => _isSending = true);
     try {
       await ref.read(messageActionsProvider).send(widget.conversation, text);
@@ -95,6 +110,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           .applyReceiptPayload(receipt);
       if (applied) ref.invalidate(conversationsProvider);
     });
+    ref.listen(typingEventsProvider(widget.conversation), (_, next) {
+      final event = next.valueOrNull;
+      if (event != null) _applyTypingEvent(event);
+    });
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -118,6 +137,11 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       ),
       body: Column(
         children: [
+          if (_typingSenders.isNotEmpty)
+            const Padding(
+                padding: EdgeInsets.all(6),
+                child: Align(
+                    alignment: Alignment.centerLeft, child: Text('Typing…'))),
           Expanded(
             child: messages.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -166,6 +190,22 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                       maxLines: 4,
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _sendMessage(),
+                      onChanged: (value) {
+                        _typingTimer?.cancel();
+                        if (value.trim().isEmpty) {
+                          _stopTyping();
+                          return;
+                        }
+                        final actions = ref.read(messageActionsProvider);
+                        final socket = ref.read(
+                            messagingSocketDataSourceProvider(
+                                widget.conversation));
+                        _isTyping = true;
+                        _stopTypingCallback ??= () => socket.setTyping(false);
+                        actions.setTyping(widget.conversation, true);
+                        _typingTimer =
+                            Timer(const Duration(seconds: 2), _stopTyping);
+                      },
                       decoration: const InputDecoration(
                         hintText: 'Write a message...',
                       ),
@@ -216,6 +256,37 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         if (latest != null) _markUnreadIfNeeded(latest);
       }),
     );
+  }
+
+  void _stopTyping() {
+    _typingTimer?.cancel();
+    if (_isTyping) {
+      _isTyping = false;
+      _stopTypingCallback?.call();
+    }
+  }
+
+  void _applyTypingEvent(TypingEvent event) {
+    final wasTyping = _typingSenders.isNotEmpty;
+    _typingExpiryTimers.remove(event.senderId)?.cancel();
+    if (event.started) {
+      _typingSenders.add(event.senderId);
+      _typingExpiryTimers[event.senderId] = Timer(
+        const Duration(seconds: 4),
+        () => _removeTypingSender(event.senderId),
+      );
+    } else {
+      _typingSenders.remove(event.senderId);
+    }
+    final isTyping = _typingSenders.isNotEmpty;
+    if (mounted && wasTyping != isTyping) setState(() {});
+  }
+
+  void _removeTypingSender(String senderId) {
+    _typingExpiryTimers.remove(senderId);
+    if (_typingSenders.remove(senderId) && _typingSenders.isEmpty && mounted) {
+      setState(() {});
+    }
   }
 
   Widget _olderHistoryControl() {

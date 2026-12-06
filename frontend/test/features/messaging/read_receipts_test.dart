@@ -8,6 +8,7 @@ import 'package:smartcar/features/messaging/domain/entities/message.dart';
 import 'package:smartcar/features/messaging/domain/entities/message_page.dart';
 import 'package:smartcar/features/messaging/domain/repositories/messaging_repository.dart';
 import 'package:smartcar/features/messaging/domain/usecases/get_messages.dart';
+import 'package:smartcar/features/messaging/data/datasources/messaging_socket_data_source.dart';
 import 'package:smartcar/features/messaging/presentation/pages/chat_page.dart';
 import 'package:smartcar/features/messaging/presentation/pages/message_bubble.dart';
 import 'package:smartcar/features/messaging/presentation/providers/messaging_provider.dart';
@@ -146,6 +147,7 @@ void main() {
     final repository = _ReadReceiptRepository(initialMessages);
     final messageEvents = StreamController<Message>();
     final receiptEvents = StreamController<Map<String, dynamic>>();
+    final typingEvents = StreamController<TypingEvent>();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -156,6 +158,8 @@ void main() {
               .overrideWith((ref) => messageEvents.stream),
           messageReceiptEventsProvider(conversation)
               .overrideWith((ref) => receiptEvents.stream),
+          typingEventsProvider(conversation)
+              .overrideWith((ref) => typingEvents.stream),
         ],
         child: MaterialApp(home: ChatPage(conversation: conversation)),
       ),
@@ -180,7 +184,44 @@ void main() {
     expect(find.byIcon(Icons.done_rounded), findsNothing);
     expect(find.byIcon(Icons.done_all_rounded), findsOneWidget);
 
+    typingEvents.add(const TypingEvent(
+      conversationId: 'c1',
+      senderId: 'driver-1',
+      started: true,
+    ));
+    typingEvents.add(const TypingEvent(
+      conversationId: 'c1',
+      senderId: 'driver-2',
+      started: true,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Typing…'), findsOneWidget);
+    typingEvents.add(const TypingEvent(
+      conversationId: 'c1',
+      senderId: 'driver-1',
+      started: false,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Typing…'), findsOneWidget);
+    typingEvents.add(const TypingEvent(
+      conversationId: 'c1',
+      senderId: 'driver-2',
+      started: false,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Typing…'), findsNothing);
+
+    typingEvents.add(const TypingEvent(
+      conversationId: 'c1',
+      senderId: 'driver-3',
+      started: true,
+    ));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Typing…'), findsNothing);
+
     await messageEvents.close();
     await receiptEvents.close();
+    await typingEvents.close();
   });
 }

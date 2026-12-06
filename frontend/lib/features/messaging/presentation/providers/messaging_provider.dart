@@ -51,6 +51,7 @@ final messagingSocketDataSourceProvider = Provider.autoDispose
   final source = MessagingSocketDataSource(
     dio: ref.watch(driverApiDioProvider),
     getIdToken: () async => FirebaseAuth.instance.currentUser?.getIdToken(),
+    currentUserId: FirebaseAuth.instance.currentUser?.uid,
     conversation: conversation,
   );
   ref.onDispose(source.dispose);
@@ -67,6 +68,9 @@ final messageEventsProvider = StreamProvider.autoDispose
 final messageReceiptEventsProvider = StreamProvider.autoDispose
     .family<Map<String, dynamic>, Conversation>((ref, conversation) =>
         ref.watch(messagingSocketDataSourceProvider(conversation)).receipts);
+final typingEventsProvider = StreamProvider.autoDispose
+    .family<TypingEvent, Conversation>((ref, conversation) =>
+        ref.watch(messagingSocketDataSourceProvider(conversation)).typing);
 
 final messageActionsProvider = Provider<MessageActions>(
   (ref) => MessageActions(ref),
@@ -96,6 +100,10 @@ class MessageActions {
     if (applied) {
       _ref.invalidate(conversationsProvider);
     }
+  }
+
+  void setTyping(Conversation conversation, bool value) {
+    _ref.read(messagingSocketDataSourceProvider(conversation)).setTyping(value);
   }
 }
 
