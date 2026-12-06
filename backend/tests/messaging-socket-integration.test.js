@@ -3,6 +3,7 @@ jest.mock('../src/config/firebase', () => ({
   auth: () => ({
     verifyIdToken: async (token) => {
       if (token === 'good-token') return { uid: 'firebase-user' };
+      if (token === 'driver-token') return { uid: 'firebase-driver' };
       if (token === 'outsider-token') return { uid: 'outsider' };
       throw new Error('invalid token');
     },
@@ -10,7 +11,7 @@ jest.mock('../src/config/firebase', () => ({
 }));
 jest.mock('../src/repositories/messaging/messaging.repository', () => ({
   canAccessConversation: jest.fn(async (uid, id) =>
-    uid === 'firebase-user' && id === 'confirmed-chat'),
+    ['firebase-user', 'firebase-driver'].includes(uid) && id === 'confirmed-chat'),
   list: jest.fn(async () => []),
   getMessages: jest.fn(async () => []),
   sendMessage: jest.fn(),
@@ -58,10 +59,16 @@ async function join(socket, conversationId, ackId = '1') {
   return JSON.parse((await ack).slice(ackId.length + 2))[0];
 }
 
+async function emitWithAck(socket, event, payload, ackId) {
+  const ack = waitForMessage(socket, (packet) => packet.startsWith(`43${ackId}`));
+  socket.send(`42${ackId}${JSON.stringify([event, payload])}`);
+  return JSON.parse((await ack).slice(ackId.length + 2))[0];
+}
+
 beforeAll(async () => {
   server = http.createServer(app);
   io = attachMessagingSocket(server);
-  controller.setMessagingIo(io);
+  controller.setMessagingSocket(io);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -95,6 +102,24 @@ test('permits authorized confirmed-booking room joins and denies other users or 
     ok: false,
     error: 'Conversation not found',
   });
+});
+
+test('requires joined membership and broadcasts server-authenticated typing identity', async () => {
+  const sender = await connectSocket('good-token');
+  expect(await emitWithAck(sender, 'typing:start', {
+    conversationId: 'confirmed-chat', senderId: 'spoofed-user',
+  }, '4')).toEqual({ ok: false, error: 'Conversation not found' });
+
+  const recipient = await connectSocket('driver-token');
+  expect(await join(sender, 'confirmed-chat')).toEqual({ ok: true });
+  expect(await join(recipient, 'confirmed-chat', '2')).toEqual({ ok: true });
+  const event = waitForMessage(recipient, (packet) => packet.includes('typing:start'));
+  expect(await emitWithAck(sender, 'typing:start', {
+    conversationId: 'confirmed-chat', senderId: 'spoofed-user',
+  }, '3')).toEqual({ ok: true });
+  const packet = await event;
+  expect(packet).toContain('"senderId":"firebase-user"');
+  expect(packet).not.toContain('spoofed-user');
 });
 
 test('preserves HTTP routes and emits only after REST message persistence resolves', async () => {

@@ -10,7 +10,7 @@ initDatabase()
   .then(() => {
     const server = http.createServer(app);
     const messagingIo = attachMessagingSocket(server);
-    messagingController.setMessagingIo(messagingIo);
+    messagingController.setMessagingSocket(messagingIo);
     installDev4Integrations(messagingIo);
     server.listen(environment.port, () => {
       console.log(`SmartCar API listening on port ${environment.port}`);

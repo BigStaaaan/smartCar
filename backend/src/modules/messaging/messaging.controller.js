@@ -1,10 +1,10 @@
 const repository = require('../../repositories/messaging/messaging.repository');
-const { emitNewMessage, emitReadReceipt } = require('./messaging.socket');
+const { clearTypingForUser, emitNewMessage, emitReadReceipt } = require('./messaging.socket');
 const { emitMessagePersisted } = require('./message-persisted-hooks');
 
 let messagingIo;
 
-function setMessagingIo(io) {
+function setMessagingSocket(io) {
   messagingIo = io;
 }
 
@@ -27,6 +27,7 @@ async function send(req, res) {
   const result = await repository.sendMessage(req.user.uid, req.params.id, req.body.text);
   if (!result) return res.status(404).json({ error: 'Conversation not found' });
   const message = result;
+  clearTypingForUser(messagingIo, req.params.id, req.user.uid);
   emitNewMessage(messagingIo, message);
   await emitMessagePersisted(message);
   return res.status(201).json(message);
@@ -41,4 +42,4 @@ async function markRead(req, res) {
   return res.json(receipt);
 }
 
-module.exports = { list, messages, send, markRead, setMessagingIo };
+module.exports = { list, messages, send, markRead, setMessagingSocket };
