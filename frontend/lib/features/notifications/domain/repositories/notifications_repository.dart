@@ -6,3 +6,11 @@ abstract interface class NotificationsRepository {
   Future<void> registerToken(String token, String platform);
   Future<void> unregisterToken(String token);
 }
+
+abstract interface class PaginatedNotificationsRepository
+    implements NotificationsRepository {
+  Future<NotificationPage> getNotificationPage({
+    String? cursor,
+    int limit = 20,
+  });
+}

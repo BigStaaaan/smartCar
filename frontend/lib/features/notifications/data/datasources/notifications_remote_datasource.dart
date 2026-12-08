@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../domain/entities/notification.dart';
 import '../models/notification_model.dart';
 
 class NotificationsRemoteDataSource {
@@ -15,14 +16,44 @@ class NotificationsRemoteDataSource {
     return Options(headers: {'Authorization': 'Bearer $token'});
   }
 
-  Future<List<NotificationModel>> getNotifications() async {
-    final response = await _dio.get<Map<String, dynamic>>('/notifications/',
-        options: await _auth());
-    return ((response.data?['notifications'] as List?) ?? const [])
+  Future<NotificationPage> getNotificationPage({
+    String? cursor,
+    int limit = 20,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/notifications/',
+      queryParameters: {
+        'limit': limit,
+        if (cursor != null) 'cursor': cursor,
+      },
+      options: await _auth(),
+    );
+    final body = response.data ?? const <String, dynamic>{};
+    final notifications = ((body['notifications'] as List?) ?? const [])
         .map((value) =>
             NotificationModel.fromJson(Map<String, dynamic>.from(value as Map)))
         .toList();
+    final rawUnreadCount = body['unreadCount'];
+    final parsedUnreadCount = rawUnreadCount is int
+        ? rawUnreadCount
+        : int.tryParse(rawUnreadCount?.toString() ?? '');
+    final unreadCount = parsedUnreadCount == null
+        ? notifications.where((notification) => !notification.isRead).length
+        : parsedUnreadCount.clamp(0, 0x7fffffff).toInt();
+    final rawNextCursor = body['nextCursor'];
+    final nextCursor = rawNextCursor is String && rawNextCursor.isNotEmpty
+        ? rawNextCursor
+        : null;
+    return NotificationPage(
+      notifications: notifications,
+      unreadCount: unreadCount,
+      hasMore: body['hasMore'] == true && nextCursor != null,
+      nextCursor: nextCursor,
+    );
   }
+
+  Future<List<NotificationModel>> getNotifications() async =>
+      (await getNotificationPage()).notifications.cast<NotificationModel>();
 
   Future<void> markRead(String id) async {
     await _dio.patch('/notifications/${Uri.encodeComponent(id)}/read',
