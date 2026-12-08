@@ -8,14 +8,15 @@ Dev4 merge/base: `58731895514cbc5b3ec5ad99cbddb04afaa7026a` (`2026-12-03`, merge
 
 The ledger separates feature work from synchronization and documentation commits:
 
-- **Post-merge functional Dev4 commits:** 29, from the base above through `2fc48938f9737aeac6e39935528bee3809c5654f`.
-- **Lifetime functional Dev4 commits:** 35 (6 functional commits before the base plus 29 after it).
+- **Post-merge functional Dev4 commits:** 31, from the base above through `b0cf9bdcebb49de8496974be780e567e500e1836`.
+- **Lifetime functional Dev4 commits:** 37 (6 functional commits before the base plus 31 after it).
+- **Post-merge testing/quality contributions:** 1, recorded separately from functional totals.
 - **Branch-exclusive commits before the base:** 7. One is the upstream synchronization merge `7ec0edb4251b92efbc1b43146fad6cd3c4da4e7c`; it is listed separately and excluded from functional totals.
 - The earlier reported lifetime figure of 25 counted that synchronization merge. Its reconciled functional figure was 24 before the five unread-count commits.
 - This ledger is documentation and is not included in either functional count. Future ledger-only maintenance commits must also be excluded.
-- Progress toward the 130–170 functional-commit target: **35 / 130 minimum**.
+- Progress toward the 130–170 functional-commit target: **37 / 130 minimum**.
 
-Counting method: the post-merge range is `5873189..2fc4893`. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability, not commit messages alone. Each functional row records the contribution indicated by its committed changes.
+Counting method: the post-merge functional range is `5873189..b0cf9bd`, excluding documentation and testing/quality-only commits. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability and reviewed contributions, not commit messages alone.
 
 ## Functional Dev4 commits
 
@@ -56,6 +57,14 @@ Counting method: the post-merge range is `5873189..2fc4893`. The six pre-base fu
 | 2026-12-08 | `66478bd59b64d5799c1ac1a7d93cd6ce4c156ad9` | `feat(notifications): expose paginated inbox repository` | Added the paginated repository adapter and compatibility tests for server page metadata. |
 | 2026-12-08 | `3e4d755f8e86780455ed09925f520cceb9bbcd23` | `feat(notifications): manage paginated inbox state` | Added deduplicated page state, load/retry handling, read reconciliation, and provider tests. |
 | 2026-12-08 | `2fc48938f9737aeac6e39935528bee3809c5654f` | `feat(notifications): paginate inbox and show unread summary` | Added inbox pagination controls, unread summary display, refresh behavior, and widget coverage. |
+| 2026-12-08 | `cc609690509bb6957cf8f008ad57571658c7aced` | `feat(db): add versioned Dev4 migration runner` | Added deterministic migration discovery, applied-migration history, MySQL advisory locking, and runner tests. |
+| 2026-12-08 | `b0cf9bdcebb49de8496974be780e567e500e1836` | `feat(db): apply Dev4 migrations during initialization` | Added an explicit migrate command and invoked pending Dev4 migrations after legacy base-schema initialization. |
+
+## Testing and quality contributions (excluded from functional totals)
+
+| Date | Commit | Subject | Contribution |
+|---|---|---|---|
+| 2026-12-08 | `8579039044a302d1cedceb8f528c8c23e682e916` | `test(messaging): mock typing cleanup in notification integration` | Corrected the Socket.IO mock and asserted persisted-message typing cleanup in integration coverage. |
 
 ## Excluded administrative commit
 
