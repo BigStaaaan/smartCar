@@ -8,15 +8,15 @@ Dev4 merge/base: `58731895514cbc5b3ec5ad99cbddb04afaa7026a` (`2026-12-03`, merge
 
 The ledger separates feature work from synchronization and documentation commits:
 
-- **Post-merge functional Dev4 commits:** 36, from the base above through `abb8bc973dc6a149dbf70a3acc30310f279ce8b2`.
-- **Lifetime functional Dev4 commits:** 42 (6 functional commits before the base plus 36 after it).
+- **Post-merge functional Dev4 commits:** 40, from the base above through `48486886399c449abee52f58a1237938e2984e72`.
+- **Lifetime functional Dev4 commits:** 46 (6 functional commits before the base plus 40 after it).
 - **Post-merge testing/quality contributions:** 1, recorded separately from functional totals.
 - **Branch-exclusive commits before the base:** 7. One is the upstream synchronization merge `7ec0edb4251b92efbc1b43146fad6cd3c4da4e7c`; it is listed separately and excluded from functional totals.
 - The earlier reported lifetime figure of 25 counted that synchronization merge. Its reconciled functional figure was 24 before the five unread-count commits.
 - This ledger is documentation and is not included in either functional count. Future ledger-only maintenance commits must also be excluded.
-- Progress toward the 130–170 functional-commit target: **42 / 130 minimum**.
+- Progress toward the 130–170 functional-commit target: **46 / 130 minimum**.
 
-Counting method: the post-merge functional range is `5873189..abb8bc9`, excluding documentation and testing/quality-only commits. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability and reviewed contributions, not commit messages alone.
+Counting method: the post-merge functional range is `5873189..4848688`, excluding documentation and testing/quality-only commits. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability and reviewed contributions, not commit messages alone.
 
 ## Functional Dev4 commits
 
@@ -64,6 +64,10 @@ Counting method: the post-merge functional range is `5873189..abb8bc9`, excludin
 | 2026-12-08 | `36ae1076b81e2e19d2a7378e1b6922b753e1928a` | `fix(maps): stop publisher when active trip changes` | Stopped the prior GPS publisher before switching an active host to a different trip. |
 | 2026-12-08 | `b6451f75d6cfce40fc9335b35c93360d499f6d7a` | `fix(notifications): serialize FCM token lifecycle` | Serialized token refreshes, cleaned up failed starts, and enabled retry after initialization failure. |
 | 2026-12-08 | `abb8bc973dc6a149dbf70a3acc30310f279ce8b2` | `feat(integrations): mount notification and live GPS hosts` | Registered the background FCM handler, mounted the notification host, and connected live GPS publishing to active driver trips. |
+| 2026-12-08 | `0e2be7530f77c335964a996b8c3a9075bea36367` | `feat(notifications): deliver persisted events over user sockets` | Added authenticated server-selected notification rooms, persistence-first socket delivery, persistent IDs in FCM data, and real multi-session recipient-isolation coverage. |
+| 2026-12-08 | `4e297ebdd83b96af448cb718b023d9ab6815b045` | `feat(maps): expose passenger active bookings for tracking` | Added the authenticated confirmed-active-booking endpoint with ownership/status filtering, API tests, and the response contract. |
+| 2026-12-08 | `12a31f7b8e938cb908200ddbed1aba6af1bc4a39` | `feat(notifications): reconcile live socket inbox events` | Added the authenticated Flutter Socket.IO listener, persistent-ID reconciliation with REST/FCM, immediate inbox/unread updates, and lifecycle cleanup tests. |
+| 2026-12-08 | `48486886399c449abee52f58a1237938e2984e72` | `feat(maps): add passenger live trip tracking flow` | Added API-backed active booking discovery, passenger live map subscription, reconnect location replay, dashboard entry, and coverage. |
 
 ## Testing and quality contributions (excluded from functional totals)
 
