@@ -100,22 +100,36 @@ class FcmLifecycleService {
   String? _fcmToken;
   String? _cachedBearer;
   Future<Map<String, dynamic>?>? _startFuture;
+  Future<void> _tokenQueue = Future<void>.value();
+  bool _stopping = false;
 
   Stream<Map<String, dynamic>> get foregroundMessages => foreground.stream;
   Stream<Map<String, dynamic>> get openedMessages => opened.stream;
 
   Future<Map<String, dynamic>?> start() {
-    return _startFuture ??= _start();
+    final current = _startFuture;
+    if (current != null) return current;
+    final attempt = _start();
+    _startFuture = attempt.then(
+      (value) => value,
+      onError: (Object error, StackTrace stackTrace) async {
+        await stop();
+        Error.throwWithStackTrace(error, stackTrace);
+      },
+    );
+    return _startFuture!;
   }
 
   Future<Map<String, dynamic>?> _start() async {
+    _stopping = false;
     await _fcm.requestPermission();
     await _fcm.setForegroundPresentation();
     _cachedBearer = await _getBearerToken();
     final token = await _fcm.getToken();
-    if (token != null) await _register(token);
-    _refresh =
-        _fcm.tokenRefreshes.listen((value) => unawaited(_register(value)));
+    if (token != null) await _enqueueRegistration(token);
+    _refresh = _fcm.tokenRefreshes.listen((value) {
+      unawaited(_enqueueRegistration(value).catchError((_) {}));
+    });
     _foregroundSubscription = _fcm.foregroundMessages
         .listen((payload) => foreground.add(safePayload(payload)));
     _openedSubscription = _fcm.openedMessages
@@ -126,7 +140,12 @@ class FcmLifecycleService {
   }
 
   Future<void> _register(String token) async {
-    if (token.isEmpty || token.length > 512 || token == _fcmToken) return;
+    if (_stopping ||
+        token.isEmpty ||
+        token.length > 512 ||
+        token == _fcmToken) {
+      return;
+    }
     await _repository.registerToken(token, _platform);
     final previous = _fcmToken;
     _fcmToken = token;
@@ -135,10 +154,18 @@ class FcmLifecycleService {
     }
   }
 
+  Future<void> _enqueueRegistration(String token) {
+    final operation = _tokenQueue.then((_) => _register(token));
+    _tokenQueue = operation.catchError((_) {});
+    return operation;
+  }
+
   Future<void> stop() async {
+    _stopping = true;
     await _refresh?.cancel();
     await _foregroundSubscription?.cancel();
     await _openedSubscription?.cancel();
+    await _tokenQueue;
     final token = _fcmToken;
     if (token != null && _cachedBearer != null) {
       await _repository.unregisterToken(token);

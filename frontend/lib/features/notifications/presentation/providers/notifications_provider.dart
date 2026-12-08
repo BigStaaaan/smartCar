@@ -86,10 +86,10 @@ class NotificationRuntime {
 
   Future<void> start() async {
     if (_started) return;
-    _started = true;
     final bearer = await FirebaseAuth.instance.currentUser?.getIdToken();
     _ref.read(_lastFirebaseBearerProvider.notifier).state = bearer;
     await _ref.read(fcmLifecycleProvider).start();
+    _started = true;
   }
 
   Future<void> markRead(String id) async {

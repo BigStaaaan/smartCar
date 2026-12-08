@@ -11,6 +11,7 @@ class FakeFcm implements FcmAdapter {
   final opened = StreamController<Map<String, dynamic>>.broadcast();
   var permissionRequested = false;
   var permissionRequestCount = 0;
+  var permissionFailures = 0;
   var presentationEnabled = false;
   String? token = 'token-1';
   Map<String, dynamic>? initialMessage = {'notificationId': 'n1'};
@@ -19,6 +20,10 @@ class FakeFcm implements FcmAdapter {
   Future<void> requestPermission() async {
     permissionRequested = true;
     permissionRequestCount++;
+    if (permissionFailures > 0) {
+      permissionFailures--;
+      throw StateError('permission service temporarily unavailable');
+    }
   }
 
   @override
@@ -38,6 +43,7 @@ class FakeFcm implements FcmAdapter {
 class FakeRepository implements NotificationsRepository {
   final registered = <String>[];
   final unregistered = <String>[];
+  Completer<void>? token2Registration;
   @override
   Future<List<AppNotification>> getNotifications() async => [];
   @override
@@ -45,6 +51,9 @@ class FakeRepository implements NotificationsRepository {
   @override
   Future<void> registerToken(String token, String platform) async {
     registered.add('$token:$platform');
+    if (token == 'token-2' && token2Registration != null) {
+      await token2Registration!.future;
+    }
   }
 
   @override
@@ -110,5 +119,52 @@ void main() {
           Object(): 'no',
         }),
         {'ok': 'yes'});
+  });
+
+  test('serializes token refreshes and unregisters the latest token on logout',
+      () async {
+    final fcm = FakeFcm()..initialMessage = null;
+    final repository = FakeRepository()..token2Registration = Completer<void>();
+    final service = FcmLifecycleService(
+      fcm: fcm,
+      repository: repository,
+      getBearerToken: () async => 'firebase-id-token',
+      platform: 'ios',
+    );
+    await service.start();
+    fcm.refreshes.add('token-2');
+    fcm.refreshes.add('token-3');
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.registered, ['token-1:ios', 'token-2:ios']);
+
+    final stopping = service.stop();
+    repository.token2Registration!.complete();
+    await stopping;
+    expect(repository.registered, ['token-1:ios', 'token-2:ios']);
+    expect(repository.unregistered, ['token-1', 'token-2']);
+
+    await service.dispose();
+    await fcm.refreshes.close();
+    await fcm.foreground.close();
+    await fcm.opened.close();
+  });
+
+  test('allows start to retry after permission setup fails', () async {
+    final fcm = FakeFcm()..permissionFailures = 1;
+    final repository = FakeRepository();
+    final service = FcmLifecycleService(
+      fcm: fcm,
+      repository: repository,
+      getBearerToken: () async => 'firebase-id-token',
+      platform: 'android',
+    );
+    await expectLater(service.start(), throwsStateError);
+    await service.start();
+    expect(fcm.permissionRequestCount, 2);
+    expect(repository.registered, ['token-1:android']);
+    await service.dispose();
+    await fcm.refreshes.close();
+    await fcm.foreground.close();
+    await fcm.opened.close();
   });
 }
