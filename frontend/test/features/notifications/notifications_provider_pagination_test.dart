@@ -210,4 +210,40 @@ void main() {
     expect(controller.state.valueOrNull!.unreadCount, 5);
     expect(controller.state.valueOrNull!.nextCursor, 'cursor-new');
   });
+
+  test('immediately inserts socket/FCM notifications and reconciles by ID',
+      () async {
+    final repository = _Repository({
+      null: NotificationPage(
+        notifications: [_notification('rest-1', 8)],
+        unreadCount: 2,
+        hasMore: true,
+        nextCursor: 'cursor-1',
+      ),
+    });
+    final controller = _controller(repository);
+    addTearDown(controller.dispose);
+    await controller.refresh();
+
+    final event = _notification('socket-1', 9);
+    controller.receive(event);
+    controller.receive(event); // Same persistent ID arriving through FCM.
+    expect(controller.state.valueOrNull!.notifications.map((item) => item.id),
+        ['socket-1', 'rest-1']);
+    expect(controller.state.valueOrNull!.unreadCount, 3);
+    expect(controller.state.valueOrNull!.hasMore, isTrue);
+    expect(controller.state.valueOrNull!.nextCursor, 'cursor-1');
+
+    repository.pages[null] = NotificationPage(
+      notifications: [event, _notification('rest-1', 8)],
+      unreadCount: 3,
+      hasMore: false,
+    );
+    await controller.refresh();
+    expect(
+        controller.state.valueOrNull!.notifications
+            .where((item) => item.id == 'socket-1'),
+        hasLength(1));
+    expect(controller.state.valueOrNull!.unreadCount, 3);
+  });
 }

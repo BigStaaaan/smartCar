@@ -9,6 +9,8 @@ import '../../../authentication/presentation/providers/auth_provider.dart';
 import '../../data/datasources/notifications_remote_datasource.dart';
 import '../../data/repositories/notifications_repository_impl.dart';
 import '../../data/services/fcm_lifecycle_service.dart';
+import '../../data/services/notification_socket_service.dart';
+import '../../data/models/notification_model.dart';
 import '../../domain/entities/notification.dart';
 import '../../domain/usecases/get_notifications.dart';
 import '../../domain/usecases/mark_notification_read.dart';
@@ -42,6 +44,9 @@ final notificationsProvider = StateNotifierProvider.autoDispose<
 
 final notificationRuntimeProvider = Provider<NotificationRuntime>((ref) {
   final runtime = NotificationRuntime(ref);
+  ref.listen(foregroundNotificationProvider, (previous, next) {
+    next.whenData(runtime.handleFcm);
+  });
   ref.listen(authProvider.select((state) => state.user?.id), (previous, next) {
     if (next != null) runtime.start();
     if (previous != null && next == null) unawaited(runtime.stop());
@@ -83,13 +88,38 @@ class NotificationRuntime {
   NotificationRuntime(this._ref);
   final Ref _ref;
   bool _started = false;
+  NotificationSocketService? _socket;
 
   Future<void> start() async {
     if (_started) return;
     final bearer = await FirebaseAuth.instance.currentUser?.getIdToken();
     _ref.read(_lastFirebaseBearerProvider.notifier).state = bearer;
     await _ref.read(fcmLifecycleProvider).start();
+    final dio = _ref.read(driverApiDioProvider);
+    final baseUri = Uri.parse(dio.options.baseUrl);
+    final serverUrl =
+        baseUri.replace(path: '', query: '', fragment: '').toString();
+    _socket = NotificationSocketService(
+      socket: SocketIoNotificationAdapter(),
+      getToken: () async => FirebaseAuth.instance.currentUser?.getIdToken(),
+      serverUrl: serverUrl,
+      onNotification: _ingest,
+    );
+    await _socket!.start();
     _started = true;
+  }
+
+  void handleFcm(Map<String, dynamic> payload) {
+    if (payload['notificationId'] == null && payload['id'] == null) return;
+    try {
+      _ingest(NotificationModel.fromJson(payload));
+    } catch (_) {
+      // Invalid data-only pushes are ignored and recovered through REST.
+    }
+  }
+
+  void _ingest(NotificationModel notification) {
+    _ref.read(notificationsProvider.notifier).receive(notification);
   }
 
   Future<void> markRead(String id) async {
@@ -97,12 +127,15 @@ class NotificationRuntime {
   }
 
   Future<void> stop() async {
+    _socket?.dispose();
+    _socket = null;
     await _ref.read(fcmLifecycleProvider).stop();
     _ref.read(_lastFirebaseBearerProvider.notifier).state = null;
     _started = false;
   }
 
   void dispose() {
+    _socket?.dispose();
     unawaited(_ref.read(fcmLifecycleProvider).dispose());
   }
 }
@@ -268,6 +301,28 @@ class NotificationsInboxController
     } finally {
       _markingRead.remove(id);
     }
+  }
+
+  void receive(AppNotification notification) {
+    if (_disposed) return;
+    final current = state.valueOrNull;
+    final existing = _findNotification(current?.notifications, notification.id);
+    if (existing != null) {
+      final merged =
+          _mergeNotifications([notification], current!.notifications);
+      state = AsyncData(current.copyWith(notifications: merged));
+      return;
+    }
+    final updated = NotificationInboxState(
+      notifications: _mergeNotifications(
+          [notification], current?.notifications ?? const []),
+      unreadCount: (current?.unreadCount ?? 0) + (notification.isRead ? 0 : 1),
+      hasMore: current?.hasMore ?? false,
+      nextCursor: current?.nextCursor,
+    );
+    _requestGeneration++;
+    _loadMoreInFlight = false;
+    state = AsyncData(updated);
   }
 
   NotificationInboxState _fromPage(

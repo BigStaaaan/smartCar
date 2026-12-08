@@ -12,13 +12,20 @@ class NotificationModel extends AppNotification {
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) =>
       NotificationModel(
-        id: json['id'].toString(),
+        id: (json['id'] ?? json['notificationId']).toString(),
         title: json['title']?.toString() ?? '',
         body: json['body']?.toString() ?? '',
         data: json['data'] is Map
             ? Map<String, dynamic>.from(json['data'] as Map)
-            : const {},
-        createdAt: DateTime.parse(json['createdAt'].toString()),
+            : Map<String, dynamic>.from(json)
+          ..remove('id')
+          ..remove('notificationId')
+          ..remove('title')
+          ..remove('body')
+          ..remove('createdAt')
+          ..remove('readAt'),
+        createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+            DateTime.now(),
         readAt: json['readAt'] == null
             ? null
             : DateTime.parse(json['readAt'].toString()),
