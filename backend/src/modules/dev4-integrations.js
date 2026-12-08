@@ -1,5 +1,6 @@
 const { attachLiveTripLocationSockets } = require('./live-trip-location/live-trip-location.socket');
 const { installMessagingPushIntegration } = require('./notifications/messaging-push.integration');
+const { attachNotificationSockets, setNotificationSocketServer } = require('./notifications/notification.socket');
 
 const installed = new WeakSet();
 
@@ -9,6 +10,8 @@ function installDev4Integrations(io) {
   }
   if (installed.has(io)) return false;
   attachLiveTripLocationSockets(io);
+  attachNotificationSockets(io);
+  setNotificationSocketServer(io);
   installMessagingPushIntegration();
   installed.add(io);
   return true;

@@ -9,10 +9,14 @@ jest.mock('../src/models/device-token', () => ({
 jest.mock('../src/repositories/driver-owner', () => ({
   findOwnerId: jest.fn(async (uid) => uid === 'firebase-1' ? 'user-1' : null),
 }));
+jest.mock('../src/modules/notifications/notification.socket', () => ({
+  emitNotification: jest.fn(),
+}));
 
 const firebase = require('../src/config/firebase');
 const Notification = require('../src/models/notification');
 const DeviceToken = require('../src/models/device-token');
+const { emitNotification } = require('../src/modules/notifications/notification.socket');
 const { createForUser, createForFirebaseUser } =
   require('../src/services/notifications/push-notification.service');
 
@@ -46,10 +50,13 @@ test('persists notifications and sends push to every registered device', async (
   });
   expect(send).toHaveBeenCalledWith(expect.objectContaining({
     tokens: ['token-1', 'token-2'],
-    data: { bookingId: 'b1' },
+    data: expect.objectContaining({ bookingId: 'b1', notificationId: 'notification-1' }),
   }));
   expect(Notification.create.mock.invocationCallOrder[0])
     .toBeLessThan(send.mock.invocationCallOrder[0]);
+  expect(Notification.create.mock.invocationCallOrder[0])
+    .toBeLessThan(emitNotification.mock.invocationCallOrder[0]);
+  expect(emitNotification).toHaveBeenCalledWith('user-1', expect.objectContaining({ id: 'notification-1' }));
 });
 
 test('removes only invalid FCM tokens and keeps notifications when delivery throws', async () => {
@@ -76,6 +83,17 @@ test('does not create a notification for an unknown Firebase user', async () => 
   expect(Notification.create).not.toHaveBeenCalled();
 });
 
+test('does not emit when persistence fails and isolates socket broadcast failures', async () => {
+  Notification.create.mockRejectedValueOnce(new Error('database unavailable'));
+  await expect(createForUser('user-1', { title: 'x', body: 'y' })).rejects.toThrow('database unavailable');
+  expect(emitNotification).not.toHaveBeenCalled();
+
+  Notification.create.mockResolvedValueOnce({ id: 'persisted', title: 'x', body: 'y' });
+  emitNotification.mockImplementationOnce(() => { throw new Error('socket unavailable'); });
+  await expect(createForUser('user-1', { title: 'x', body: 'y' })).resolves.toMatchObject({ id: 'persisted' });
+  expect(DeviceToken.findAll).toHaveBeenCalled();
+});
+
 test('uses the per-message dedupe key and skips duplicate delivery', async () => {
   Notification.findOrCreate.mockResolvedValueOnce([{ id: 'existing' }, false]);
   const result = await createForUser('user-1', {
@@ -87,6 +105,7 @@ test('uses the per-message dedupe key and skips duplicate delivery', async () =>
   expect(Notification.findOrCreate).toHaveBeenCalledWith(expect.objectContaining({
     where: { userId: 'user-1', dedupeKey: 'message:m1' },
   }));
+  expect(emitNotification).not.toHaveBeenCalled();
   expect(DeviceToken.findAll).not.toHaveBeenCalled();
 });
 
