@@ -66,7 +66,7 @@ void main() {
     vehicles.firstAttempt.completeError(StateError('API indisponible'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Salam, Salma'), findsOneWidget);
+    expect(find.textContaining('Salam,'), findsNothing);
     expect(find.text('Départ actif'), findsOneWidget);
     expect(find.textContaining('Prochain départ dans'), findsOneWidget);
     expect(find.text('Terminés'), findsOneWidget);

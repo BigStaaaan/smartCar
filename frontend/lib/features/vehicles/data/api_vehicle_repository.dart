@@ -41,7 +41,12 @@ class ApiVehicleRepository implements VehicleRepository {
   }
 
   @override
-  Future<Vehicle> save(VehicleInput details, {String? id}) async {
+  Future<Vehicle> save(VehicleInput details,
+      {String? id,
+      Map<VehicleDocumentKind, Uint8List> documents = const {}}) async {
+    if (id != null && documents.isNotEmpty) {
+      throw ArgumentError('Le dossier doit être joint à la création.');
+    }
     final fields = <String, Object?>{
       'make': details.make,
       'model': details.model,
@@ -56,13 +61,15 @@ class ApiVehicleRepository implements VehicleRepository {
     final photo = details.photo;
     final registration = details.registrationPhoto;
     final Object payload;
-    if (photo == null && registration == null) {
+    if (photo == null && registration == null && documents.isEmpty) {
       payload = fields;
     } else {
       payload = FormData.fromMap({
         ...fields,
         'year': details.year?.toString() ?? '',
         if (photo != null) 'photo': _imageFile(photo),
+        for (final entry in documents.entries)
+          entry.key.name: _imageFile(entry.value),
         if (registration != null) 'registrationPhoto': _imageFile(registration),
       });
     }
@@ -73,6 +80,16 @@ class ApiVehicleRepository implements VehicleRepository {
         : await _dio.patch<Map<String, dynamic>>(_vehiclePath(id),
             data: payload, options: options);
     return _decode(response.data!);
+  }
+
+  @override
+  Future<Uint8List> readDocument(String id, VehicleDocumentKind kind) async {
+    final options = await _authorization();
+    final response = await _dio.get<Uint8List>(
+      '${_vehiclePath(id)}/documents/${kind.name}',
+      options: options.copyWith(responseType: ResponseType.bytes),
+    );
+    return response.data!;
   }
 
   @override
@@ -89,6 +106,10 @@ class ApiVehicleRepository implements VehicleRepository {
           _ => null,
         },
         rejectionReason: value['rejectionReason'] as String?,
+        documentKinds: VehicleDocumentKind.values.where((kind) {
+          final kinds = value['documentKinds'];
+          return kinds is List && kinds.contains(kind.name);
+        }).toList(),
         details: (
           make: value['make'] as String,
           model: value['model'] as String,

@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { requiredVehicleDocuments, vehicleDocumentKinds } = require('../../models/vehicle-document-kinds');
 
 const maxImageBytes = 2 * 1024 * 1024;
 const platePattern = /^(\d{1,5})\s*(?:\|\s*)?([A-Za-z]|(?=\p{L})[\u0600-\u06ff])\s*(?:\|\s*)?(\d{1,2})$/u;
@@ -21,10 +22,16 @@ const fields = Joi.object({
   registrationPhoto: Joi.binary().strict().min(1).max(maxImageBytes),
 }).unknown(false);
 
-const create = fields.fork(
+const documentImages = Object.fromEntries(vehicleDocumentKinds.map((kind) => [
+  kind, Joi.binary().strict().min(1).max(maxImageBytes),
+]));
+
+const create = fields.keys(documentImages).fork(
   ['make', 'model', 'color', 'registrationNumber', 'passengerCapacity'],
   (field) => field.required(),
-);
+).and(...requiredVehicleDocuments)
+  .with('technicalInspection', 'registrationFront')
+  .without('registrationFront', 'registrationPhoto');
 
 const update = fields.keys({
   removePhoto: Joi.boolean().valid(true),

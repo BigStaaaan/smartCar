@@ -10,11 +10,11 @@ import '../widgets/driver_avatar.dart';
 class DriverReservationRequestsPage extends StatelessWidget {
   const DriverReservationRequestsPage({
     super.key,
-    required this.repository,
+    this.repository,
     this.isPreview = false,
   });
 
-  final DriverReservationRepository repository;
+  final DriverReservationRepository? repository;
   final bool isPreview;
 
   @override
@@ -27,7 +27,7 @@ class DriverReservationRequestsPage extends StatelessWidget {
 class _RequestsScreen extends StatefulWidget {
   const _RequestsScreen({required this.repository, required this.isPreview});
 
-  final DriverReservationRepository repository;
+  final DriverReservationRepository? repository;
   final bool isPreview;
 
   @override
@@ -50,16 +50,18 @@ class _RequestsScreenState extends State<_RequestsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.repository != null) _load();
   }
 
   Future<void> _load() async {
+    final repository = widget.repository;
+    if (repository == null) return;
     setState(() {
       _loading = true;
       _loadFailed = false;
     });
     try {
-      final pending = await widget.repository.listPending();
+      final pending = await repository.listPending();
       if (mounted) setState(() => _pending = pending);
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -85,7 +87,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
   }
 
   Future<void> _decide({required bool accept}) async {
-    if (_processing || _pending.isEmpty) return;
+    final repository = widget.repository;
+    if (repository == null || _processing || _pending.isEmpty) return;
     final request = _pending.first;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final exitDistance = MediaQuery.sizeOf(context).width + 120;
@@ -118,7 +121,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
         if (!mounted || confirmed != true) return;
       }
 
-      await widget.repository.decide(
+      await repository.decide(
         request.id,
         accept
             ? DriverReservationStatus.accepted
@@ -158,7 +161,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     return Scaffold(
       backgroundColor: driverSurface,
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -169,33 +173,41 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                 children: [
                   Row(
                     children: [
-                      if (Navigator.canPop(context))
-                        BackButton(color: driverText),
+                      SizedBox(
+                          width: 42,
+                          child: Navigator.canPop(context)
+                              ? const BackButton(color: driverText)
+                              : null),
                       Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text('Demandes',
-                                style:
-                                    Theme.of(context).textTheme.displayLarge),
-                          ),
-                        ),
-                      ),
-                      if (!_loading && !_loadFailed)
-                        _RequestBadge(_pending.isEmpty
-                            ? 'Tout est traité'
-                            : '${_pending.length} à traiter'),
+                          child: Center(
+                              child: DriverSectionHeader(
+                        widget.repository != null &&
+                                !_loading &&
+                                !_loadFailed &&
+                                _pending.isNotEmpty
+                            ? 'Demandes (${_pending.length})'
+                            : 'Demandes',
+                      ))),
+                      const SizedBox(width: 42),
                     ],
                   ),
                   if (widget.isPreview)
                     const Text('Aperçu local · données de démonstration'),
                   const SizedBox(height: 6),
                   if (_pending.isNotEmpty)
-                    Text('Glisse à droite pour accepter, à gauche pour refuser',
-                        style: Theme.of(context).textTheme.bodySmall),
+                    const DriverCard(
+                      color: driverHighlight,
+                      padding: 12,
+                      child: Text(
+                          'Glisse à droite pour accepter, à gauche pour refuser'),
+                    ),
                   const SizedBox(height: 18),
-                  if (_loading || _loadFailed || _pending.isEmpty)
+                  if (widget.repository == null)
+                    const DriverCard(
+                      child: Text(
+                          'Les demandes seront disponibles après le raccordement des réservations.'),
+                    )
+                  else if (_loading || _loadFailed || _pending.isEmpty)
                     SizedBox(
                       height: 330,
                       child: Center(child: _placeholder(context)),
@@ -209,18 +221,9 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                         child: const Text('Voir les détails'),
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _actionButton(accept: false),
-                        const SizedBox(width: 34),
-                        _actionButton(accept: true),
-                      ],
-                    ),
                   ],
                   if (_message case final message?) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
                     Semantics(
                       liveRegion: true,
                       child: Text(message, textAlign: TextAlign.center),
@@ -240,7 +243,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       backgroundColor: AppColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -274,6 +277,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const DriverIconTile(Icons.cloud_off_outlined, size: 48),
+          const SizedBox(height: 12),
           const Text('Demandes indisponibles'),
           TextButton(onPressed: _load, child: const Text('Réessayer')),
         ],
@@ -282,6 +287,8 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        const DriverIconTile(Icons.inbox_outlined, size: 48),
+        const SizedBox(height: 12),
         Text('Tout est traité',
             style: Theme.of(context).textTheme.headlineLarge),
         const SizedBox(height: 12),
@@ -309,7 +316,7 @@ class _RequestsScreenState extends State<_RequestsScreen> {
             if (index == 0)
               ConstrainedBox(
                 key: ValueKey(_pending.first.id),
-                constraints: const BoxConstraints(minHeight: 330),
+                constraints: const BoxConstraints(minHeight: 216),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onHorizontalDragStart: _processing
@@ -332,7 +339,14 @@ class _RequestsScreenState extends State<_RequestsScreen> {
                       duration: reduced ? Duration.zero : _exitDuration,
                       opacity: _leaving ? 0 : 1,
                       child: _RequestCard(
-                          request: _pending.first, offset: _offset),
+                        request: _pending.first,
+                        offset: _offset,
+                        actions: Row(children: [
+                          Expanded(child: _actionButton(accept: false)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _actionButton(accept: true)),
+                        ]),
+                      ),
                     ),
                   ),
                 ),
@@ -357,18 +371,26 @@ class _RequestsScreenState extends State<_RequestsScreen> {
     );
   }
 
-  Widget _actionButton({required bool accept}) => IconButton(
-        onPressed: _processing ? null : () => _decide(accept: accept),
-        tooltip: accept ? 'Accepter la demande' : 'Refuser la demande',
-        style: IconButton.styleFrom(
-          fixedSize: const Size.square(58),
-          backgroundColor:
-              accept ? AppColors.secondary : AppColors.surfaceContainerLowest,
-          foregroundColor: accept ? driverOnAccent : driverText,
-          side: BorderSide(color: accept ? AppColors.secondary : driverOutline),
-        ),
-        icon: Icon(accept ? Icons.check : Icons.close, size: 23),
-      );
+  Widget _actionButton({required bool accept}) {
+    final onPressed = _processing ? null : () => _decide(accept: accept);
+    return accept
+        ? Tooltip(
+            message: 'Accepter la demande',
+            child: FilledButton.icon(
+              onPressed: onPressed,
+              icon: const Icon(Icons.check, size: 18),
+              label: const Text('Accepter'),
+            ),
+          )
+        : Tooltip(
+            message: 'Refuser la demande',
+            child: OutlinedButton.icon(
+              onPressed: onPressed,
+              icon: const Icon(Icons.close, size: 18),
+              label: const Text('Refuser'),
+            ),
+          );
+  }
 }
 
 class _CardSurface extends StatelessWidget {
@@ -388,7 +410,10 @@ class _RequestCard extends StatelessWidget {
   const _RequestCard(
       {required this.request,
       required this.offset,
-      this.showFullDetails = false});
+      this.showFullDetails = false,
+      this.actions});
+
+  final Widget? actions;
 
   final DriverReservationRequest request;
   final double offset;
@@ -410,34 +435,40 @@ class _RequestCard extends StatelessWidget {
         fit: StackFit.passthrough,
         children: [
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DriverAvatar(
-                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                  photoUrl: request.photoUrl,
-                  size: 64,
-                  fontSize: 24,
-                  background: AppColors.primaryFixed,
+                Row(
+                  children: [
+                    DriverAvatar(
+                      name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                      photoUrl: request.photoUrl,
+                      size: 40,
+                      background: driverHighlight,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name,
+                            style: Theme.of(context).textTheme.titleMedium),
+                        if (rating != null)
+                          Text(rating.toStringAsFixed(1).replaceAll('.', ','),
+                              style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    )),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                Text(name,
-                    maxLines: showFullDetails ? null : 2,
-                    overflow: showFullDetails ? null : TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge),
-                if (rating != null)
-                  Text('★ ${rating.toStringAsFixed(1).replaceAll('.', ',')}',
-                      style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 18),
+                const Divider(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                         child: _RequestField('Prise en charge', request.pickup,
                             showFullDetails: showFullDetails)),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 10),
                     Expanded(child: _RequestField('Départ', '$date · $time')),
                   ],
                 ),
@@ -461,9 +492,13 @@ class _RequestCard extends StatelessWidget {
                   ],
                 ),
                 if (request.isUniversityVerified) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
                   const _RequestBadge('Compte universitaire vérifié',
                       verified: true),
+                ],
+                if (actions case final buttons?) ...[
+                  const SizedBox(height: 8),
+                  buttons,
                 ],
               ],
             ),
@@ -478,7 +513,7 @@ class _RequestCard extends StatelessWidget {
                 child: Transform.rotate(
                   angle: offset > 0 ? -.17 : .17,
                   child: _RequestBadge(
-                    offset > 0 ? 'OUI' : 'NON',
+                    offset > 0 ? 'Accepter' : 'Refuser',
                     color: offset > 0 ? driverAccent : driverError,
                   ),
                 ),

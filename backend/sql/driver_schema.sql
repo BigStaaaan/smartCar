@@ -12,6 +12,7 @@ CREATE TABLE vehicles (
   passenger_capacity INT UNSIGNED NOT NULL,
   photo_key VARCHAR(255) NULL,
   registration_photo_key VARCHAR(255) NULL,
+  document_keys JSON NULL,
   verification_status ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
   created_at DATETIME(3) NOT NULL,
   updated_at DATETIME(3) NOT NULL,
