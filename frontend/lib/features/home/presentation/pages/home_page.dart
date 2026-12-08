@@ -241,7 +241,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             : const _PassengerDashboard();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFF090710),
+      extendBodyBehindAppBar: true,
       drawer: (!isVerified || isWideScreen)
           ? null
           : SmartCarSidebar(
@@ -250,40 +251,47 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
       appBar: AppBar(
         automaticallyImplyLeading: !isWideScreen,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SmartCarLogo(
-              variant: SmartCarLogoVariant.iconOnly,
-              symbolSize: 28,
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                isDriver ? 'Driver Dashboard' : 'Passenger Dashboard',
-                style: AppTypography.headlineSm,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        centerTitle: true,
+        foregroundColor: Colors.white,
+        title: Text(
+          isDriver ? 'Driver Dashboard' : 'Passenger Dashboard',
+          style: AppTypography.headlineSm.copyWith(color: Colors.white),
         ),
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      body: isWideScreen
-          ? Row(
-              children: [
-                SmartCarSidebar(
-                  selectedLabel: 'profile',
-                  isPersistent: true,
-                  onSwitchMode: _switchMode,
-                ),
-                Expanded(child: bodyContent),
-              ],
-            )
-          : bodyContent,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFF241142),
+              Color(0xFF090710),
+              Color(0xFF090710),
+              Color(0xFF2E1459),
+            ],
+            stops: [0.0, 0.28, 0.72, 1.0],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: isWideScreen
+              ? Row(
+                  children: [
+                    SmartCarSidebar(
+                      selectedLabel: 'profile',
+                      isPersistent: true,
+                      onSwitchMode: _switchMode,
+                    ),
+                    Expanded(child: bodyContent),
+                  ],
+                )
+              : bodyContent,
+        ),
+      ),
     );
   }
 }
