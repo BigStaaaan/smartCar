@@ -65,6 +65,22 @@ async function emitWithAck(socket, event, payload, ackId) {
   return JSON.parse((await ack).slice(ackId.length + 2))[0];
 }
 
+async function postMessage(text, token = 'good-token') {
+  return fetch(baseUrl + '/api/v1/messaging/conversations/confirmed-chat/messages', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+}
+
+async function closeSocket(socket) {
+  if (socket.readyState === WebSocket.CLOSED) return;
+  await new Promise((resolve) => {
+    socket.addEventListener('close', resolve, { once: true });
+    if (socket.readyState < WebSocket.CLOSING) socket.close();
+  });
+}
+
 beforeAll(async () => {
   server = http.createServer(app);
   io = attachMessagingSocket(server);
@@ -152,6 +168,51 @@ test('preserves HTTP routes and emits only after REST message persistence resolv
   expect((await responsePromise).status).toBe(201);
   const packet = await event;
   expect(packet).toContain('Stored first');
+});
+
+test('delivers each persisted message to both participants and rejoined recipient sessions only', async () => {
+  repository.sendMessage.mockClear();
+  const sender = await connectSocket('good-token');
+  const recipientA = await connectSocket('driver-token');
+  const recipientB = await connectSocket('driver-token');
+  const outsider = await connectSocket('outsider-token');
+  expect(await join(sender, 'confirmed-chat', '11')).toEqual({ ok: true });
+  expect(await join(recipientA, 'confirmed-chat', '12')).toEqual({ ok: true });
+  expect(await join(recipientB, 'confirmed-chat', '13')).toEqual({ ok: true });
+  expect(await join(outsider, 'confirmed-chat', '14')).toMatchObject({ ok: false });
+
+  const firstMessage = {
+    id: 'two-client-message-1', conversationId: 'confirmed-chat',
+    senderId: 'user-1', text: 'Live delivery', sentAt: '2026-12-08T10:00:00.000Z',
+  };
+  repository.sendMessage.mockResolvedValueOnce(firstMessage);
+  const senderEvent = waitForMessage(sender, (packet) => packet.includes('message:new') && packet.includes(firstMessage.id));
+  const recipientEventA = waitForMessage(recipientA, (packet) => packet.includes('message:new') && packet.includes(firstMessage.id));
+  const recipientEventB = waitForMessage(recipientB, (packet) => packet.includes('message:new') && packet.includes(firstMessage.id));
+  const outsiderEvent = waitForMessage(outsider, (packet) => packet.includes('message:new'), 250)
+    .then(() => true, () => false);
+  const response = await postMessage('Live delivery');
+  expect(response.status).toBe(201);
+
+  for (const packet of await Promise.all([senderEvent, recipientEventA, recipientEventB])) {
+    const [event, message] = JSON.parse(packet.slice(packet.indexOf('[')));
+    expect(event).toBe('message:new');
+    expect(message).toMatchObject({ id: firstMessage.id, conversationId: 'confirmed-chat', senderId: 'user-1' });
+  }
+  expect(await outsiderEvent).toBe(false);
+  expect(repository.sendMessage).toHaveBeenCalledTimes(1);
+
+  await closeSocket(recipientB);
+  const reconnectedRecipient = await connectSocket('driver-token');
+  expect(await join(reconnectedRecipient, 'confirmed-chat', '15')).toEqual({ ok: true });
+  const secondMessage = { ...firstMessage, id: 'two-client-message-2', text: 'After reconnect' };
+  repository.sendMessage.mockResolvedValueOnce(secondMessage);
+  const reconnectedEvent = waitForMessage(reconnectedRecipient, (packet) => packet.includes(secondMessage.id));
+  const secondResponse = await postMessage('After reconnect');
+  expect(secondResponse.status).toBe(201);
+  const packet = await reconnectedEvent;
+  expect(packet).toContain('"conversationId":"confirmed-chat"');
+  expect(repository.sendMessage).toHaveBeenCalledTimes(2);
 });
 
 test('emits message:read over Socket.IO only after REST read persistence resolves', async () => {
