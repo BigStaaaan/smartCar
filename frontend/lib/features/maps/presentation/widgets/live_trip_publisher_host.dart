@@ -29,7 +29,20 @@ class LiveTripPublisherHost extends ConsumerStatefulWidget {
 class _LiveTripPublisherHostState extends ConsumerState<LiveTripPublisherHost> {
   String? _startedTripId;
   LiveTripLocationService? _activeService;
-  String? _stoppingTripId;
+  Future<void> _pendingStop = Future<void>.value();
+
+  @override
+  void didUpdateWidget(covariant LiveTripPublisherHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.tripId != widget.tripId ||
+            (oldWidget.isActive && !widget.isActive)) &&
+        _activeService != null) {
+      final previous = _activeService!;
+      _activeService = null;
+      _startedTripId = null;
+      _pendingStop = previous.stop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,24 +50,17 @@ class _LiveTripPublisherHostState extends ConsumerState<LiveTripPublisherHost> {
     if (widget.isActive && _startedTripId != widget.tripId) {
       _startedTripId = widget.tripId;
       _activeService = service;
-      _stoppingTripId = null;
+      final tripId = widget.tripId;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted || !widget.isActive) return;
+        await _pendingStop;
+        if (!mounted || !widget.isActive || widget.tripId != tripId) return;
         try {
-          await service.startPublishing(widget.tripId);
+          await service.startPublishing(tripId);
         } catch (error) {
-          widget.onUnavailable?.call(error);
+          if (mounted && widget.tripId == tripId) {
+            widget.onUnavailable?.call(error);
+          }
         }
-      });
-    } else if (!widget.isActive &&
-        _startedTripId != null &&
-        _stoppingTripId != _startedTripId) {
-      final stoppingService = _activeService;
-      _stoppingTripId = _startedTripId;
-      _startedTripId = null;
-      _activeService = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (stoppingService != null) unawaited(stoppingService.stop());
       });
     }
     return widget.child;
@@ -63,7 +69,8 @@ class _LiveTripPublisherHostState extends ConsumerState<LiveTripPublisherHost> {
   @override
   void dispose() {
     if (_startedTripId != null && _activeService != null) {
-      unawaited(_activeService!.stop());
+      _pendingStop = _activeService!.stop();
+      unawaited(_pendingStop);
     }
     super.dispose();
   }

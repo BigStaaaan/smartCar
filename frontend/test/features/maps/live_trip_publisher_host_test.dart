@@ -61,15 +61,16 @@ class FakePublisherService extends LiveTripLocationService {
 }
 
 Widget hostApp(FakePublisherService service,
-        {required bool active, ValueChanged<Object>? onError}) =>
+        {required bool active,
+        ValueChanged<Object>? onError,
+        String tripId = 'trip-1'}) =>
     ProviderScope(
       overrides: [
-        liveTripLocationServiceProvider('trip-1')
-            .overrideWith((ref) => service),
+        liveTripLocationServiceProvider(tripId).overrideWith((ref) => service),
       ],
       child: MaterialApp(
         home: LiveTripPublisherHost(
-          tripId: 'trip-1',
+          tripId: tripId,
           isActive: active,
           onUnavailable: onError,
           child: const Text('Trip'),
@@ -100,6 +101,39 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     expect(service.stops, 1);
+  });
+
+  testWidgets('stops the previous publisher when the active trip changes',
+      (tester) async {
+    final first = FakePublisherService();
+    final second = FakePublisherService();
+    var tripId = 'trip-1';
+    late StateSetter update;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        liveTripLocationServiceProvider('trip-1').overrideWith((ref) => first),
+        liveTripLocationServiceProvider('trip-2').overrideWith((ref) => second),
+      ],
+      child: MaterialApp(
+        home: StatefulBuilder(builder: (context, setState) {
+          update = setState;
+          return LiveTripPublisherHost(
+            tripId: tripId,
+            isActive: true,
+            child: TextButton(
+              onPressed: () => update(() => tripId = 'trip-2'),
+              child: const Text('Switch trip'),
+            ),
+          );
+        }),
+      ),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Switch trip'));
+    await tester.pump();
+    await tester.pump();
+    expect(first.stops, 1);
+    expect(second.starts, 1);
   });
 
   testWidgets('reports permission or GPS errors without throwing from build',
