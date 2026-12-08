@@ -16,9 +16,21 @@ async function unregisterToken(req, res) {
 }
 
 async function list(req, res) {
-  const notifications = await repository.list(req.user.uid);
-  if (!notifications) return res.status(404).json({ error: 'SmartCar user profile not found' });
-  return res.json({ notifications });
+  const query = req.notificationListQuery || req.query || {};
+  const page = await repository.list(req.user.uid, {
+    limit: query.limit,
+    cursor: query.cursor,
+  });
+  if (!page) return res.status(404).json({ error: 'SmartCar user profile not found' });
+  if (Array.isArray(page)) {
+    return res.json({
+      notifications: page,
+      unreadCount: page.filter((notification) => !notification.readAt).length,
+      hasMore: false,
+      nextCursor: null,
+    });
+  }
+  return res.json(page);
 }
 
 async function markRead(req, res) {
