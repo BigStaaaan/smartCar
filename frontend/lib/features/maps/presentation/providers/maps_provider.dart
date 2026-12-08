@@ -8,6 +8,22 @@ import '../../data/datasources/maps_remote_datasource.dart';
 import '../../data/repositories/maps_repository_impl.dart';
 import '../../domain/entities/map_location.dart';
 import '../../domain/usecases/get_trip_locations.dart';
+import '../../data/datasources/active_booked_trips_remote_datasource.dart';
+import '../../domain/entities/active_booked_trip.dart';
+import '../../data/repositories/active_booked_trips_repository_impl.dart';
+import '../../domain/repositories/active_booked_trips_repository.dart';
+
+final activeBookedTripsRepositoryProvider =
+    Provider<ActiveBookedTripsRepository>((ref) =>
+        ActiveBookedTripsRepositoryImpl(ActiveBookedTripsRemoteDataSource(
+          ref.watch(driverApiDioProvider),
+          () async => FirebaseAuth.instance.currentUser?.getIdToken(),
+        )));
+
+final activeBookedTripsProvider =
+    FutureProvider.autoDispose<List<ActiveBookedTrip>>(
+  (ref) => ref.watch(activeBookedTripsRepositoryProvider).list(),
+);
 
 final mapsDataSourceProvider = Provider<MapsRemoteDataSource>(
   (ref) => MapsRemoteDataSource(),

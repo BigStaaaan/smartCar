@@ -133,8 +133,14 @@ class LiveTripLocationService {
   bool _publishing = false;
   bool _watchingAsPassenger = false;
   Timer? _staleTimer;
+  LiveDriverPosition? _latestPassengerPosition;
 
-  Stream<LiveDriverPosition?> get positions => _positions.stream;
+  Stream<LiveDriverPosition?> get positions => Stream.multi((controller) {
+        final subscription = _positions.stream.listen(controller.add);
+        final latest = _latestPassengerPosition;
+        if (latest != null) controller.add(latest);
+        controller.onCancel = subscription.cancel;
+      });
 
   Future<void> connect(String tripId) async {
     final token = await _getIdToken();
@@ -223,7 +229,9 @@ class LiveTripLocationService {
         LiveDriverPosition(location: location, updatedAt: updatedAt);
     if (!position.isFresh(now: _clock())) return null;
     _staleTimer?.cancel();
+    _latestPassengerPosition = position;
     _staleTimer = Timer(const Duration(seconds: 60), () {
+      _latestPassengerPosition = null;
       if (!_positions.isClosed) _positions.add(null);
     });
     return position;
@@ -240,6 +248,7 @@ class LiveTripLocationService {
     _tripId = null;
     _lastPosition = null;
     _lastSentAt = null;
+    _latestPassengerPosition = null;
   }
 
   Future<void> dispose() async {

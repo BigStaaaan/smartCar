@@ -120,4 +120,25 @@ void main() {
     });
     await service.dispose();
   });
+
+  test('replays the join location to listeners attached after the join ack',
+      () async {
+    final socket = FakeLocationSocket();
+    final now = DateTime.utc(2026);
+    socket.joinResponse = {
+      'latitude': 31.6,
+      'longitude': -8,
+      'updatedAt': now.toIso8601String(),
+    };
+    final service = LiveTripLocationService(
+      socket: socket,
+      getIdToken: () async => 'firebase-token',
+      locationSource: FakeLocationSource(),
+      clock: () => now,
+    );
+    final initial = await service.joinAsPassenger('trip-1');
+    expect(initial, isNotNull);
+    await expectLater(service.positions.first, completion(initial));
+    await service.dispose();
+  });
 }
