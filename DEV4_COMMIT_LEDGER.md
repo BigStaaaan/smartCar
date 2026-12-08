@@ -8,15 +8,15 @@ Dev4 merge/base: `58731895514cbc5b3ec5ad99cbddb04afaa7026a` (`2026-12-03`, merge
 
 The ledger separates feature work from synchronization and documentation commits:
 
-- **Post-merge functional Dev4 commits:** 35, from the base above through `b6451f75d6cfce40fc9335b35c93360d499f6d7a`.
-- **Lifetime functional Dev4 commits:** 41 (6 functional commits before the base plus 35 after it).
+- **Post-merge functional Dev4 commits:** 36, from the base above through `abb8bc973dc6a149dbf70a3acc30310f279ce8b2`.
+- **Lifetime functional Dev4 commits:** 42 (6 functional commits before the base plus 36 after it).
 - **Post-merge testing/quality contributions:** 1, recorded separately from functional totals.
 - **Branch-exclusive commits before the base:** 7. One is the upstream synchronization merge `7ec0edb4251b92efbc1b43146fad6cd3c4da4e7c`; it is listed separately and excluded from functional totals.
 - The earlier reported lifetime figure of 25 counted that synchronization merge. Its reconciled functional figure was 24 before the five unread-count commits.
 - This ledger is documentation and is not included in either functional count. Future ledger-only maintenance commits must also be excluded.
-- Progress toward the 130–170 functional-commit target: **41 / 130 minimum**.
+- Progress toward the 130–170 functional-commit target: **42 / 130 minimum**.
 
-Counting method: the post-merge functional range is `5873189..b6451f7`, excluding documentation and testing/quality-only commits. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability and reviewed contributions, not commit messages alone.
+Counting method: the post-merge functional range is `5873189..abb8bc9`, excluding documentation and testing/quality-only commits. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability and reviewed contributions, not commit messages alone.
 
 ## Functional Dev4 commits
 
@@ -63,6 +63,7 @@ Counting method: the post-merge functional range is `5873189..b6451f7`, excludin
 | 2026-12-08 | `93637333217f6e0202b2cfabfcf4a03c23044f49` | `fix(maps): preserve locations on denied access checks` | Prevented rejected or inactive-trip authorization checks from deleting stored live locations. |
 | 2026-12-08 | `36ae1076b81e2e19d2a7378e1b6922b753e1928a` | `fix(maps): stop publisher when active trip changes` | Stopped the prior GPS publisher before switching an active host to a different trip. |
 | 2026-12-08 | `b6451f75d6cfce40fc9335b35c93360d499f6d7a` | `fix(notifications): serialize FCM token lifecycle` | Serialized token refreshes, cleaned up failed starts, and enabled retry after initialization failure. |
+| 2026-12-08 | `abb8bc973dc6a149dbf70a3acc30310f279ce8b2` | `feat(integrations): mount notification and live GPS hosts` | Registered the background FCM handler, mounted the notification host, and connected live GPS publishing to active driver trips. |
 
 ## Testing and quality contributions (excluded from functional totals)
 
