@@ -10,7 +10,7 @@ The ledger separates feature work from synchronization and documentation commits
 
 - **Post-merge functional Dev4 commits:** 40, from the base above through `48486886399c449abee52f58a1237938e2984e72`.
 - **Lifetime functional Dev4 commits:** 46 (6 functional commits before the base plus 40 after it).
-- **Post-merge testing/quality contributions:** 1, recorded separately from functional totals.
+- **Post-merge testing/quality contributions:** 2, recorded separately from functional totals.
 - **Branch-exclusive commits before the base:** 7. One is the upstream synchronization merge `7ec0edb4251b92efbc1b43146fad6cd3c4da4e7c`; it is listed separately and excluded from functional totals.
 - The earlier reported lifetime figure of 25 counted that synchronization merge. Its reconciled functional figure was 24 before the five unread-count commits.
 - This ledger is documentation and is not included in either functional count. Future ledger-only maintenance commits must also be excluded.
@@ -74,6 +74,7 @@ Counting method: the post-merge functional range is `5873189..4848688`, excludin
 | Date | Commit | Subject | Contribution |
 |---|---|---|---|
 | 2026-12-08 | `8579039044a302d1cedceb8f528c8c23e682e916` | `test(messaging): mock typing cleanup in notification integration` | Corrected the Socket.IO mock and asserted persisted-message typing cleanup in integration coverage. |
+| 2026-12-08 | `efd7c6367710479690372be0c37e0be4df45f87a` | `test(messaging): assert live two-client message delivery` | Added independent sender, recipient-session and unauthorized Socket.IO coverage for persistence-first delivery and rejoined recipients. |
 
 ## Excluded administrative commit
 
