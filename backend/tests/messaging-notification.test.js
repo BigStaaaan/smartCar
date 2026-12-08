@@ -3,7 +3,10 @@ jest.mock('../src/models/booking', () => ({}));
 jest.mock('../src/models/trip', () => ({}));
 jest.mock('../src/services/notifications/push-notification.service', () => ({ createForUser: jest.fn() }));
 jest.mock('../src/repositories/messaging/messaging.repository', () => ({ sendMessage: jest.fn() }));
-jest.mock('../src/modules/messaging/messaging.socket', () => ({ emitNewMessage: jest.fn() }));
+jest.mock('../src/modules/messaging/messaging.socket', () => ({
+  clearTypingForUser: jest.fn(),
+  emitNewMessage: jest.fn(),
+}));
 
 const Conversation = require('../src/models/conversation');
 const push = require('../src/services/notifications/push-notification.service');
@@ -48,6 +51,7 @@ test('Messaging invokes optional integrations only after persistence and keeps s
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
   await controller.send({ user: { uid: 'firebase-p' }, params: { id: 'c1' }, body: { text: 'Persisted' } }, res);
   expect(order).toEqual(['persist', 'integration']);
+  expect(socket.clearTypingForUser).toHaveBeenCalledWith(undefined, 'c1', 'firebase-p');
   expect(socket.emitNewMessage).toHaveBeenCalledWith(undefined, message);
   expect(res.status).toHaveBeenCalledWith(201);
   unregister();
