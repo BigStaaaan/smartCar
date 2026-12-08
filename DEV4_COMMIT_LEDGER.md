@@ -1,6 +1,6 @@
 # Dev4 Commit Ledger
 
-Last verified: 2026-12-06
+Last verified: 2026-12-08
 Branch: `dev4/maps-messaging-notifications`
 Dev4 merge/base: `58731895514cbc5b3ec5ad99cbddb04afaa7026a` (`2026-12-03`, merge of `MYouhad:main`)
 
@@ -8,14 +8,14 @@ Dev4 merge/base: `58731895514cbc5b3ec5ad99cbddb04afaa7026a` (`2026-12-03`, merge
 
 The ledger separates feature work from synchronization and documentation commits:
 
-- **Post-merge functional Dev4 commits:** 23, from the base above through `42d71adcef6c4391dc501d38e6dee4ca94299287`.
-- **Lifetime functional Dev4 commits:** 29 (6 functional commits before the base plus 23 after it).
+- **Post-merge functional Dev4 commits:** 29, from the base above through `2fc48938f9737aeac6e39935528bee3809c5654f`.
+- **Lifetime functional Dev4 commits:** 35 (6 functional commits before the base plus 29 after it).
 - **Branch-exclusive commits before the base:** 7. One is the upstream synchronization merge `7ec0edb4251b92efbc1b43146fad6cd3c4da4e7c`; it is listed separately and excluded from functional totals.
 - The earlier reported lifetime figure of 25 counted that synchronization merge. Its reconciled functional figure was 24 before the five unread-count commits.
 - This ledger is documentation and is not included in either functional count. Future ledger-only maintenance commits must also be excluded.
-- Progress toward the 130–170 functional-commit target: **29 / 130 minimum**.
+- Progress toward the 130–170 functional-commit target: **35 / 130 minimum**.
 
-Counting method: the post-merge range is `5873189..42d71ad`. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability, not commit messages alone. Each functional row records the contribution indicated by its committed changes.
+Counting method: the post-merge range is `5873189..2fc4893`. The six pre-base functional commits are in `5873189^2..5873189^1`, excluding the upstream-only synchronization merge. Counts come from Git reachability, not commit messages alone. Each functional row records the contribution indicated by its committed changes.
 
 ## Functional Dev4 commits
 
@@ -50,6 +50,12 @@ Counting method: the post-merge range is `5873189..42d71ad`. The six pre-base fu
 | 2026-12-06 | `3de6b2765c73ade135d881f50957cbb83e13b41f` | `feat(messaging): synchronize unread totals over sockets` | Added authorized conversation-room subscriptions and refreshed server counts after message/read socket events. |
 | 2026-12-06 | `09041e15cafd615bccb174ef6d932d156dfbe43a` | `feat(messaging): refresh unread counts after reads` | Refreshed authoritative counts after local and socket read receipts without reloading chat messages. |
 | 2026-12-06 | `42d71adcef6c4391dc501d38e6dee4ca94299287` | `feat(messaging): display unread conversation badges` | Added capped unread badges and UI coverage for new-message refresh, duplicate delivery, and read clearing. |
+| 2026-12-08 | `fa1416cb9f6748defda151483dc81b0f8bbac8d4` | `feat(notifications): paginate user inbox and count unread` | Added a user-scoped stable cursor-paginated inbox and unread summary across all notifications. |
+| 2026-12-08 | `cc96e35f1ee149f32a9ddb7763419487bf356191` | `test(notifications): validate paginated inbox API` | Validated inbox pagination query parameters and response metadata at the API boundary. |
+| 2026-12-08 | `4c423064026ac7608a9590c9edc573b0d6e69a59` | `feat(notifications): add paginated inbox API model` | Added Flutter page metadata and cursor-based remote data mapping while retaining the legacy list API. |
+| 2026-12-08 | `66478bd59b64d5799c1ac1a7d93cd6ce4c156ad9` | `feat(notifications): expose paginated inbox repository` | Added the paginated repository adapter and compatibility tests for server page metadata. |
+| 2026-12-08 | `3e4d755f8e86780455ed09925f520cceb9bbcd23` | `feat(notifications): manage paginated inbox state` | Added deduplicated page state, load/retry handling, read reconciliation, and provider tests. |
+| 2026-12-08 | `2fc48938f9737aeac6e39935528bee3809c5654f` | `feat(notifications): paginate inbox and show unread summary` | Added inbox pagination controls, unread summary display, refresh behavior, and widget coverage. |
 
 ## Excluded administrative commit
 
