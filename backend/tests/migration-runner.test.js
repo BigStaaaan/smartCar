@@ -8,10 +8,16 @@ const { runMigrations } = require('../src/config/migration-runner');
 function harness() {
   const history = new Set();
   const calls = [];
+  const connection = { id: 'pinned' };
   const sequelize = {
     getDialect: () => 'mysql',
     getQueryInterface: () => ({}),
+    connectionManager: {
+      getConnection: jest.fn(async () => connection),
+      releaseConnection: jest.fn(async () => {}),
+    },
     async query(sql, options = {}) {
+      calls.push({ sql, connection: options.connection });
       if (sql.includes('GET_LOCK')) return [{ acquired: 1 }];
       if (sql.includes('RELEASE_LOCK')) return [];
       if (sql.includes('SELECT name FROM')) return [...history].map((name) => ({ name }));
@@ -19,7 +25,7 @@ function harness() {
       return [];
     },
   };
-  return { sequelize, history, calls };
+  return { sequelize, history, calls, connection };
 }
 
 function tempMigrations(files) {
@@ -42,6 +48,9 @@ test('applies pending migrations in filename order and records them once', async
     await runMigrations({ ...h, directory, logger: {} });
     expect(global.__migrationOrder).toEqual(['first', 'second']);
     expect([...h.history]).toEqual(['20261203000100-first.js', '20261204000200-second.js']);
+    expect(h.calls.filter((call) => /GET_LOCK|RELEASE_LOCK|migration_history/.test(call.sql))
+      .every((call) => call.connection === h.connection)).toBe(true);
+    expect(h.sequelize.connectionManager.releaseConnection).toHaveBeenCalledTimes(2);
   } finally {
     delete global.__migrationOrder;
     fs.rmSync(directory, { recursive: true, force: true });
@@ -60,8 +69,28 @@ test('does not record a failed migration and retries it next run', async () => {
     await runMigrations({ ...h, directory, logger: {} });
     expect(h.history.size).toBe(1);
     expect(global.__attempts).toBe(2);
+    expect(h.calls.filter((call) => call.sql.includes('GET_LOCK') || call.sql.includes('RELEASE_LOCK')))
+      .toHaveLength(4);
   } finally {
     delete global.__attempts;
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('refuses to run an untracked migration set over an existing Dev4 schema', async () => {
+  const h = harness();
+  h.sequelize.query = async (sql, options = {}) => {
+    if (sql.includes('GET_LOCK')) return [{ acquired: 1 }];
+    if (sql.includes('SELECT name FROM')) return [];
+    if (sql.includes('SHOW TABLES')) return [{ Tables_in_smartcar: 'messages' }];
+    if (sql.includes('RELEASE_LOCK')) return [];
+    return [];
+  };
+  const directory = tempMigrations({ '20261203000100-one.js': 'module.exports={up:async()=>{}};' });
+  try {
+    await expect(runMigrations({ ...h, directory, logger: {} })).rejects.toThrow(/Untracked Dev4 schema detected/);
+    expect(h.history.size).toBe(0);
+  } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
