@@ -26,6 +26,13 @@ test('only the active trip driver can publish and only confirmed passengers can 
   expect(await repository.canView('outsider', 't1')).toBe(false);
 });
 
+test('unauthorized or inactive-trip checks never delete persisted locations', async () => {
+  Trip.findOne.mockResolvedValue(null);
+  expect(await repository.canPublish('outsider', 't1')).toBe(false);
+  expect(await repository.canView('outsider', 't1')).toBe(false);
+  expect(LiveLocation.destroy).not.toHaveBeenCalled();
+});
+
 test('validates coordinates before persisting latest driver position', async () => {
   expect(repository.validCoordinates(91, 0)).toBe(false);
   expect(repository.validCoordinates(31.6, -8)).toBe(true);

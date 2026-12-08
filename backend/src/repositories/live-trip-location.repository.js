@@ -14,10 +14,7 @@ async function canPublish(firebaseUid, tripId) {
   const driverId = await findOwnerId(firebaseUid);
   if (!driverId) return false;
   const trip = await Trip.findOne({ where: { id: tripId, driverId, status: 'in_progress' }, attributes: ['id'] });
-  if (!trip) {
-    await LiveTripLocation.destroy({ where: { tripId } });
-    return false;
-  }
+  if (!trip) return false;
   return true;
 }
 
@@ -25,10 +22,7 @@ async function canView(firebaseUid, tripId) {
   const userId = await findOwnerId(firebaseUid);
   if (!userId) return false;
   const trip = await Trip.findOne({ where: { id: tripId, status: 'in_progress' }, attributes: ['id', 'driverId'] });
-  if (!trip) {
-    await LiveTripLocation.destroy({ where: { tripId } });
-    return false;
-  }
+  if (!trip) return false;
   if (trip.driverId === userId) return true;
   return Boolean(await Booking.findOne({ where: { tripId, passengerId: userId, status: 'CONFIRMED' }, attributes: ['id'] }));
 }
