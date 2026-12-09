@@ -63,7 +63,7 @@ class DriverHomePage extends ConsumerWidget {
               )),
       driverName: driverName?.trim().isNotEmpty == true
           ? driverName!.trim()
-          : 'Conducteur',
+          : 'Driver',
       driverPhotoUrl: driverPhotoUrl,
       showLocalData: isPreview,
       vehicleCount: vehicles?.valueOrNull?.length,
@@ -82,7 +82,7 @@ class DriverHomePage extends ConsumerWidget {
                 builder: (_) => TripDetailsPage(
                     trip: featured,
                     isPreview: isPreview,
-                    backTooltip: 'Retour au Dashboard'),
+                    backTooltip: 'Back to dashboard'),
               )),
       onPublish: () => _openPublication(context),
       onTrips: () => _openTrips(context),

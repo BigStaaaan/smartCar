@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.8
   dio: ^5.7.0
   firebase_auth: ^5.3.3
@@ -21,6 +23,7 @@ dependencies:
   socket_io_client: ^3.0.2
   google_fonts: ^9.0.0
   google_sign_in: ^7.2.0
+  intl: ^0.20.3
   shared_preferences: ^2.3.3
   maplibre: ^0.4.0
   geolocator: ^14.1.2

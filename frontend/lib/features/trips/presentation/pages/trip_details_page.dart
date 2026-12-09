@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../vehicles/domain/vehicle.dart';
 import '../../../vehicles/presentation/vehicle_provider.dart';
@@ -15,39 +16,23 @@ import 'active_trip_page.dart';
 import 'publish_trip_page.dart';
 
 String tripDateLabel(DateTime departure) {
-  const days = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
-  const months = [
-    'janv.',
-    'févr.',
-    'mars',
-    'avr.',
-    'mai',
-    'juin',
-    'juil.',
-    'août',
-    'sept.',
-    'oct.',
-    'nov.',
-    'déc.',
-  ];
-  final local = departure.toLocal();
-  final hours = local.hour.toString().padLeft(2, '0');
-  final minutes = local.minute.toString().padLeft(2, '0');
-  return '${days[local.weekday - 1]} ${local.day} ${months[local.month - 1]} ${local.year} · $hours:$minutes';
+  return DateFormat('EEE, MMM d, y · h:mm a', 'en_US')
+      .format(departure.toLocal());
 }
 
 String tripStatusLabel(Trip trip, DateTime now) {
   return switch (trip.status) {
-    TripStatus.published => trip.isUpcoming(now) ? 'Publié' : 'Prêt au départ',
-    TripStatus.cancelled => 'Annulé',
-    TripStatus.inProgress => 'En cours',
-    TripStatus.completed => 'Terminé',
+    TripStatus.published => trip.isUpcoming(now) ? 'Published' : 'Ready to start',
+    TripStatus.cancelled => 'Cancelled',
+    TripStatus.inProgress => 'In progress',
+    TripStatus.completed => 'Completed',
   };
 }
 
 String tripContributionLabel(Trip trip) {
   final amount = trip.details.contributionDh;
-  return amount == null || amount == 0 ? 'Gratuit' : '$amount DH';
+  final formattedAmount = NumberFormat.decimalPattern('en_US').format(amount ?? 0);
+  return amount == null || amount == 0 ? 'Free' : '$formattedAmount DH';
 }
 
 enum TripDetailsAction { edit, cancel }
@@ -57,7 +42,7 @@ class TripDetailsPage extends ConsumerStatefulWidget {
     super.key,
     required this.trip,
     this.isPreview = false,
-    this.backTooltip = 'Retour aux trajets',
+    this.backTooltip = 'Back to trips',
     this.originCoordinates,
     this.destinationCoordinates,
     this.initialAction,
@@ -107,7 +92,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
     } catch (error) {
       if (mounted) {
         setState(() => _loadError =
-            tripApiErrorMessage(error, 'Impossible de charger ce trajet.'));
+            tripApiErrorMessage(error, 'Could not load this trip.'));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -139,10 +124,10 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
     if (!trip.isUpcoming(DateTime.now())) return Future.value();
     return _confirmStatusChange(
       context,
-      action: 'Annuler le trajet',
-      confirmation: 'Confirmer l’annulation',
-      dismissLabel: 'Conserver le trajet',
-      description: 'Le trajet restera visible dans les trajets annulés.',
+      action: 'Cancel trip',
+      confirmation: 'Confirm cancellation',
+      dismissLabel: 'Keep trip',
+      description: 'The trip will remain visible in your cancelled trips.',
       changeStatus: ref.read(tripRepositoryProvider).cancel,
     );
   }
@@ -179,7 +164,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
     required String action,
     required String confirmation,
     required Future<Trip> Function(String id) changeStatus,
-    String dismissLabel = 'Retour',
+    String dismissLabel = 'Back',
     String? description,
   }) async {
     if (_changingStatus) return;
@@ -209,7 +194,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
           SnackBar(
               content: Text(tripApiErrorMessage(
             error,
-            'Changement de statut impossible. Réessayez.',
+            'Could not update the trip status. Please try again.',
           ))),
         );
       }
@@ -231,13 +216,13 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
           body: Center(
             child: _loading
                 ? const CircularProgressIndicator(
-                    semanticsLabel: 'Chargement du trajet')
+                    semanticsLabel: 'Loading trip')
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(_loadError!, textAlign: TextAlign.center),
                       TextButton(
-                          onPressed: _loadTrip, child: const Text('Réessayer')),
+                          onPressed: _loadTrip, child: const Text('Try again')),
                     ],
                   ),
           ),
@@ -311,7 +296,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                               const Expanded(
                                   child: Center(
                                       child: DriverSectionHeader(
-                                          'Détail du trajet'))),
+                                          'Trip details'))),
                               const SizedBox(width: 44),
                             ]),
                             DriverCard(
@@ -366,7 +351,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                             details.departureAt))),
                                   ]),
                                   if (originCoordinates case final coordinates?)
-                                    TripNote('Départ · $coordinates'),
+                                    TripNote('Departure · $coordinates'),
                                   if (destinationCoordinates
                                       case final coordinates?)
                                     TripNote('Destination · $coordinates'),
@@ -390,10 +375,10 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const TripNote('Véhicule utilisé'),
+                                            const TripNote('Vehicle'),
                                             Text(
                                                 vehicle?.name ??
-                                                    'Véhicule indisponible',
+                                                    'Vehicle unavailable',
                                                 style: const TextStyle(
                                                     fontWeight:
                                                         FontWeight.w800)),
@@ -409,7 +394,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                         color: driverAccent, size: 18),
                                     const SizedBox(width: 8),
                                     const Expanded(
-                                        child: Text('Places proposées',
+                                        child: Text('Seats offered',
                                             style: TextStyle(
                                                 fontWeight: FontWeight.w800))),
                                     Text('${details.seats}',
@@ -429,7 +414,7 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                         onPressed:
                                             _changingStatus ? null : _editTrip,
                                         icon: const Icon(Icons.edit_outlined),
-                                        label: const Text('Modifier')),
+                                        label: const Text('Edit')),
                                     const SizedBox(height: 8),
                                     OutlinedButton.icon(
                                         style: OutlinedButton.styleFrom(
@@ -440,27 +425,27 @@ class _TripDetailsPageState extends ConsumerState<TripDetailsPage> {
                                             ? null
                                             : () => _cancelTrip(context),
                                         icon: const Icon(Icons.cancel_outlined),
-                                        label: const Text('Annuler le trajet')),
+                                        label: const Text('Cancel trip')),
                                   ]),
                             ],
                             if (trip.canStart(now)) ...[
                               const SizedBox(height: driverSectionGap),
                               if (!vehicleApproved)
                                 const TripNote(
-                                    'Le véhicule doit être approuvé pour démarrer.'),
+                                    'The vehicle must be approved before you can start the trip.'),
                               FilledButton(
                                 onPressed: _changingStatus || !vehicleApproved
                                     ? null
                                     : () => _confirmStatusChange(
                                           context,
-                                          action: 'Démarrer le trajet',
+                                          action: 'Start trip',
                                           confirmation:
-                                              'Confirmer le démarrage',
+                                              'Confirm trip start',
                                           changeStatus: ref
                                               .read(tripRepositoryProvider)
                                               .start,
                                         ),
-                                child: const Text('Démarrer le trajet'),
+                                child: const Text('Start trip'),
                               ),
                             ],
                           ],
