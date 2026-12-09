@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../../services/api';
+import PaginationControls, { type PaginationMetadata } from '../../../components/PaginationControls';
 import '../../../styles/admin-pages.css';
 
 type UserRow = {
@@ -20,16 +21,24 @@ export default function UsersPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMetadata | null>(null);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  async function loadUsers() {
+  async function loadUsers(pageToLoad = page) {
     setLoading(true);
     try {
       const res = await api.get('/admin/users', {
-        params: { status: statusFilter, search: search.trim() || undefined },
+        params: { status: statusFilter, search: search.trim() || undefined, page: pageToLoad },
       });
+      const nextPagination = res.data.pagination as PaginationMetadata;
+      if (pageToLoad > Math.max(1, nextPagination.totalPages)) {
+        setPage(Math.max(1, nextPagination.totalPages));
+        return;
+      }
       setUsers((res.data.users as UserRow[]) ?? []);
+      setPagination(nextPagination);
     } catch {
       setToast({ type: 'err', text: 'Unable to load users.' });
     } finally {
@@ -38,8 +47,16 @@ export default function UsersPage() {
   }
 
   useEffect(() => {
-    loadUsers();
-  }, [statusFilter]);
+    void loadUsers(page);
+  }, [statusFilter, page]);
+
+  function searchUsers() {
+    if (page !== 1) {
+      setPage(1);
+      return;
+    }
+    void loadUsers(1);
+  }
 
   async function toggleStatus(user: UserRow) {
     const nextStatus = user.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
@@ -75,7 +92,7 @@ export default function UsersPage() {
           <h1>User Management</h1>
           <p>Inspect accounts, verification statuses, and suspend or reactivate users.</p>
         </div>
-        <button type="button" className="adm-btn primary" onClick={loadUsers} disabled={loading}>
+        <button type="button" className="adm-btn primary" onClick={() => void loadUsers()} disabled={loading}>
           ↻ Refresh
         </button>
       </div>
@@ -87,7 +104,10 @@ export default function UsersPage() {
               key={st}
               type="button"
               className={`adm-tab ${statusFilter === st ? 'active' : ''}`}
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                setPage(1);
+                setStatusFilter(st);
+              }}
             >
               {st}
             </button>
@@ -99,9 +119,9 @@ export default function UsersPage() {
             placeholder="Search name, email, university..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && loadUsers()}
+            onKeyDown={(e) => e.key === 'Enter' && searchUsers()}
           />
-          <button type="button" className="adm-btn neutral" onClick={loadUsers}>
+          <button type="button" className="adm-btn neutral" onClick={searchUsers}>
             Search
           </button>
         </div>
@@ -174,6 +194,11 @@ export default function UsersPage() {
           </table>
           {!loading && users.length === 0 && <p className="adm-empty">No users found.</p>}
         </div>
+        <PaginationControls
+          pagination={pagination}
+          loading={loading}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );
