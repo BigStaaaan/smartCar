@@ -13,11 +13,12 @@ class _Repository implements MessagingRepository {
       {required String otherParticipantId,
       String? cursor,
       int limit = 30}) async {
-    if (cursor == null)
+    if (cursor == null) {
       return MessagePage(
           messages: [_message('m2', 2), _message('m3', 3)],
           hasMore: true,
           nextCursor: 'older');
+    }
     olderCalls++;
     if (olderCalls == 1) throw Exception('temporary');
     return MessagePage(
