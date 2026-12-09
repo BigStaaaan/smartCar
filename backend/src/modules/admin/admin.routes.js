@@ -9,6 +9,7 @@ const router = express.Router();
 router.use(authenticate, authenticate.requireAdmin);
 
 router.get('/overview', asyncHandler(controller.getOverview));
+router.get('/analytics', asyncHandler(controller.getActivityAnalytics));
 router.get('/users', asyncHandler(controller.listUsers));
 router.patch('/users/:firebaseUid/status', asyncHandler(controller.updateUserStatus));
 router.get('/vehicles/:id/documents/:kind', asyncHandler(adminDocument));
