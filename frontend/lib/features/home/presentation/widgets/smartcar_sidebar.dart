@@ -60,7 +60,7 @@ class _SmartCarSidebarState extends ConsumerState<SmartCarSidebar> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         actionsAlignment: MainAxisAlignment.center,
-        title: const Text('Disconnect'),
+        title: const Text('Sign out'),
         content: const Text(
           'Are you sure you want to disconnect from your SmartCar account?',
         ),

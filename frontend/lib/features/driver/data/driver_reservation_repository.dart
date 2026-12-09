@@ -26,13 +26,13 @@ class DriverReservationRequest {
   final DriverReservationStatus status;
 }
 
-/// Point de raccordement à l'API du Developer 3.
+/// Integration point for the reservations API.
 abstract interface class DriverReservationRepository {
   Future<List<DriverReservationRequest>> listPending();
   Future<void> decide(String requestId, DriverReservationStatus decision);
 }
 
-/// Données de démonstration conservées uniquement pendant la session.
+/// Demo data is kept only for the current session.
 class DemoDriverReservationRepository implements DriverReservationRepository {
   DemoDriverReservationRepository(Iterable<DriverReservationRequest> requests)
       : _requests = {for (final request in requests) request.id: request};
@@ -54,7 +54,7 @@ class DemoDriverReservationRepository implements DriverReservationRepository {
     if (request == null ||
         request.status != DriverReservationStatus.pending ||
         decision == DriverReservationStatus.pending) {
-      throw StateError('Cette demande ne peut pas être traitée.');
+      throw StateError('This request cannot be processed.');
     }
     _requests[requestId] = DriverReservationRequest(
       id: request.id,

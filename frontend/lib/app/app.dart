@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/splash/presentation/pages/splash_page.dart';
@@ -13,6 +14,9 @@ class SmartCarApp extends StatelessWidget {
       child: MaterialApp(
         title: 'SmartCar',
         debugShowCheckedModeBanner: false,
+        locale: const Locale('en', 'US'),
+        supportedLocales: const [Locale('en', 'US')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: AppTheme.light,
         home: const SplashPage(),
       ),

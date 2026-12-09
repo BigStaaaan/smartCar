@@ -69,7 +69,7 @@ class MessagingRemoteDataSource {
       Conversation(
         id: 'conversation-101',
         reservationId: 'reservation-101',
-        tripTitle: 'Agadir → Université Ibn Zohr',
+        tripTitle: 'Agadir → Ibn Zohr University',
         otherParticipantName: 'Youssef Amrani',
         otherParticipantRole: 'Driver',
         lastMessage: null,

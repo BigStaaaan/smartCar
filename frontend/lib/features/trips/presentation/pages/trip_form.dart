@@ -93,9 +93,9 @@ class _TripFormState extends ConsumerState<TripForm>
       firstDate: today,
       initialDate: _day.isBefore(today) ? today : _day,
       lastDate: DateTime(today.year + 10, today.month, today.day),
-      helpText: 'Date du trajet',
-      cancelText: 'Annuler',
-      confirmText: 'Choisir',
+      helpText: 'Trip date',
+      cancelText: 'Cancel',
+      confirmText: 'Select',
     );
     if (mounted && next != null) _setDeparture(day: next);
   }
@@ -113,12 +113,12 @@ class _TripFormState extends ConsumerState<TripForm>
     final selected = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: _minutes ~/ 60, minute: _minutes % 60),
-      helpText: 'Heure de départ',
-      cancelText: 'Annuler',
-      confirmText: 'Choisir',
-      hourLabelText: 'Heure',
-      minuteLabelText: 'Minutes',
-      errorInvalidText: 'Heure invalide',
+      helpText: 'Departure time',
+      cancelText: 'Cancel',
+      confirmText: 'Select',
+      hourLabelText: 'Hour',
+      minuteLabelText: 'Minute',
+      errorInvalidText: 'Invalid time',
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
         child: child!,
@@ -206,11 +206,11 @@ class _TripFormState extends ConsumerState<TripForm>
       setState(() {
         _validateDeparture = true;
         _error = !valid
-            ? 'Vérifiez le départ et la destination.'
+            ? 'Check the departure and destination.'
             : vehicleId == null || capacity < 1
                 ? widget.isPreview
-                    ? 'Sélectionnez un véhicule disposant de places.'
-                    : 'Sélectionnez un véhicule approuvé disposant de places.'
+                    ? 'Select a vehicle with available seats.'
+                    : 'Select an approved vehicle with available seats.'
                 : null;
       });
       return;
@@ -245,8 +245,8 @@ class _TripFormState extends ConsumerState<TripForm>
         setState(() => _error = tripApiErrorMessage(
             error,
             tripToEdit == null
-                ? 'Publication impossible. Réessayez.'
-                : 'Modification impossible. Réessayez.'));
+                ? 'Could not publish the trip. Please try again.'
+                : 'Could not update the trip. Please try again.'));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -322,10 +322,10 @@ class _TripFormState extends ConsumerState<TripForm>
             ),
             validator: (value) {
               final location = value?.trim() ?? '';
-              if (location.isEmpty) return '$label obligatoire';
+              if (location.isEmpty) return '$label is required.';
               if (!origin &&
                   location.toLowerCase() == _origin.text.trim().toLowerCase()) {
-                return 'Choisissez une autre destination';
+                return 'Choose a different destination.';
               }
               return null;
             },
@@ -337,14 +337,14 @@ class _TripFormState extends ConsumerState<TripForm>
         child: Row(children: [
           Expanded(
               child: Column(children: [
-            _placeField(_origin, 'Départ', 'Gare Marrakech', origin: true),
+            _placeField(_origin, 'Departure', 'Marrakech Train Station', origin: true),
             const SizedBox(height: 3),
-            _placeField(_destination, 'Destination', 'Campus universitaire',
+            _placeField(_destination, 'Destination', 'University campus',
                 origin: false),
           ])),
           const SizedBox(width: 10),
           TripCircleButton(
-            tooltip: 'Inverser les lieux',
+            tooltip: 'Swap locations',
             onPressed: _saving ? null : _swap,
             child: AnimatedRotation(
               turns: _turns,
@@ -371,7 +371,7 @@ class _TripFormState extends ConsumerState<TripForm>
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                const TripNote('Véhicule utilisé'),
+                const TripNote('Vehicle'),
                 Text(selected.name,
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 TripNote(
@@ -385,15 +385,15 @@ class _TripFormState extends ConsumerState<TripForm>
       );
     }
     if (vehicles.isLoading) {
-      return const DriverCard(child: TripNote('Chargement des véhicules…'));
+      return const DriverCard(child: TripNote('Loading vehicles…'));
     }
     if (vehicles.hasError) {
       return DriverCard(
         child: Row(children: [
-          const Expanded(child: Text('Véhicules indisponibles')),
+          const Expanded(child: Text('Vehicles unavailable')),
           TextButton(
               onPressed: () => ref.invalidate(vehiclesProvider),
-              child: const Text('Réessayer')),
+              child: const Text('Try again')),
         ]),
       );
     }
@@ -401,7 +401,7 @@ class _TripFormState extends ConsumerState<TripForm>
       return DriverCard(
         child: TextButton(
           onPressed: () => _chooseVehicle(eligible, null),
-          child: const Text('Choisir un véhicule approuvé'),
+          child: const Text('Choose an approved vehicle'),
         ),
       );
     }
@@ -409,13 +409,13 @@ class _TripFormState extends ConsumerState<TripForm>
       child: Row(children: [
         Expanded(
             child: Text(widget.isPreview
-                ? 'Aucun véhicule disponible'
-                : 'Aucun véhicule approuvé disponible')),
+                ? 'No vehicles available'
+                : 'No approved vehicles available')),
         TextButton(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => VehiclesPage(isDemo: widget.isPreview),
           )),
-          child: const Text('Ajouter'),
+          child: const Text('Add'),
         ),
       ]),
     );
@@ -431,7 +431,7 @@ class _TripFormState extends ConsumerState<TripForm>
         spacing: 8,
         runSpacing: 4,
         children: [
-          const TripNote('Heure de départ'),
+          const TripNote('Departure time'),
           Row(mainAxisSize: MainAxisSize.min, children: [
             TripDaySegment(
               selected: today
@@ -447,7 +447,7 @@ class _TripFormState extends ConsumerState<TripForm>
             ),
             const SizedBox(width: 6),
             TripCircleButton(
-              tooltip: 'Choisir une date',
+              tooltip: 'Choose a date',
               onPressed: _saving ? null : _pickDay,
               child: const Icon(Icons.calendar_today_outlined, size: 16),
             ),
@@ -471,7 +471,7 @@ class _TripFormState extends ConsumerState<TripForm>
       children: [
         Row(children: [
           TripCircleButton(
-            tooltip: 'Retirer 15 minutes',
+            tooltip: 'Subtract 15 minutes',
             onPressed: _saving
                 ? null
                 : () => _setDeparture(minutes: (_minutes - 15) % 1440),
@@ -479,7 +479,7 @@ class _TripFormState extends ConsumerState<TripForm>
           ),
           Expanded(
             child: Tooltip(
-              message: 'Choisir l’heure',
+              message: 'Choose a time',
               child: InkWell(
                 onTap: _saving ? null : _pickTime,
                 borderRadius: BorderRadius.circular(24),
@@ -511,7 +511,7 @@ class _TripFormState extends ConsumerState<TripForm>
             ),
           ),
           TripCircleButton(
-            tooltip: 'Ajouter 15 minutes',
+            tooltip: 'Add 15 minutes',
             onPressed: _saving
                 ? null
                 : () => _setDeparture(minutes: (_minutes + 15) % 1440),
@@ -522,7 +522,7 @@ class _TripFormState extends ConsumerState<TripForm>
           const Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
-              'Choisissez une date et une heure de départ futures.',
+              'Choose a future departure date and time.',
               style: TextStyle(color: driverError, fontSize: 12),
             ),
           ),
@@ -541,10 +541,10 @@ class _TripFormState extends ConsumerState<TripForm>
   Widget _seatControl(int capacity, int seats) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const TripNote('Places disponibles'),
+          const TripNote('Available seats'),
           const SizedBox(height: 8),
           if (capacity < 1)
-            const TripNote('Sélectionnez un véhicule')
+            const TripNote('Select a vehicle')
           else
             Wrap(spacing: 10, runSpacing: 8, children: [
               for (var i = 1; i <= math.min(capacity, 7); i++)
@@ -556,7 +556,7 @@ class _TripFormState extends ConsumerState<TripForm>
                 ),
               if (capacity > 7)
                 TripCircleButton(
-                  tooltip: 'Choisir un autre nombre de places',
+                  tooltip: 'Choose a different number of seats',
                   onPressed: _saving ? null : () => _moreSeats(capacity, seats),
                   child: Text(seats > 7 ? '$seats' : '+',
                       maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -569,8 +569,8 @@ class _TripFormState extends ConsumerState<TripForm>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Flexible(child: TripNote('Contribution / passager')),
-            Text(_price == 0 ? 'Gratuit' : '$_price DH',
+            const Flexible(child: TripNote('Contribution per passenger')),
+            Text(_price == 0 ? 'Free' : '$_price DH',
                 style:
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           ]),
@@ -592,13 +592,13 @@ class _TripFormState extends ConsumerState<TripForm>
               divisions: 40,
               value: _price.toDouble(),
               semanticFormatterCallback: (value) =>
-                  '${value.round()} DH par passager',
+                  '${value.round()} MAD per passenger',
               onChanged: _saving
                   ? null
                   : (value) => setState(() => _price = value.round()),
             ),
           ),
-          TripNote('Jusqu’à ${seats * _price} DH pour ce trajet'),
+          TripNote('Up to ${seats * _price} DH for this trip'),
         ],
       );
 
@@ -660,7 +660,7 @@ class _TripFormState extends ConsumerState<TripForm>
                                   width: 44,
                                   child: Navigator.canPop(context)
                                       ? TripCircleButton(
-                                          tooltip: 'Retour',
+                                          tooltip: 'Back',
                                           onPressed: _saving
                                               ? null
                                               : () =>
@@ -673,14 +673,14 @@ class _TripFormState extends ConsumerState<TripForm>
                                     child: Center(
                                         child: DriverSectionHeader(
                                   editing
-                                      ? 'Modifier le trajet'
-                                      : 'Publier un trajet',
+                                      ? 'Edit trip'
+                                      : 'Publish a trip',
                                 ))),
                                 const SizedBox(width: 44),
                               ],
                             ),
                             if (widget.isPreview)
-                              const Center(child: TripNote('Aperçu local')),
+                              const Center(child: TripNote('Local preview')),
                             const SizedBox(height: 12),
                             _reveal(2, _routeCard()),
                             const SizedBox(height: 6),
@@ -731,10 +731,10 @@ class _TripFormState extends ConsumerState<TripForm>
                           editing
                               ? (_saving
                                   ? 'Enregistrement…'
-                                  : 'Enregistrer les modifications')
+                                  : 'Save changes')
                               : (_saving
                                   ? 'Publication…'
-                                  : 'Publier le trajet'),
+                                  : 'Publish trip'),
                           style: const TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w700)),
                     ),
@@ -767,7 +767,7 @@ class _SeatDialogState extends State<_SeatDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Places disponibles'),
+        title: const Text('Available seats'),
         content: Form(
           key: _form,
           child: TextFormField(
@@ -777,7 +777,7 @@ class _SeatDialogState extends State<_SeatDialog> {
             validator: (value) {
               final seats = int.tryParse(value?.trim() ?? '');
               return seats == null || seats < 1 || seats > widget.capacity
-                  ? 'Choisissez de 1 à ${widget.capacity} places.'
+                  ? 'Choose between 1 and ${widget.capacity} seats.'
                   : null;
             },
           ),
@@ -785,14 +785,14 @@ class _SeatDialogState extends State<_SeatDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler')),
+              child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               if (_form.currentState!.validate()) {
                 Navigator.pop(context, int.parse(_controller.text.trim()));
               }
             },
-            child: const Text('Choisir'),
+            child: const Text('Select'),
           ),
         ],
       );

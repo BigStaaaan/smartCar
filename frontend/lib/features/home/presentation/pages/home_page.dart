@@ -63,17 +63,17 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: AlertDialog(
           title: Text(
             isPending
-                ? 'Compte en cours de vérification'
+                ? 'Account under review'
                 : isRejected
-                    ? 'Vérification refusée'
-                    : 'Vérification requise',
+                    ? 'Verification declined'
+                    : 'Verification required',
           ),
           content: Text(
             isPending
-                ? 'Votre demande de vérification a été soumise. Notre équipe Support examine actuellement votre dossier. Vous pourrez accéder à SmartCar après approbation.'
+                ? 'Your verification request has been submitted. Our support team is reviewing it. You will be able to access SmartCar after approval.'
                 : isRejected
-                    ? 'Votre demande de vérification a été refusée. Veuillez corriger vos informations et soumettre une nouvelle demande.'
-                    : 'Vous devez vérifier votre identité universitaire avant d\'accéder aux fonctionnalités de SmartCar.',
+                    ? 'Your verification request was declined. Update your information and submit a new request.'
+                    : 'Verify your university identity to access SmartCar features.',
           ),
           actions: [
             TextButton(
@@ -81,7 +81,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Navigator.of(dialogContext).pop();
                 _disconnect();
               },
-              child: const Text('Se déconnecter'),
+              child: const Text('Sign out'),
             ),
             if (isPending)
               FilledButton(
@@ -91,7 +91,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   _gateDialogOpen = false;
                   if (mounted) _checkVerificationGate();
                 },
-                child: const Text('Actualiser'),
+                child: const Text('Refresh'),
               )
             else
               FilledButton(
@@ -103,8 +103,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                   if (mounted) _checkVerificationGate();
                 },
                 child: Text(isRejected
-                    ? 'Corriger mes informations'
-                    : 'Vérifier mon compte'),
+                    ? 'Update my information'
+                    : 'Verify my account'),
               ),
           ],
         ),
@@ -192,13 +192,13 @@ class _HomePageState extends ConsumerState<HomePage> {
       if (sameAccount() && !success) {
         messenger.showSnackBar(SnackBar(
           content: Text(ref.read(authProvider).errorMessage ??
-              'Activation impossible. Réessayez.'),
+              'Could not activate this feature. Please try again.'),
         ));
       }
     } catch (_) {
       if (sameAccount()) {
         messenger.showSnackBar(const SnackBar(
-          content: Text('Impossible de vérifier vos véhicules. Réessayez.'),
+          content: Text('Could not check your vehicles. Please try again.'),
         ));
       }
     } finally {
@@ -230,16 +230,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                         const SizedBox(height: 16),
                         Text(
                           user?.verificationStatus == 'PENDING'
-                              ? 'Compte en attente de vérification'
-                              : 'Vérification universitaire requise',
+                              ? 'Account awaiting verification'
+                              : 'University verification required',
                           style: AppTypography.headlineSm,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           user?.verificationStatus == 'PENDING'
-                              ? 'Votre dossier est en cours d\'examen par notre équipe Support. Aucune fonctionnalité n\'est accessible avant l\'approbation.'
-                              : 'Veuillez vérifier votre compte pour accéder aux fonctionnalités de SmartCar.',
+                              ? 'Our support team is reviewing your application. SmartCar features will be available after approval.'
+                              : 'Verify your account to access SmartCar features.',
                           style: AppTypography.bodyMd,
                           textAlign: TextAlign.center,
                         ),
@@ -248,13 +248,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                           FilledButton.icon(
                             onPressed: _verifyUniversity,
                             icon: const Icon(Icons.verified_user_outlined),
-                            label: const Text('Vérifier mon compte'),
+                            label: const Text('Verify my account'),
                           ),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: _disconnect,
                           icon: const Icon(Icons.logout),
-                          label: const Text('Se déconnecter'),
+                          label: const Text('Sign out'),
                         ),
                       ],
                     ),
