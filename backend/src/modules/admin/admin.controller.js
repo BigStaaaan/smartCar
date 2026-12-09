@@ -5,9 +5,14 @@ async function getOverview(_req, res) {
   return res.json(overview);
 }
 
+async function getActivityAnalytics(req, res) {
+  const analytics = await adminService.getActivityAnalytics(req.query);
+  return res.json(analytics);
+}
+
 async function listUsers(req, res) {
-  const users = await adminService.listUsers(req.query);
-  return res.json({ users });
+  const { items, pagination } = await adminService.listUsers(req.query);
+  return res.json({ users: items, pagination });
 }
 
 async function updateUserStatus(req, res) {
@@ -21,8 +26,8 @@ async function updateUserStatus(req, res) {
 }
 
 async function listVehicles(req, res) {
-  const vehicles = await adminService.listVehicles(req.query);
-  return res.json({ vehicles });
+  const { items, pagination } = await adminService.listVehicles(req.query);
+  return res.json({ vehicles: items, pagination });
 }
 
 async function decideVehicle(req, res) {
@@ -36,8 +41,8 @@ async function decideVehicle(req, res) {
 }
 
 async function listTrips(req, res) {
-  const trips = await adminService.listTrips(req.query);
-  return res.json({ trips });
+  const { items, pagination } = await adminService.listTrips(req.query);
+  return res.json({ trips: items, pagination });
 }
 
 async function cancelTrip(req, res) {
@@ -56,6 +61,7 @@ async function listActivityLogs(req, res) {
 
 module.exports = {
   getOverview,
+  getActivityAnalytics,
   listUsers,
   updateUserStatus,
   listVehicles,

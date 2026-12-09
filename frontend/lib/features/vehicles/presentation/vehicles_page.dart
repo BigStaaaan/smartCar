@@ -25,7 +25,10 @@ class VehiclesPage extends ConsumerWidget {
       data: driverTheme(),
       child: Builder(
         builder: (context) => Scaffold(
-          appBar: AppBar(title: const Text('Mes véhicules')),
+          appBar: AppBar(
+            centerTitle: true,
+            title: const Text('My Vehicles'),
+          ),
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -445,19 +448,8 @@ class _VehicleDetailsPageState extends ConsumerState<_VehicleDetailsPage> {
       canPop: !_deleting,
       child: Scaffold(
         appBar: AppBar(
-          title: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SmartCarLogo(
-                variant: SmartCarLogoVariant.iconOnly,
-                symbolSize: 28,
-              ),
-              SizedBox(width: 8),
-              Flexible(
-                  child: Text('Détail du véhicule',
-                      maxLines: 1, overflow: TextOverflow.ellipsis)),
-            ],
-          ),
+          centerTitle: true,
+          title: const Text('Détail du véhicule'),
         ),
         body: SafeArea(
           child: Center(
