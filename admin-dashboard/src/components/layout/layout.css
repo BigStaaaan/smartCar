@@ -36,7 +36,7 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+  background: var(--surface-low);
   border: 1px solid #c7d2fe;
 }
 
@@ -156,14 +156,13 @@
 }
 
 .admin-nav-active {
-  background: linear-gradient(90deg, #3a3fe5 0%, #4f46e5 100%);
+  background: var(--surface-low);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 6px 14px -6px rgba(58, 63, 229, 0.55);
 }
 
 .admin-nav-active:hover {
-  background: linear-gradient(90deg, #3438d4 0%, #4338ca 100%);
+  background: var(--surface-low);
   color: #ffffff;
 }
 
@@ -273,5 +272,338 @@
     height: 44px;
     margin: 0 auto;
     padding: 0;
+  }
+}
+
+.admin-shell {
+  grid-template-columns: 232px minmax(0, 1fr);
+  background: var(--canvas);
+}
+
+.admin-sidebar {
+  z-index: 20;
+  gap: 18px;
+  padding: 22px 14px 16px;
+  background: #09090b;
+  border-right-color: var(--border);
+}
+
+.admin-sidebar-header {
+  padding: 2px 6px 16px;
+  border-bottom-color: var(--border);
+}
+
+.brand-icon-wrap {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.brand-svg {
+  width: 34px;
+  height: 34px;
+}
+
+.brand-name {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.brand-name-accent {
+  color: var(--primary-dark);
+}
+
+.brand-admin-pill {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-low);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.brand-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-nav {
+  gap: 22px;
+}
+
+.admin-nav-group {
+  gap: 8px;
+}
+
+.admin-nav-section {
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.admin-nav-list {
+  gap: 2px;
+}
+
+.admin-nav-link {
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.admin-nav-link:hover {
+  background: var(--surface-low);
+  color: var(--ink);
+}
+
+.admin-nav-icon,
+.admin-nav-link:hover .admin-nav-icon {
+  color: #b7b2ba;
+}
+
+.admin-nav-active,
+.admin-nav-active:hover {
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.admin-nav-active .admin-nav-icon,
+.admin-nav-active:hover .admin-nav-icon {
+  color: var(--primary-dark);
+}
+
+.admin-nav-label {
+  position: relative;
+}
+
+.admin-nav-active .admin-nav-label::after {
+  position: absolute;
+  right: 0;
+  bottom: -5px;
+  left: 0;
+  height: 1px;
+  background: var(--accent);
+  content: '';
+}
+
+.admin-sidebar-footer {
+  padding-top: 12px;
+  border-top-color: var(--border);
+}
+
+.signout {
+  min-height: 38px;
+  justify-content: flex-start;
+  padding: 0 10px;
+  border-color: var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.signout:hover {
+  background: var(--surface-low);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.signout-icon {
+  color: var(--muted);
+}
+
+.admin-main {
+  min-height: 100vh;
+  background: var(--canvas);
+}
+
+.admin-topbar {
+  height: 64px;
+  justify-content: space-between;
+  padding: 0 30px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-topbar-scope,
+.admin-topbar-account {
+  display: flex;
+  align-items: center;
+}
+
+.admin-topbar-scope {
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-topbar-scope strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.admin-topbar-account {
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-account-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-low);
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-account-email {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-mobile-toggle,
+.admin-nav-scrim {
+  display: none;
+}
+
+#admin-main-content {
+  min-width: 0;
+}
+
+@media (max-width: 880px) {
+  .admin-shell {
+    display: block;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(280px, 84vw);
+    height: 100dvh;
+    align-items: stretch;
+    padding: 22px 14px 16px;
+    transform: translateX(-102%);
+    transition: transform 180ms ease;
+  }
+
+  .admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .admin-sidebar-header {
+    padding: 2px 6px 16px;
+  }
+
+  .brand-text-group,
+  .admin-nav-section,
+  .admin-nav-label,
+  .signout-label {
+    display: initial;
+  }
+
+  .admin-nav {
+    width: auto;
+    align-items: stretch;
+  }
+
+  .admin-nav-link {
+    width: auto;
+    height: auto;
+    justify-content: flex-start;
+  }
+
+  .admin-sidebar-footer {
+    width: auto;
+  }
+
+  .signout {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0 10px;
+  }
+
+  .admin-topbar {
+    height: 56px;
+    gap: 12px;
+    padding: 0 18px;
+  }
+
+  .admin-mobile-toggle {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .admin-mobile-toggle:hover {
+    background: var(--surface-low);
+  }
+
+  .admin-mobile-toggle svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .admin-topbar-scope {
+    margin-right: auto;
+  }
+
+  .admin-nav-scrim {
+    position: fixed;
+    z-index: 15;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(0, 0, 0, 0.62);
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-topbar {
+    padding: 0 12px;
+  }
+
+  .admin-topbar-account {
+    gap: 6px;
+  }
+
+  .admin-account-email {
+    max-width: 132px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar,
+  .admin-nav-link,
+  .admin-mobile-toggle {
+    transition: none;
   }
 }

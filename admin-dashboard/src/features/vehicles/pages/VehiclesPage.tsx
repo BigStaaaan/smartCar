@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../../services/api';
+import PaginationControls, { type PaginationMetadata } from '../../../components/PaginationControls';
 import '../../../styles/admin-pages.css';
 
 type VehicleRow = {
@@ -19,16 +20,24 @@ export default function VehiclesPage() {
   const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMetadata | null>(null);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  async function loadVehicles() {
+  async function loadVehicles(pageToLoad = page) {
     setLoading(true);
     try {
       const res = await api.get('/admin/vehicles', {
-        params: { status: statusFilter, search: search.trim() || undefined },
+        params: { status: statusFilter, search: search.trim() || undefined, page: pageToLoad },
       });
+      const nextPagination = res.data.pagination as PaginationMetadata;
+      if (pageToLoad > Math.max(1, nextPagination.totalPages)) {
+        setPage(Math.max(1, nextPagination.totalPages));
+        return;
+      }
       setVehicles((res.data.vehicles as VehicleRow[]) ?? []);
+      setPagination(nextPagination);
     } catch {
       setToast({ type: 'err', text: 'Unable to load vehicles.' });
     } finally {
@@ -37,8 +46,16 @@ export default function VehiclesPage() {
   }
 
   useEffect(() => {
-    loadVehicles();
-  }, [statusFilter]);
+    void loadVehicles(page);
+  }, [statusFilter, page]);
+
+  function searchVehicles() {
+    if (page !== 1) {
+      setPage(1);
+      return;
+    }
+    void loadVehicles(1);
+  }
 
   async function decide(vehicle: VehicleRow, decision: 'APPROVED' | 'REJECTED') {
     let reason = '';
@@ -70,7 +87,7 @@ export default function VehiclesPage() {
           <h1>Vehicle Management</h1>
           <p>Review driver vehicles. Only approved vehicles can publish trips.</p>
         </div>
-        <button type="button" className="adm-btn primary" onClick={loadVehicles} disabled={loading}>
+        <button type="button" className="adm-btn primary" onClick={() => void loadVehicles()} disabled={loading}>
           ↻ Refresh
         </button>
       </div>
@@ -82,7 +99,10 @@ export default function VehiclesPage() {
               key={st}
               type="button"
               className={`adm-tab ${statusFilter === st ? 'active' : ''}`}
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                setPage(1);
+                setStatusFilter(st);
+              }}
             >
               {st}
             </button>
@@ -94,9 +114,9 @@ export default function VehiclesPage() {
             placeholder="Search plate, make, owner..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && loadVehicles()}
+            onKeyDown={(e) => e.key === 'Enter' && searchVehicles()}
           />
-          <button type="button" className="adm-btn neutral" onClick={loadVehicles}>
+          <button type="button" className="adm-btn neutral" onClick={searchVehicles}>
             Search
           </button>
         </div>
@@ -170,6 +190,11 @@ export default function VehiclesPage() {
           </table>
           {!loading && vehicles.length === 0 && <p className="adm-empty">No vehicles found.</p>}
         </div>
+        <PaginationControls
+          pagination={pagination}
+          loading={loading}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );
