@@ -1,10 +1,51 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
 import { api } from '../../../services/api';
+import ActivityChart, {
+  type ActivityMetric,
+  type ActivityPoint,
+  type AnalyticsPeriod,
+} from './ActivityChart';
 import './overview.css';
 
-type RequestItem = {
-  id: string | null;
+type OverviewStats = {
+  users: {
+    total: number;
+    active: number;
+    pending: number;
+    suspended: number;
+  };
+  verifications: {
+    total: number;
+    pending: number;
+    approved: number;
+    declined: number;
+  };
+  vehicles: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+  };
+  trips: {
+    total: number;
+    published: number;
+    inProgress: number;
+    completed: number;
+    cancelled: number;
+  };
+  bookings: {
+    total: number;
+  };
+};
+
+type ActivityAnalytics = {
+  period: AnalyticsPeriod;
+  points: ActivityPoint[];
+};
+
+type VerificationRequest = {
   firebaseUid: string;
   fullName: string;
   email: string;
@@ -12,367 +53,440 @@ type RequestItem = {
   university: string;
   universityEmail: string | null;
   faculty: string | null;
-  status: 'not_submitted' | 'pending' | 'approved' | 'declined';
   submittedAt: string | null;
 };
 
-function initials(name?: string) {
-  const parts = String(name || 'U').trim().split(/\s+/);
-  return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || 'U';
+type ActivityLog = {
+  id: string;
+  action: string;
+  reason: string | null;
+  createdAt: string;
+  targetUser: {
+    fullName: string;
+    email: string;
+  } | null;
+  actorUser: {
+    fullName: string;
+    email: string;
+  } | null;
+};
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+function formatDate(value: string | null) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+  }).format(date);
+}
+
+function formatTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function readableAction(action: string) {
+  return action.replace(/_/g, ' ').toLowerCase();
 }
 
 export default function OverviewPage() {
-  const [requests, setRequests] = useState<RequestItem[]>([]);
-  const [timeframe, setTimeframe] = useState<'Day' | 'Week' | 'Month' | 'Term'>('Day');
-  const [loading, setLoading] = useState(false);
+  const [summary, setSummary] = useState<OverviewStats | null>(null);
+  const [pendingRequests, setPendingRequests] = useState<VerificationRequest[] | null>(null);
+  const [activity, setActivity] = useState<ActivityLog[] | null>(null);
+  const [analytics, setAnalytics] = useState<ActivityAnalytics | null>(null);
+  const [analyticsPeriod, setAnalyticsPeriod] = useState<AnalyticsPeriod>('30d');
+  const [activityMetric, setActivityMetric] = useState<ActivityMetric>('users');
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null,
+  );
+  const [busyUid, setBusyUid] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const analyticsRequest = useRef(0);
 
-  async function loadOverview() {
-    setLoading(true);
+  async function loadSummary() {
+    setSummaryError(null);
     try {
-      const res = await api.get('/verification/admin/requests', {
-        params: { status: 'ALL' },
-      });
-      setRequests((res.data.requests as RequestItem[]) ?? []);
+      const response = await api.get<OverviewStats>('/admin/overview');
+      setSummary(response.data);
+      setLastUpdated(new Date());
     } catch {
-      // keep existing state on transient error
+      setSummaryError('Could not load operations metrics.');
+    }
+  }
+
+  async function loadQueue() {
+    setQueueError(null);
+    try {
+      const response = await api.get<{ requests: VerificationRequest[] }>(
+        '/verification/admin/requests',
+        { params: { status: 'pending' } },
+      );
+      setPendingRequests(response.data.requests);
+    } catch {
+      setQueueError('Could not load university reviews.');
+    }
+  }
+
+  async function loadActivity() {
+    setActivityError(null);
+    try {
+      const response = await api.get<{ logs: ActivityLog[] }>('/admin/activity-logs', {
+        params: { limit: 5 },
+      });
+      setActivity(response.data.logs);
+    } catch {
+      setActivityError('Could not load recent admin activity.');
+    }
+  }
+
+  async function loadAnalytics(period: AnalyticsPeriod) {
+    const requestId = analyticsRequest.current + 1;
+    analyticsRequest.current = requestId;
+    setAnalyticsLoading(true);
+    setAnalyticsError(null);
+    setAnalytics(null);
+    try {
+      const response = await api.get<ActivityAnalytics>('/admin/analytics', { params: { period } });
+      if (requestId === analyticsRequest.current) setAnalytics(response.data);
+    } catch (error) {
+      if (requestId === analyticsRequest.current) {
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        setAnalyticsError(
+          status === 404
+            ? 'The analytics endpoint is missing from this backend. Restart or deploy the updated backend.'
+            : status !== undefined && status >= 500
+              ? 'The backend could not read activity data from the database. Check the backend logs and database connection.'
+              : !axios.isAxiosError(error) || !error.response
+                ? 'Could not reach the backend to load activity analysis.'
+                : 'Could not load activity analysis. Check administrator access and try again.',
+        );
+      }
     } finally {
-      setLoading(false);
+      if (requestId === analyticsRequest.current) setAnalyticsLoading(false);
+    }
+  }
+
+  async function refreshOverview() {
+    setRefreshing(true);
+    try {
+      await Promise.all([loadSummary(), loadQueue(), loadActivity(), loadAnalytics(analyticsPeriod)]);
+    } finally {
+      setRefreshing(false);
     }
   }
 
   useEffect(() => {
-    loadOverview();
+    void refreshOverview();
   }, []);
 
-  async function quickApprove(firebaseUid: string) {
-    setLoading(true);
+  function changeAnalyticsPeriod(period: AnalyticsPeriod) {
+    setAnalyticsPeriod(period);
+    void loadAnalytics(period);
+  }
+
+  async function approveRequest(request: VerificationRequest) {
+    setBusyUid(request.firebaseUid);
+    setActionMessage(null);
     try {
-      await api.post(`/verification/admin/requests/${firebaseUid}/decision`, {
+      await api.post(`/verification/admin/requests/${request.firebaseUid}/decision`, {
         decision: 'APPROVED',
       });
-      await loadOverview();
+      setActionMessage({
+        type: 'success',
+        text: `${request.fullName} is approved for university access.`,
+      });
+      await Promise.all([loadSummary(), loadQueue(), loadActivity()]);
+    } catch {
+      setActionMessage({
+        type: 'error',
+        text: `Could not approve ${request.fullName}. The review is still in the queue.`,
+      });
     } finally {
-      setLoading(false);
+      setBusyUid(null);
     }
   }
 
-  const stats = useMemo(() => {
-    const total = requests.length;
-    const pendingList = requests.filter((r) => r.status === 'pending');
-    const approved = requests.filter((r) => r.status === 'approved').length;
-    const declined = requests.filter((r) => r.status === 'declined').length;
-    const students = requests.filter((r) => r.accountType !== 'staff').length;
-    const staff = requests.filter((r) => r.accountType === 'staff').length;
-    const approvalRate =
-      approved + declined > 0 ? Math.round((approved / (approved + declined)) * 100) : 100;
-    return { total, pendingList, approved, declined, students, staff, approvalRate };
-  }, [requests]);
+  const metrics = [
+    {
+      label: 'Members',
+      value: summary?.users.total,
+      note: summary ? `${summary.users.active} active accounts` : 'Current accounts',
+      to: '/users',
+    },
+    {
+      label: 'University reviews',
+      value: summary?.verifications.pending,
+      note: summary
+        ? `${summary.verifications.approved} approved · ${summary.verifications.declined} declined`
+        : 'Waiting for review data',
+      to: '/verification',
+    },
+    {
+      label: 'Vehicles to review',
+      value: summary?.vehicles.pending,
+      note: summary
+        ? `${summary.vehicles.approved} approved · ${summary.vehicles.rejected} rejected`
+        : 'Waiting for fleet data',
+      to: '/vehicles',
+    },
+    {
+      label: 'Trips in progress',
+      value: summary?.trips.inProgress,
+      note: summary ? `${summary.trips.published} published trips` : 'Waiting for trip data',
+      to: '/trips',
+    },
+  ];
 
   return (
-    <div className="ov-page">
-      <section className="ov-hero" aria-label="Campus Transit Hero">
-        <div className="ov-hero-float" aria-hidden="true">
-          <svg viewBox="0 0 128 128" fill="none" className="ov-hero-svg">
-            <path
-              d="M64 12C40.804 12 22 30.804 22 54C22 79.5 52.5 106.2 61.2 113.6C62.8 115 65.2 115 66.8 113.6C75.5 106.2 106 79.5 106 54C106 30.804 87.196 12 64 12Z"
-              fill="#3A3FE5"
-            />
-            <path
-              d="M40 58L45.5 43.5C46.7 40.2 49.8 38 53.3 38H74.7C78.2 38 81.3 40.2 82.5 43.5L88 58V67C88 68.7 86.7 70 85 70H81C79.3 70 78 68.7 78 67V65H50V67C50 68.7 48.7 70 47 70H43C41.3 70 40 68.7 40 67V58Z"
-              fill="#FFFFFF"
-            />
-            <path d="M48 52L51.2 43.5H76.8L80 52H48Z" fill="#5352B7" />
-            <path
-              d="M44 79C53 84 75 84 84 79"
-              stroke="#C2C1FF"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          </svg>
+    <div className="ops-page">
+      <header className="ops-heading">
+        <div>
+          <h1>Campus operations</h1>
+          <p>Identity and vehicle checks keep university rides accountable.</p>
         </div>
-
-        <div className="ov-eyebrow-row">
-          <span className="ov-pill-eyebrow">OPERATIONS CONTROL</span>
-          <span className="ov-dot" />
-          <span className="ov-sync-text">
-            {loading ? 'Syncing live data...' : 'Live synced with MySQL'}
+        <div className="ops-heading-tools">
+          <span className="ops-updated">
+            {lastUpdated
+              ? `Updated ${new Intl.DateTimeFormat(undefined, {
+                  timeStyle: 'short',
+                }).format(lastUpdated)}`
+              : 'Awaiting data'}
           </span>
-        </div>
-
-        <h1 className="ov-hero-title">Campus Transit Overview</h1>
-        <p className="ov-hero-sub">
-          Real-time university verification, carpool volume, and UIZ campus hub telemetry.
-        </p>
-
-        <div className="ov-header-actions">
-          <span className="ov-chip-info">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ov-inline-svg" aria-hidden="true">
-              <circle cx="12" cy="12" r="2" />
-              <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
-            </svg>
-            Mesh Network: Active (4 Hubs)
-          </span>
-          <button type="button" className="ov-btn-primary" onClick={loadOverview} disabled={loading}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ov-inline-svg" aria-hidden="true">
-              <polyline points="23 4 23 10 17 10" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
-            Refresh Overview
+          <button
+            type="button"
+            className="ops-refresh"
+            onClick={() => void refreshOverview()}
+            disabled={refreshing}
+          >
+            {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
+      </header>
+
+      {actionMessage && (
+        <div
+          className={`ops-message ${actionMessage.type}`}
+          role={actionMessage.type === 'error' ? 'alert' : 'status'}
+        >
+          <span>{actionMessage.text}</span>
+          <button type="button" onClick={() => setActionMessage(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <section className="ops-metric-strip" aria-label="SmartCar operations metrics">
+        {metrics.map((metric) => (
+          <Link className="ops-metric" to={metric.to} key={metric.label}>
+            <span className="ops-metric-label">{metric.label}</span>
+            <strong className="ops-metric-value">
+              {metric.value === undefined ? '—' : metric.value.toLocaleString()}
+            </strong>
+            <span className="ops-metric-note">{metric.note}</span>
+          </Link>
+        ))}
       </section>
 
-      <div className="ov-kpi-grid">
-        <div className="ov-kpi-card">
-          <div className="ov-kpi-top">
-            <span>TOTAL SUBMISSIONS</span>
-            <span className="ov-kpi-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-          </div>
-          <div className="ov-kpi-val">{stats.total}</div>
-          <div className="ov-kpi-sub">
-            {stats.students} Students · {stats.staff} Staff
-          </div>
-          <div className="ov-progress-track">
-            <div
-              className="ov-progress-fill"
-              style={{ width: `${stats.total ? (stats.students / stats.total) * 100 : 80}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="ov-kpi-card">
-          <div className="ov-kpi-top">
-            <span>PENDING ID REVIEWS</span>
-            <span className="ov-kpi-icon warn" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <circle cx="9" cy="11.5" r="2" />
-                <path d="M6.5 16a3 3 0 0 1 5 0" />
-                <path d="M14.5 10h3.5M14.5 14h3.5" />
-              </svg>
-            </span>
-          </div>
-          <div className="ov-kpi-val danger">{stats.pendingList.length}</div>
-          <div className="ov-kpi-footer">
-            <span className="ov-kpi-sub">Awaiting manual review</span>
-            <Link to="/verification" className="ov-review-cta">
-              <span>Review Queue</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="ov-cta-arrow" aria-hidden="true">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </Link>
-          </div>
-        </div>
-
-        <div className="ov-kpi-card">
-          <div className="ov-kpi-top">
-            <span>APPROVED MEMBERS</span>
-            <span className="ov-kpi-icon ok" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-            </span>
-          </div>
-          <div className="ov-kpi-val-row">
-            <span className="ov-kpi-val">{stats.approved}</span>
-            <span className="ov-badge-soft">Verified</span>
-          </div>
-          <div className="ov-kpi-sub">Full SmartCar access granted</div>
-        </div>
-
-        <div className="ov-kpi-card">
-          <div className="ov-kpi-top">
-            <span>APPROVAL RATE</span>
-            <span className="ov-kpi-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <polyline points="9 12 11 14 15 10" />
-              </svg>
-            </span>
-          </div>
-          <div className="ov-kpi-val-row">
-            <span className="ov-kpi-val">{stats.approvalRate}%</span>
-            <span className="ov-badge-muted">{stats.declined} declined</span>
-          </div>
-          <div className="ov-kpi-sub">Zero Stranger Guarantee active</div>
-        </div>
-      </div>
-
-      <div className="ov-main-grid">
-        <div className="ov-left-col">
-          <div className="ov-card">
-            <div className="ov-card-head">
+      <div className="ops-main-grid">
+        <div className="ops-primary-stack">
+          <section className="ops-panel ops-review-panel" aria-labelledby="ops-review-title">
+            <header className="ops-panel-heading">
               <div>
-                <h2>Carpool Volume &amp; Campus Rhythms</h2>
-                <p>Peak times: 7–9 AM morning commuter flow, 4–7 PM campus returns</p>
+                <h2 id="ops-review-title">University review queue</h2>
+                <p>Approve verified students and staff before they join campus rides.</p>
               </div>
-              <div className="ov-seg">
-                {(['Day', 'Week', 'Month', 'Term'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={timeframe === t ? 'active' : ''}
-                    onClick={() => setTimeframe(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
+              <Link to="/verification" className="ops-text-link">
+                Open queue
+              </Link>
+            </header>
+
+            {queueError ? (
+              <div className="ops-inline-error" role="alert">
+                <span>{queueError}</span>
+                <button type="button" onClick={() => void loadQueue()}>
+                  Retry
+                </button>
               </div>
-            </div>
-            <div className="ov-chart-wrap">
-              <svg viewBox="0 0 600 180" className="ov-svg">
-                <defs>
-                  <linearGradient id="kcArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3a3fe5" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#3a3fe5" stopOpacity="0.01" />
-                  </linearGradient>
-                </defs>
-                <rect x="75" y="15" width="110" height="145" rx="12" fill="#f0ecf4" opacity="0.7" />
-                <rect x="340" y="15" width="140" height="145" rx="12" fill="#f0ecf4" opacity="0.7" />
-                <path
-                  d="M 20 150 C 80 140, 100 35, 130 35 C 165 35, 195 120, 260 115 C 320 110, 365 25, 410 25 C 460 25, 510 130, 580 145 L 580 160 L 20 160 Z"
-                  fill="url(#kcArea)"
-                />
-                <path
-                  d="M 20 150 C 80 140, 100 35, 130 35 C 165 35, 195 120, 260 115 C 320 110, 365 25, 410 25 C 460 25, 510 130, 580 145"
-                  fill="none"
-                  stroke="#3a3fe5"
-                  strokeWidth="3"
-                />
-                <text x="130" y="25" textAnchor="middle" fontSize="10" fill="#3a3fe5" fontWeight="700">
-                  AM PEAK
-                </text>
-                <text x="410" y="16" textAnchor="middle" fontSize="10" fill="#3a3fe5" fontWeight="700">
-                  PM COMMUTE
-                </text>
-              </svg>
-            </div>
-          </div>
-
-          <div className="ov-card">
-            <div className="ov-card-head">
-              <h2>Campus Geofences &amp; UIZ Hubs</h2>
-              <span className="ov-badge-soft">4 Monitored Zones</span>
-            </div>
-            <div className="ov-hubs-grid">
-              {[
-                { name: 'Faculté des Sciences', sub: 'Campus Dakhla', status: 'Normal (2m wait)' },
-                { name: 'ENSA Agadir', sub: 'Complexe Universitaire', status: 'Active (4m wait)' },
-                { name: 'ENCG Agadir', sub: 'Hay Salam Hub', status: 'Smooth (1m wait)' },
-                { name: 'Faculté de Médecine', sub: 'CHU Agadir Loop', status: 'Low (3m wait)' },
-              ].map((hub) => (
-                <div key={hub.name} className="ov-hub-card">
-                  <strong>{hub.name}</strong>
-                  <small>{hub.sub}</small>
-                  <span className="ov-hub-status">{hub.status}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="ov-right-col">
-          <div className="ov-card">
-            <div className="ov-card-head">
-              <h2>Urgent ID Review</h2>
-              <span className="ov-badge-danger">{stats.pendingList.length} Queue</span>
-            </div>
-            <p className="ov-card-desc">
-              Review student &amp; staff IDs to unlock SmartCar access.
-            </p>
-            <div className="ov-urgent-list">
-              {stats.pendingList.slice(0, 3).map((item) => (
-                <div key={item.firebaseUid} className="ov-urgent-item">
-                  <div className="ov-urgent-top">
-                    <div className="ov-mini-avatar">{initials(item.fullName)}</div>
-                    <div className="ov-urgent-info">
-                      <strong>{item.fullName}</strong>
-                      <small>{item.universityEmail || item.email}</small>
-                    </div>
-                  </div>
-                  <div className="ov-urgent-meta">
-                    <span>{item.faculty || item.university}</span>
-                  </div>
-                  <div className="ov-urgent-actions">
+            ) : pendingRequests === null ? (
+              <p className="ops-state-message" aria-live="polite">
+                Loading university reviews…
+              </p>
+            ) : pendingRequests.length === 0 ? (
+              <p className="ops-state-message">No university reviews are waiting for a decision.</p>
+            ) : (
+              <ul className="ops-review-list">
+                {pendingRequests.slice(0, 4).map((request) => (
+                  <li className="ops-review-row" key={request.firebaseUid}>
+                    <span className="ops-avatar" aria-hidden="true">
+                      {initials(request.fullName)}
+                    </span>
+                    <span className="ops-review-person">
+                      <strong>{request.fullName}</strong>
+                      <span>{request.universityEmail || request.email}</span>
+                    </span>
+                    <span className="ops-review-campus">
+                      <strong>{request.university}</strong>
+                      <span>{request.faculty || request.accountType}</span>
+                    </span>
+                    <time className="ops-review-date" dateTime={request.submittedAt ?? undefined}>
+                      {formatDate(request.submittedAt)}
+                    </time>
                     <button
                       type="button"
-                      className="ov-btn-approve-sm"
-                      disabled={loading}
-                      onClick={() => quickApprove(item.firebaseUid)}
+                      className="ops-approve"
+                      disabled={refreshing || busyUid !== null}
+                      onClick={() => void approveRequest(request)}
                     >
-                      Approve ID
+                      {busyUid === request.firebaseUid ? 'Approving…' : 'Approve'}
                     </button>
-                    <Link to="/verification" className="ov-btn-inspect-sm">
-                      Inspect
-                    </Link>
-                  </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {pendingRequests && pendingRequests.length > 4 && (
+              <Link to="/verification" className="ops-list-footer">
+                View all {pendingRequests.length.toLocaleString()} pending reviews
+              </Link>
+            )}
+          </section>
+
+          <ActivityChart
+            points={analytics?.points ?? null}
+            period={analyticsPeriod}
+            metric={activityMetric}
+            loading={analyticsLoading}
+            error={analyticsError}
+            onPeriodChange={changeAnalyticsPeriod}
+            onMetricChange={setActivityMetric}
+            onRetry={() => void loadAnalytics(analyticsPeriod)}
+          />
+        </div>
+
+        <div className="ops-side-stack">
+          <section className="ops-panel ops-fleet-panel" aria-labelledby="ops-fleet-title">
+            <header className="ops-panel-heading">
+              <div>
+                <h2 id="ops-fleet-title">Vehicle approvals</h2>
+                <p>Only approved vehicles can publish trips.</p>
+              </div>
+              <Link to="/vehicles" className="ops-text-link">
+                Fleet
+              </Link>
+            </header>
+            {summaryError ? (
+              <div className="ops-inline-error" role="alert">
+                <span>{summaryError}</span>
+                <button type="button" onClick={() => void loadSummary()}>
+                  Retry
+                </button>
+              </div>
+            ) : summary ? (
+              <div className="ops-fleet-count">
+                <strong>{summary.vehicles.pending.toLocaleString()}</strong>
+                <span>vehicles awaiting review</span>
+              </div>
+            ) : (
+              <p className="ops-state-message">Loading fleet status…</p>
+            )}
+          </section>
+
+          <section className="ops-panel ops-trip-panel" aria-labelledby="ops-trips-title">
+            <header className="ops-panel-heading">
+              <div>
+                <h2 id="ops-trips-title">Trip operations</h2>
+                <p>Current trip status from the SmartCar network.</p>
+              </div>
+              <Link to="/trips" className="ops-text-link">
+                Trips
+              </Link>
+            </header>
+            {summaryError ? (
+              <p className="ops-state-message">Trip status is unavailable.</p>
+            ) : summary ? (
+              <dl className="ops-trip-stats">
+                <div>
+                  <dt>Published</dt>
+                  <dd>{summary.trips.published.toLocaleString()}</dd>
                 </div>
-              ))}
-              {stats.pendingList.length === 0 && (
-                <p className="ov-empty">No pending ID reviews in the queue.</p>
-              )}
-            </div>
-            <Link to="/verification" className="ov-queue-link">
-              View All {stats.pendingList.length} in Verification Queue
-            </Link>
-          </div>
+                <div>
+                  <dt>In progress</dt>
+                  <dd>{summary.trips.inProgress.toLocaleString()}</dd>
+                </div>
+                <div>
+                  <dt>Completed</dt>
+                  <dd>{summary.trips.completed.toLocaleString()}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="ops-state-message">Loading trip status…</p>
+            )}
+          </section>
         </div>
       </div>
 
-      <div className="ov-card">
-        <div className="ov-card-head">
+      <section className="ops-panel ops-activity-panel" aria-labelledby="ops-activity-title">
+        <header className="ops-panel-heading">
           <div>
-            <h2>Live Verification &amp; Audit Feed</h2>
-            <p>Real-time records synced from MySQL</p>
+            <h2 id="ops-activity-title">Recent admin activity</h2>
+            <p>Latest identity and access decisions recorded in the audit trail.</p>
           </div>
-          <Link to="/verification" className="ov-btn-outline">
-            Open Full Queue
+          <Link to="/activity-logs" className="ops-text-link">
+            View audit log
           </Link>
-        </div>
-        <div className="ov-table-wrap">
-          <table className="ov-table">
-            <thead>
-              <tr>
-                <th>MEMBER</th>
-                <th>UNIVERSITY &amp; FACULTY</th>
-                <th>TYPE</th>
-                <th>EDU EMAIL</th>
-                <th>SUBMITTED</th>
-                <th>STATUS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {requests.slice(0, 8).map((r) => (
-                <tr key={`${r.firebaseUid}-${r.id || r.submittedAt}`}>
-                  <td>
-                    <strong>{r.fullName}</strong>
-                    <div className="ov-sub-cell">{r.email}</div>
-                  </td>
-                  <td>
-                    <div>{r.university}</div>
-                    <div className="ov-sub-cell">{r.faculty || '-'}</div>
-                  </td>
-                  <td>{r.accountType === 'staff' ? 'Staff' : 'Student'}</td>
-                  <td>{r.universityEmail || '-'}</td>
-                  <td>{r.submittedAt ? new Date(r.submittedAt).toLocaleDateString() : '-'}</td>
-                  <td>
-                    <span className={`ov-status-pill status-${r.status}`}>{r.status}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        </header>
+
+        {activityError ? (
+          <div className="ops-inline-error" role="alert">
+            <span>{activityError}</span>
+            <button type="button" onClick={() => void loadActivity()}>
+              Retry
+            </button>
+          </div>
+        ) : activity === null ? (
+          <p className="ops-state-message">Loading admin activity…</p>
+        ) : activity.length === 0 ? (
+          <p className="ops-state-message">No admin actions have been recorded yet.</p>
+        ) : (
+          <ul className="ops-activity-list">
+            {activity.map((item) => (
+              <li className="ops-activity-row" key={item.id}>
+                <span className={`ops-activity-mark action-${item.action.toLowerCase()}`} aria-hidden="true" />
+                <span className="ops-activity-description">
+                  <strong>{item.targetUser?.fullName ?? 'Unknown account'}</strong>
+                  <span>
+                    {readableAction(item.action)}
+                    {item.reason ? ` · ${item.reason}` : ''}
+                  </span>
+                </span>
+                <span className="ops-activity-actor">
+                  {item.actorUser?.fullName ?? item.actorUser?.email ?? 'Admin action'}
+                </span>
+                <time dateTime={item.createdAt}>{formatTime(item.createdAt)}</time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
