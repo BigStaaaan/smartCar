@@ -152,8 +152,8 @@ void main() {
       expect(receipt['messageIds'], ['message-1']);
       expect(receipt['count'], 1);
       expect(requests.single.method, 'POST');
-      expect(requests.single.path,
-          '/messaging/conversations/conversation-1/read');
+      expect(
+          requests.single.path, '/messaging/conversations/conversation-1/read');
       expect(
           requests.single.headers['Authorization'], 'Bearer firebase-id-token');
     });
