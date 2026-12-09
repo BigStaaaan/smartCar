@@ -10,6 +10,99 @@ const {
   VerificationAudit,
 } = require('../university-verification/verification.service');
 
+const DEFAULT_PAGE_SIZE = 25;
+const MAX_PAGE_SIZE = 100;
+const ANALYTICS_PERIODS = Object.freeze({ '7d': 7, '30d': 30, '90d': 90 });
+
+function getPagination({ page, pageSize } = {}) {
+  const parsedPage = page === undefined ? 1 : Number(page);
+  const parsedPageSize = pageSize === undefined ? DEFAULT_PAGE_SIZE : Number(pageSize);
+  if (!Number.isInteger(parsedPage) || parsedPage < 1) {
+    const error = new Error('Page must be a positive integer.');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (!Number.isInteger(parsedPageSize) || parsedPageSize < 1 || parsedPageSize > MAX_PAGE_SIZE) {
+    const error = new Error(`Page size must be an integer between 1 and ${MAX_PAGE_SIZE}.`);
+    error.statusCode = 400;
+    throw error;
+  }
+  return {
+    page: parsedPage,
+    pageSize: parsedPageSize,
+    limit: parsedPageSize,
+    offset: (parsedPage - 1) * parsedPageSize,
+  };
+}
+
+function paginationMetadata(page, pageSize, total) {
+  return {
+    page,
+    pageSize,
+    total,
+    totalPages: Math.ceil(total / pageSize),
+  };
+}
+
+function dateKey(value) {
+  return value instanceof Date
+    ? value.toISOString().slice(0, 10)
+    : String(value).slice(0, 10);
+}
+
+async function getActivityAnalytics({ period = '30d' } = {}) {
+  if (!Object.prototype.hasOwnProperty.call(ANALYTICS_PERIODS, period)) {
+    const error = new Error('Period must be 7d, 30d, or 90d.');
+    error.statusCode = 400;
+    throw error;
+  }
+  const days = ANALYTICS_PERIODS[period];
+
+  const today = new Date();
+  const end = new Date(Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate() + 1,
+  ));
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - days);
+  const dateExpression = sequelize.fn('DATE', sequelize.col('created_at'));
+
+  async function countByDate(model) {
+    const rows = await model.findAll({
+      attributes: [
+        [dateExpression, 'date'],
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
+      ],
+      where: { createdAt: { [Op.gte]: start, [Op.lt]: end } },
+      group: [dateExpression],
+      order: [[dateExpression, 'ASC']],
+      raw: true,
+    });
+    return new Map(rows.map((row) => [dateKey(row.date), Number(row.count)]));
+  }
+
+  const [users, trips, bookings] = await Promise.all([
+    countByDate(User),
+    countByDate(Trip),
+    countByDate(Booking),
+  ]);
+  const points = [];
+  for (let offset = 0; offset < days; offset += 1) {
+    const day = new Date(start);
+    day.setUTCDate(day.getUTCDate() + offset);
+    const date = day.toISOString().slice(0, 10);
+    points.push({
+      date,
+      users: users.get(date) || 0,
+      trips: trips.get(date) || 0,
+      bookings: bookings.get(date) || 0,
+    });
+  }
+
+  return { period, points };
+}
+
 async function getOverview() {
   const [
     totalUsers,
@@ -49,7 +142,7 @@ async function getOverview() {
     Trip.count({ where: { status: 'in_progress' } }),
     Trip.count({ where: { status: 'completed' } }),
     Trip.count({ where: { status: 'cancelled' } }),
-    Booking.count().catch(() => 0),
+    Booking.count(),
     VerificationAudit.findAll({ order: [['created_at', 'DESC']], limit: 15 }),
   ]);
 
@@ -81,7 +174,8 @@ async function getOverview() {
   };
 }
 
-async function listUsers({ status, verificationStatus, accountType, search } = {}) {
+async function listUsers({ status, verificationStatus, accountType, search, page, pageSize } = {}) {
+  const pagination = getPagination({ page, pageSize });
   const where = {};
   if (status && status !== 'ALL') where.status = status.toUpperCase();
   if (verificationStatus && verificationStatus !== 'ALL') {
@@ -100,23 +194,31 @@ async function listUsers({ status, verificationStatus, accountType, search } = {
     ];
   }
 
-  const users = await User.findAll({ where, order: [['created_at', 'DESC']], limit: 200 });
-  return users.map((u) => ({
-    id: u.id,
-    firebaseUid: u.firebaseUid,
-    fullName: u.fullName,
-    email: u.email,
-    universityEmail: u.universityEmail,
-    accountType: u.accountType,
-    university: u.university,
-    faculty: u.faculty,
-    role: u.role,
-    activeMode: u.activeMode,
-    verificationStatus: u.verificationStatus,
-    universityVerified: u.universityVerified,
-    status: u.status,
-    createdAt: u.createdAt,
-  }));
+  const result = await User.findAndCountAll({
+    where,
+    order: [['created_at', 'DESC']],
+    limit: pagination.limit,
+    offset: pagination.offset,
+  });
+  return {
+    items: result.rows.map((u) => ({
+      id: u.id,
+      firebaseUid: u.firebaseUid,
+      fullName: u.fullName,
+      email: u.email,
+      universityEmail: u.universityEmail,
+      accountType: u.accountType,
+      university: u.university,
+      faculty: u.faculty,
+      role: u.role,
+      activeMode: u.activeMode,
+      verificationStatus: u.verificationStatus,
+      universityVerified: u.universityVerified,
+      status: u.status,
+      createdAt: u.createdAt,
+    })),
+    pagination: paginationMetadata(pagination.page, pagination.pageSize, result.count),
+  };
 }
 
 async function updateUserStatus(firebaseUid, actorUid, nextStatus, reason) {
@@ -162,17 +264,34 @@ async function updateUserStatus(firebaseUid, actorUid, nextStatus, reason) {
   };
 }
 
-async function listVehicles({ status, search } = {}) {
+async function listVehicles({ status, search, page, pageSize } = {}) {
+  const pagination = getPagination({ page, pageSize });
   const where = {};
   if (status && status !== 'ALL') where.verificationStatus = status.toUpperCase();
-  const vehicles = await Vehicle.findAll({
+  const searchTerm = search && String(search).trim()
+    ? `%${String(search).trim()}%`
+    : null;
+  if (searchTerm) {
+    where[Op.or] = [
+      { make: { [Op.like]: searchTerm } },
+      { model: { [Op.like]: searchTerm } },
+      { registrationNumber: { [Op.like]: searchTerm } },
+      { '$owner.fullName$': { [Op.like]: searchTerm } },
+      { '$owner.email$': { [Op.like]: searchTerm } },
+    ];
+  }
+
+  const result = await Vehicle.findAndCountAll({
     where,
     include: [{ model: User, as: 'owner', attributes: ['id', 'firebaseUid', 'fullName', 'email'] }],
     order: [['createdAt', 'DESC']],
-    limit: 200,
+    limit: pagination.limit,
+    offset: pagination.offset,
+    distinct: true,
+    subQuery: false,
   });
 
-  let rows = vehicles.map((v) => {
+  const rows = result.rows.map((v) => {
     const keys = typeof v.documentKeys === 'string' ? JSON.parse(v.documentKeys) : v.documentKeys;
     const documentKinds = vehicleDocumentKinds.filter((kind) =>
       Boolean(keys?.[kind] || (kind === 'registrationFront' && v.registrationPhotoKey)));
@@ -195,15 +314,10 @@ async function listVehicles({ status, search } = {}) {
     };
   });
 
-  if (search && String(search).trim()) {
-    const q = String(search).trim().toLowerCase();
-    rows = rows.filter((r) =>
-      [r.make, r.model, r.registrationNumber, r.owner?.fullName, r.owner?.email]
-        .filter(Boolean)
-        .some((val) => val.toLowerCase().includes(q)),
-    );
-  }
-  return rows;
+  return {
+    items: rows,
+    pagination: paginationMetadata(pagination.page, pagination.pageSize, result.count),
+  };
 }
 
 async function decideVehicle(vehicleId, actorUid, decision, reason) {
@@ -265,20 +379,36 @@ async function decideVehicle(vehicleId, actorUid, decision, reason) {
   };
 }
 
-async function listTrips({ status, search } = {}) {
+async function listTrips({ status, search, page, pageSize } = {}) {
+  const pagination = getPagination({ page, pageSize });
   const where = {};
   if (status && status !== 'ALL') where.status = status.toLowerCase();
-  const trips = await Trip.findAll({
+  const searchTerm = search && String(search).trim()
+    ? `%${String(search).trim()}%`
+    : null;
+  if (searchTerm) {
+    where[Op.or] = [
+      { origin: { [Op.like]: searchTerm } },
+      { destination: { [Op.like]: searchTerm } },
+      { '$driver.fullName$': { [Op.like]: searchTerm } },
+      { '$driver.email$': { [Op.like]: searchTerm } },
+      { '$vehicle.registrationNumber$': { [Op.like]: searchTerm } },
+    ];
+  }
+  const result = await Trip.findAndCountAll({
     where,
     include: [
       { model: User, as: 'driver', attributes: ['id', 'firebaseUid', 'fullName', 'email'] },
       { model: Vehicle, as: 'vehicle', attributes: ['id', 'make', 'model', 'registrationNumber'] },
     ],
     order: [['departureAt', 'DESC']],
-    limit: 200,
+    limit: pagination.limit,
+    offset: pagination.offset,
+    distinct: true,
+    subQuery: false,
   });
 
-  let rows = trips.map((t) => ({
+  const rows = result.rows.map((t) => ({
     id: t.id,
     origin: t.origin,
     destination: t.destination,
@@ -291,15 +421,10 @@ async function listTrips({ status, search } = {}) {
     vehicle: t.vehicle ? { make: t.vehicle.make, model: t.vehicle.model, registrationNumber: t.vehicle.registrationNumber } : null,
   }));
 
-  if (search && String(search).trim()) {
-    const q = String(search).trim().toLowerCase();
-    rows = rows.filter((r) =>
-      [r.origin, r.destination, r.driver?.fullName, r.vehicle?.registrationNumber]
-        .filter(Boolean)
-        .some((val) => val.toLowerCase().includes(q)),
-    );
-  }
-  return rows;
+  return {
+    items: rows,
+    pagination: paginationMetadata(pagination.page, pagination.pageSize, result.count),
+  };
 }
 
 async function cancelTrip(tripId, actorUid, reason) {
@@ -406,6 +531,7 @@ async function listActivityLogs({ limit = 100 } = {}) {
 
 module.exports = {
   getOverview,
+  getActivityAnalytics,
   listUsers,
   updateUserStatus,
   listVehicles,
