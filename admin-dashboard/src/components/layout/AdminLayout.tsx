@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
+import { getAuth } from 'firebase/auth';
 import type { ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { signOutAdmin } from '../../services/auth.service';
 import { SmartCarLogo } from './SmartCarLogo';
 import './layout.css';
@@ -14,16 +16,6 @@ interface NavGroup {
   section: string;
   items: NavItem[];
 }
-
-const ROUTE_TITLES: Record<string, string> = {
-  '/overview': 'Campus Transit Overview',
-  '/verification': 'ID Verification',
-  '/users': 'User Management',
-  '/vehicles': 'Vehicle Management',
-  '/trips': 'Trip Management',
-  '/universities': 'Universities & Domains',
-  '/activity-logs': 'Activity Logs',
-};
 
 const NAV_GROUPS: NavGroup[] = [
   {
@@ -128,12 +120,25 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 export default function AdminLayout() {
-  const { pathname } = useLocation();
-  const pageTitle = ROUTE_TITLES[pathname] ?? 'SmartCar Admin';
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const adminEmail = getAuth().currentUser?.email;
+
+  useEffect(() => {
+    if (!navigationOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setNavigationOpen(false);
+    }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [navigationOpen]);
 
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
+      <aside
+        className={`admin-sidebar${navigationOpen ? ' is-open' : ''}`}
+        id="admin-navigation"
+        aria-label="SmartCar administration"
+      >
         <div className="admin-sidebar-header">
           <SmartCarLogo />
         </div>
@@ -151,6 +156,7 @@ export default function AdminLayout() {
                     className={({ isActive }) =>
                       isActive ? 'admin-nav-link admin-nav-active' : 'admin-nav-link'
                     }
+                    onClick={() => setNavigationOpen(false)}
                   >
                     <span className="admin-nav-icon" aria-hidden="true">
                       {item.icon}
@@ -184,11 +190,56 @@ export default function AdminLayout() {
         </div>
       </aside>
 
+      {navigationOpen && (
+        <button
+          type="button"
+          className="admin-nav-scrim"
+          aria-label="Close navigation"
+          onClick={() => setNavigationOpen(false)}
+        />
+      )}
+
       <main className="admin-main">
         <header className="admin-topbar">
-          <h1>{pageTitle}</h1>
+          <button
+            type="button"
+            className="admin-mobile-toggle"
+            aria-label={navigationOpen ? 'Close navigation' : 'Open navigation'}
+            aria-controls="admin-navigation"
+            aria-expanded={navigationOpen}
+            onClick={() => setNavigationOpen((open) => !open)}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              {navigationOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+          <div className="admin-topbar-scope">
+            <strong>SmartCar</strong>
+            <span>Campus network</span>
+          </div>
+          <div className="admin-topbar-account">
+            {adminEmail ? (
+              <>
+                <span className="admin-account-mark" aria-hidden="true">
+                  {adminEmail.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="admin-account-email">{adminEmail}</span>
+              </>
+            ) : (
+              <span className="admin-account-email">Admin session</span>
+            )}
+          </div>
         </header>
-        <Outlet />
+        <div id="admin-main-content">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
